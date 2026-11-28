@@ -1334,7 +1334,7 @@
                     <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
                         <span class="block text-slate-400 mb-1">Cabo Alimentador Geral</span>
                         <span id="lblCaboGeral" class="text-xl font-black text-emerald-400 font-mono">10.0 mm²</span>
-                        <span class="block text-[10px] text-slate-500 mt-1">Cobre Flexível 750V (PVC 70°C)</span>
+                        <span id="lblTipoCaboAlimentador" class="block text-[10px] text-slate-500 mt-1">Cobre Flexível 750V (PVC 70°C)</span>
                         <span id="lblNotaAlimentadorNBR" class="block text-[10px] text-slate-400 mt-1 leading-snug"></span>
                     </div>
 
@@ -4484,6 +4484,21 @@
                 <div>
                     <label class="block font-bold text-slate-300 mb-1.5">Nome do Projeto / Obra:</label>
                     <input id="txtNovoProjetoNome" type="text" value="Residência Unifamiliar NBR 5410" class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-semibold">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block min-w-0">
+                        <span class="block font-bold text-slate-300 mb-1.5">Distribuidora de energia:</span>
+                        <select id="selNovoProjetoConcessionaria" onchange="aoTrocarConcessionariaNovoProjeto()" class="w-full max-w-full truncate bg-slate-950 border border-slate-700 text-white rounded-xl p-3 outline-none focus:ring-1 focus:ring-emerald-400"></select>
+                    </label>
+                    <label class="block min-w-0">
+                        <span class="block font-bold text-slate-300 mb-1.5">Tensão da rede:</span>
+                        <select id="selNovoProjetoRede" onchange="atualizarDicaRedeNovoProjeto()" class="w-full max-w-full bg-slate-950 border border-slate-700 text-white rounded-xl p-3 outline-none focus:ring-1 focus:ring-emerald-400">
+                            <option value="127/220">127/220 V (Sudeste, Centro-Oeste…)</option>
+                            <option value="220/380">220/380 V (Nordeste, parte do Sul…)</option>
+                        </select>
+                    </label>
+                    <p id="lblDicaRedeNovoProjeto" class="sm:col-span-2 text-[11px] text-slate-400"></p>
                 </div>
 
                 <div>

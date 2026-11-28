@@ -42,6 +42,11 @@
         return m ? m[1] : null;
     }
 
+    /** Cabo 0,6/1 kV (isolação EPR/XLPE) pelo nome do item do orçamento. */
+    function caboEpr(material) {
+        return /0,6\/1\s*kV/i.test(String((material && material.item) || ''));
+    }
+
     /** "2.5" → "2,5"; "10.0" → "10". */
     function secaoBR(secao) {
         return String(Number(secao)).replace('.', ',');
@@ -73,7 +78,7 @@
     /** Nome curto do grupo para exibição. */
     function nomeGrupo(material) {
         const t = tipoDoMaterial(material);
-        if (t.tipo === 'cabo') return `Cabo flexível 750 V ${secaoBR(secaoDoCabo(material))} mm² (todas as cores)`;
+        if (t.tipo === 'cabo') return `Cabo flexível ${caboEpr(material) ? '0,6/1 kV (EPR/XLPE)' : '750 V'} ${secaoBR(secaoDoCabo(material))} mm² (todas as cores)`;
         if (t.tipo === 'eletroduto') {
             const pol = String(material.item || '').match(/\(([^)]*")\)/);
             return `Eletroduto corrugado DN ${dnDoEletroduto(material)}${pol ? ' (' + pol[1] + ')' : ''}`;
@@ -84,7 +89,9 @@
     /** Texto de busca para a loja. */
     function montarConsulta(material) {
         const t = tipoDoMaterial(material);
-        if (t.tipo === 'cabo') return `cabo flexível ${secaoBR(secaoDoCabo(material))}mm 750v rolo 100m`;
+        if (t.tipo === 'cabo') return caboEpr(material)
+            ? `cabo flexível ${secaoBR(secaoDoCabo(material))}mm 0,6/1kv hepr rolo 100m`
+            : `cabo flexível ${secaoBR(secaoDoCabo(material))}mm 750v rolo 100m`;
         if (t.tipo === 'eletroduto') {
             const pol = String(material.item || '').match(/\((\d[^)"]*)"\)/);
             return `eletroduto corrugado reforçado ${pol ? pol[1] : 'DN ' + dnDoEletroduto(material)} rolo 50m`;

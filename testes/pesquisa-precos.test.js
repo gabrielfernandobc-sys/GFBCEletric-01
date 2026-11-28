@@ -83,3 +83,11 @@ test('agrupamento: cabos de uma bitola compartilham o preço', () => {
     assert.equal(g.find(x => x.chave === 'eletroduto:25').nome, 'Eletroduto corrugado DN 25 (3/4")');
     assert.equal(g.find(x => x.tipo === 'unidade').chave, 'item:' + disjuntor.item);
 });
+
+test('cabos 0,6/1 kV (isolação EPR/XLPE): consulta e nome do grupo próprios', () => {
+    const epr = { categoriaId: 'condutores', chaveItem: '2.5', unidade: 'm', item: 'Cabo Flexível de Cobre 0,6/1 kV 2.5 mm² - Cor: Preto (Condutor Fase (F))', precoUnit: 4.3, qtdTotal: 52 };
+    assert.equal(P.montarConsulta(epr), 'cabo flexível 2,5mm 0,6/1kv hepr rolo 100m');
+    assert.match(P.nomeGrupo(epr), /0,6\/1 kV/);
+    assert.equal(P.chaveGrupo(epr), 'cabo:2.5');
+    assert.match(P.nomeGrupo(cabo), /750 V/);
+});

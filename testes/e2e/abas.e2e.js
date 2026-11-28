@@ -293,3 +293,65 @@ test('celular (390 px): nenhum controle passa da largura da tela fora das áreas
         await pagina.setViewportSize(tamanho);
     }
 });
+
+test('orçamento: com isolação EPR/XLPE os cabos são 0,6/1 kV com preço próprio', async () => {
+    const r = await app.pagina.evaluate(() => {
+        selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
+        const custoCabos = () => {
+            trocarAba('materiais');
+            const cabos = (state.quantitativoMateriaisDetalhado || []).filter(m => m.categoriaId === 'condutores');
+            return { custo: cabos.reduce((s, m) => s + m.qtdTotal * m.precoUnit, 0), nomes: [...new Set(cabos.map(m => /0,6\/1 kV/.test(m.item) ? 'epr' : (/750V/.test(m.item) ? 'pvc' : 'outro')))] };
+        };
+        const pvc = custoCabos();
+        alterarIsolacaoCabos('epr');
+        const epr = custoCabos();
+        const precoEpr25 = obterPrecoCaboMetro('2.5');
+        alterarIsolacaoCabos('pvc');
+        const volta = custoCabos();
+        return { pvc, epr, volta, precoEpr25, precoPvc25: obterPrecoCaboMetro('2.5') };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.deepEqual(r.pvc.nomes, ['pvc']);
+    assert.deepEqual(r.epr.nomes, ['epr']);
+    assert.ok(r.precoEpr25 > r.precoPvc25 * 1.3, `${r.precoEpr25} × ${r.precoPvc25}`);
+    assert.ok(r.epr.custo > r.pvc.custo * 1.2, `EPR R$ ${r.epr.custo.toFixed(2)} × PVC R$ ${r.pvc.custo.toFixed(2)}`);
+    assert.ok(Math.abs(r.volta.custo - r.pvc.custo) < 0.01);
+});
+
+test('novo projeto: distribuidora e rede escolhidas no modal, com a rede sugerida pela distribuidora', async () => {
+    try {
+        const r = await app.pagina.evaluate(() => {
+            const selC = () => document.getElementById('selNovoProjetoConcessionaria');
+            const selR = () => document.getElementById('selNovoProjetoRede');
+            abrirModalNovoProjeto();
+            const inicio = { conc: selC().value, rede: selR().value, opcoes: selC().options.length };
+            // Celesc só atende 220/380 V: a rede é sugerida ao trocar a distribuidora
+            selC().value = 'celesc'; aoTrocarConcessionariaNovoProjeto();
+            const sugerida = selR().value;
+            selecionarTemplateNovoProjeto('casa_popular_2q');
+            confirmarIniciarNovoProjeto();
+            const criado = { conc: state.concessionariaId, rede: redeAtivaProjeto().id, premissas: document.getElementById('selRedeTensao').value,
+                tugs: [...new Set(state.pontosEletricos.filter(p => p.tipo === 'TUG').map(p => p.tensao))], modalFechado: document.getElementById('modalNovoProjeto').classList.contains('hidden') };
+            // CPFL só atende 127/220 V: rede incompatível gera aviso no modal e botão no quadro
+            abrirModalNovoProjeto();
+            selC().value = 'cpfl'; selR().value = '220/380'; atualizarDicaRedeNovoProjeto();
+            const aviso = /confirme com a distribuidora/.test(document.getElementById('lblDicaRedeNovoProjeto').textContent);
+            confirmarIniciarNovoProjeto();
+            trocarAba('alimentador');
+            const botao = [...document.querySelectorAll('#lblNotaAlimentadorNBR button')].find(b => /Usar a rede 127\/220/.test(b.textContent));
+            if (botao) botao.click();
+            return { inicio, sugerida, criado, aviso, botao: !!botao, depois: redeAtivaProjeto().id };
+        });
+        assert.deepEqual(errosNovos(), []);
+        assert.ok(r.inicio.opcoes >= 10);
+        assert.equal(r.inicio.rede, '127/220');
+        assert.equal(r.sugerida, '220/380');
+        assert.deepEqual(r.criado, { conc: 'celesc', rede: '220/380', premissas: '220/380', tugs: [220], modalFechado: true });
+        assert.ok(r.aviso, 'aviso de rede incompatível no modal');
+        assert.ok(r.botao, 'botão "Usar a rede 127/220 V" no quadro');
+        assert.equal(r.depois, '127/220');
+    } finally {
+        await app.pagina.evaluate(() => { state.concessionariaId = 'cpfl'; alterarRedeTensao('127/220'); });
+        errosNovos();
+    }
+});

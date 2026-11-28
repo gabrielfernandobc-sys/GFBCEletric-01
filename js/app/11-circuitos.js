@@ -1183,11 +1183,16 @@
                 const nomesSist = { monofasico: 'monofásico', bifasico: 'bifásico', trifasico: 'trifásico' };
                 if (calculoDemanda.migrouSistema) {
                     const de = nomesSist[NBR5410.normalizarSistema(sistemaAlimAtual)], para = nomesSist[calculoDemanda.sistemaCategoria];
-                    avisosRede.push(`<span class="block text-amber-300 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i> A demanda de ${calculoDemanda.demandaTotalkVA.toFixed(1)} kVA dá ${calculoDemanda.ibFaseSistema.toFixed(1)} A por fase no ${de}, acima do maior disjuntor ${de} de ${escHtml(conc.nome)} (${calculoDemanda.maiorDisjuntorSistema} A): o padrão de entrada passa a ${para} (${escHtml(calculoDemanda.categoriaAtend.id)}, ${escHtml(calculoDemanda.categoriaAtend.disj)}). `
+                    avisosRede.push(`<span class="block text-amber-300 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i> A demanda de ${calculoDemanda.demandaTotalkVA.toFixed(1).replace('.', ',')} kVA dá ${calculoDemanda.ibFaseSistema.toFixed(1).replace('.', ',')} A por fase no ${de}, acima do maior disjuntor ${de} de ${escHtml(conc.nome)} (${calculoDemanda.maiorDisjuntorSistema} A): o padrão de entrada passa a ${para} (${escHtml(calculoDemanda.categoriaAtend.id)}, ${escHtml(calculoDemanda.categoriaAtend.disj)}). `
                         + (ehUnidadeEspecifica ? '' : `<button type="button" onclick="aplicarSistemaDaCategoria()" class="ml-1 px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Mudar o projeto para ${para}</button>`) + '</span>');
                 }
-                if (calculoDemanda.excedeCategorias) avisosRede.push(`<span class="block text-rose-400 mt-0.5">A demanda de ${calculoDemanda.demandaTotalkVA.toFixed(1)} kVA passa da maior categoria de ${escHtml(conc.nome)}: consulte a distribuidora (atendimento em média tensão ou entrada especial).</span>`);
-                if (!calculoDemanda.atendeRede) avisosRede.push(`<span class="block text-rose-400 mt-0.5">${escHtml(conc.nome)} informa tensão ${escHtml(conc.tensao)}: confirme com a distribuidora se a rede ${rede.rotulo} existe no local.</span>`);
+                if (calculoDemanda.excedeCategorias) avisosRede.push(`<span class="block text-rose-400 mt-0.5">A demanda de ${calculoDemanda.demandaTotalkVA.toFixed(1).replace('.', ',')} kVA passa da maior categoria de ${escHtml(conc.nome)}: consulte a distribuidora (atendimento em média tensão ou entrada especial).</span>`);
+                if (!calculoDemanda.atendeRede) {
+                    const redesConc = NBR5410.redesDaConcessionaria(conc);
+                    const outra = redesConc.length === 1 ? NBR5410.obterRede(redesConc[0]) : null;
+                    avisosRede.push(`<span class="block text-rose-400 mt-0.5">${escHtml(conc.nome)} informa tensão ${escHtml(conc.tensao)}: confirme com a distribuidora se a rede ${rede.rotulo} existe no local.`
+                        + (outra ? ` <button type="button" onclick="alterarRedeTensao('${outra.id}')" class="ml-1 px-2 py-0.5 rounded bg-rose-500 hover:bg-rose-400 text-white font-bold">Usar a rede ${outra.rotulo}</button>` : '') + '</span>');
+                }
                 else if (calculoDemanda.categoriasEstimadas) avisosRede.push(`<span class="block text-amber-400 mt-0.5">Categorias de ${escHtml(conc.nome)} cadastradas para outra rede: limites de demanda estimados para ${rede.rotulo} pela razão das tensões (confira a norma ${escHtml(conc.norma)}).</span>`);
                 notaAlim.innerHTML = `Rede ${rede.rotulo} • Iz ${alimNBR.izCorrigida.toFixed(0)} A (B1, ${alimNBR.condutoresCarregados} carregados) • ΔV ${alimNBR.quedaPct.toFixed(1)}% (total ${alimNBR.quedaTotalPct.toFixed(1)}% ≤ 5%)`
                     + (alimNBR.aumentouPorNorma ? ` • <span class="text-amber-400">maior que o da concessionária (${calculoDemanda.categoriaAtend.cabo})</span>` : '')
@@ -1195,6 +1200,8 @@
                     + alimNBR.alertas.map(a => `<span class="block text-rose-400 mt-0.5">${escHtml(a)}</span>`).join('');
             }
             document.getElementById('lblCaboGeral').innerText = caboGeral;
+            const lblTipoCabo = document.getElementById('lblTipoCaboAlimentador');
+            if (lblTipoCabo) lblTipoCabo.innerText = NBR5410.obterIsolacao(obterParametrosNBR().isolacao).id === 'epr' ? 'Cobre Flexível 0,6/1 kV (EPR/XLPE 90°C)' : 'Cobre Flexível 750V (PVC 70°C)';
             document.getElementById('lblTerraGeral').innerText = NBR5410.formatarSecao(alimNBR.secaoPE).replace(/^(\d+) mm²$/, '$1.0 mm²');
             document.getElementById('lblDisjGeral').innerText = disjGeral;
             // IDRs comerciais do quadro (mesmo planejamento usado no desenho do quadro e nos materiais)
