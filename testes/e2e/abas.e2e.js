@@ -201,3 +201,95 @@ test('automação na rede 220/380 V com tomada compartilhada e distância de 2 m
         errosNovos();
     }
 });
+
+test('cálculo determinístico: o primeiro cálculo de um projeto novo, o recálculo e o zoom dão as mesmas metragens', async (t) => {
+    const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.filter(id => id !== 'em_branco'));
+    for (const id of ids) {
+        await t.test(id, async () => {
+            const r = await app.pagina.evaluate((id) => {
+                const foto = () => {
+                    trocarAba('materiais');
+                    return JSON.stringify({
+                        circ: (state.circuitosCalculados || []).map(c => [c.rota, c.distanciaCritica, c.deltaVPct.toFixed(4), c.cabo, c.disj]),
+                        cabos: (state.quantitativoCabosPorCor || []).reduce((s, c) => s + c.metrosProjeto, 0).toFixed(2),
+                        alim: state.alimentadorNBR && [state.alimentadorNBR.comprimento, state.alimentadorNBR.secao]
+                    });
+                };
+                selecionarTemplateNovoProjeto(id); confirmarIniciarNovoProjeto();
+                const primeiro = foto();
+                atualizarTudo(); const recalculo = foto();
+                ajustarZoomCad(1.7); ajustarZoomCad(0.63); ajustarZoomCad(1.37); atualizarTudo(); const zoom = foto();
+                resetarZoomCad(); atualizarTudo(); const reset = foto();
+                return { primeiro, recalculo, zoom, reset };
+            }, id);
+            assert.deepEqual(errosNovos(), []);
+            assert.equal(r.recalculo, r.primeiro, 'recálculo diferente do primeiro cálculo');
+            assert.equal(r.zoom, r.primeiro, 'metragens mudaram com o zoom');
+            assert.equal(r.reset, r.primeiro, 'metragens mudaram ao reenquadrar');
+        });
+    }
+});
+
+test('padrão de entrada: o disjuntor geral cobre a corrente de demanda em todos os modelos', async (t) => {
+    const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.slice());
+    for (const id of ids) {
+        await t.test(id, async () => {
+            const r = await app.pagina.evaluate((id) => {
+                selecionarTemplateNovoProjeto(id); confirmarIniciarNovoProjeto(); trocarAba('alimentador');
+                const d = dadosUltimaDemandaCalculada, a = state.alimentadorNBR;
+                const res = { ib: a.ib, disj: parseInt(d.categoriaAtend.disj, 10), alertas: a.alertas, migrou: d.migrouSistema,
+                    botao: !!document.querySelector('#lblNotaAlimentadorNBR button') };
+                if (d.migrouSistema) {
+                    aplicarSistemaDaCategoria(); trocarAba('alimentador');
+                    res.depois = { sistema: state.alimentacaoExterna.sistema, categoria: dadosUltimaDemandaCalculada.sistemaCategoria,
+                        migrou: dadosUltimaDemandaCalculada.migrouSistema, naoConformes: (state.circuitosCalculados || []).filter(c => !c.conforme).length };
+                }
+                return res;
+            }, id);
+            assert.deepEqual(errosNovos(), []);
+            assert.ok(Math.round(r.ib * 100) / 100 <= r.disj, `Ib ${r.ib} A > ${r.disj} A`);
+            assert.deepEqual(r.alertas, []);
+            assert.equal(r.botao, r.migrou, 'botão de mudar o sistema');
+            if (r.migrou) {
+                assert.equal(r.depois.sistema, r.depois.categoria);
+                assert.equal(r.depois.migrou, false);
+                assert.equal(r.depois.naoConformes, 0);
+            }
+        });
+    }
+});
+
+test('celular (390 px): nenhum controle passa da largura da tela fora das áreas com rolagem', async () => {
+    const pagina = app.pagina;
+    const tamanho = pagina.viewportSize();
+    await pagina.setViewportSize({ width: 390, height: 844 });
+    try {
+        const r = await pagina.evaluate(() => {
+            selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
+            const rolavel = el => {
+                for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+                    const ox = getComputedStyle(p).overflowX;
+                    if ((ox === 'auto' || ox === 'scroll') && p.scrollWidth > p.clientWidth) return true;
+                }
+                return false;
+            };
+            const res = {};
+            for (const aba of ['planta', 'instalacoes', 'alimentador', 'materiais', 'automacao', 'duvidas']) {
+                trocarAba(aba);
+                if (aba === 'automacao') alterarAutomacao('incluir', true);
+                const fora = [...document.querySelectorAll(`#tab-${aba} select, #tab-${aba} input, #tab-${aba} button`)]
+                    .filter(e => e.offsetParent && e.getBoundingClientRect().right > window.innerWidth + 1 && !rolavel(e))
+                    .map(e => e.id || (e.textContent || '').trim().slice(0, 30) || e.tagName);
+                res[aba] = { pagina: document.documentElement.scrollWidth <= window.innerWidth, fora };
+            }
+            return res;
+        });
+        assert.deepEqual(errosNovos(), []);
+        for (const [aba, v] of Object.entries(r)) {
+            assert.ok(v.pagina, `${aba}: página com rolagem horizontal`);
+            assert.deepEqual(v.fora, [], `${aba}: controles fora da tela`);
+        }
+    } finally {
+        await pagina.setViewportSize(tamanho);
+    }
+});

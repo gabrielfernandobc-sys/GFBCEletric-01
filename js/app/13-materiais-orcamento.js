@@ -1020,8 +1020,9 @@
             const disjGeral = catAtend.disj || '50 A';
             const tuboGeral = catAtend.tubo || 'DN 32 mm (1")';
 
-            let sistemaUsado = (state.alimentacaoExterna && state.alimentacaoExterna.sistema) ? state.alimentacaoExterna.sistema : 'bifasico';
-            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema) {
+            // padrão de entrada pela categoria da distribuidora (pode ter migrado de bi para trifásico)
+            let sistemaUsado = (calculoDemanda && calculoDemanda.sistemaCategoria) || ((state.alimentacaoExterna && state.alimentacaoExterna.sistema) ? state.alimentacaoExterna.sistema : 'bifasico');
+            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema && !(calculoDemanda && calculoDemanda.migrouSistema)) {
                 sistemaUsado = imovelAtivo.sistema;
             }
 

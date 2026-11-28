@@ -1679,26 +1679,26 @@
                         <span class="text-slate-500 text-[10px] pb-1 w-full">Pela laje (padrão das construções brasileiras tradicionais): o eletroduto corre embutido na laje e desce pelas paredes; cada trecho soma a descida (pé-direito − altura do ponto) e a sobra nas duas caixas. Pelo piso: sobe do contrapiso até cada caixa. A reserva entra na compra dos cabos (perdas, emendas e cortes).</span>
                     </div>
                     <div class="w-full flex flex-wrap items-end gap-4 pt-2 border-t border-slate-800">
-                        <label class="flex flex-col gap-1">
+                        <label class="flex flex-col gap-1 max-w-full">
                             <span class="text-slate-400 font-semibold">Tensão da rede (distribuidora)</span>
                             <select id="selRedeTensao" onchange="alterarRedeTensao(this.value)"
-                                class="bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
+                                class="w-full sm:w-auto max-w-full truncate bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
                                 <option value="127/220">127/220 V (Sudeste, Centro-Oeste…)</option>
                                 <option value="220/380">220/380 V (Nordeste, parte do Sul…)</option>
                             </select>
                         </label>
-                        <label class="flex flex-col gap-1">
+                        <label class="flex flex-col gap-1 max-w-full">
                             <span class="text-slate-400 font-semibold">Cálculo da queda de tensão</span>
                             <select id="selMetodoQueda" onchange="alterarMetodoQueda(this.value)"
-                                class="bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
+                                class="w-full sm:w-auto max-w-full truncate bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
                                 <option value="simplificado">Simplificado (2ρLI/S, ρ a 70 °C)</option>
                                 <option value="detalhado">Detalhado (ρ na temperatura do cabo + reatância)</option>
                             </select>
                         </label>
-                        <label class="flex flex-col gap-1">
+                        <label class="flex flex-col gap-1 max-w-full">
                             <span class="text-slate-400 font-semibold">Isolação dos cabos</span>
                             <select id="selIsolacaoCabos" onchange="alterarIsolacaoCabos(this.value)"
-                                class="bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
+                                class="w-full sm:w-auto max-w-full truncate bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
                                 <option value="pvc">PVC 70 °C (750 V, Tab. 36)</option>
                                 <option value="epr">EPR/XLPE 90 °C (0,6/1 kV, Tab. 37)</option>
                             </select>

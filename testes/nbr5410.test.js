@@ -462,10 +462,10 @@ test('rede: categorias da distribuidora na outra rede são escaladas e marcadas 
     assert.ok(cpfl380.every(c => c.estimada));
     assert.equal(cpfl380[0].disj, cpfl.categorias[0].disj);                   // mesmo disjuntor e cabo
     assert.equal(N.categoriasNaRede(celesc, '220/380'), celesc.categorias);   // tabela própria em 220/380 V
-    // demanda: mesma carga cabe em categoria menor na rede 220/380 V
-    const tues = [{ nome: 'Chuveiro', pot: 7500 }, { nome: 'Forno elétrico', pot: 3000 }];
-    const d127 = N.calcularDemanda(2000, 4000, tues, 'monofasico', 'neoenergia');
-    const d220 = N.calcularDemanda(2000, 4000, tues, 'monofasico', 'neoenergia', '220/380');
+    // demanda: mesma carga cabe em categoria menor na rede 220/380 V (≈ 8,2 kVA: 64 A em 127 V, 37 A em 220 V)
+    const tues = [{ nome: 'Chuveiro', pot: 5500 }];
+    const d127 = N.calcularDemanda(1000, 2000, tues, 'monofasico', 'neoenergia');
+    const d220 = N.calcularDemanda(1000, 2000, tues, 'monofasico', 'neoenergia', '220/380');
     assert.ok(Math.abs(d127.demandaTotalKW - d220.demandaTotalKW) < 1e-9);
     assert.equal(d127.rede.id, '127/220');
     assert.equal(d220.rede.id, '220/380');
@@ -545,4 +545,50 @@ test('isolação EPR/XLPE: Tabela 37 (B1) e FCT da Tabela 40 para 90 °C', () =>
     assert.equal(epr.secaoMm2, 2.5);
     assert.equal(epr.isolacao, 'epr');
     perto(epr.izCorrigida, 31 * 0.7);
+});
+
+// ---------------------------------------------------------------------------
+// Categoria de atendimento pela corrente: o disjuntor geral cobre a corrente de demanda
+// ---------------------------------------------------------------------------
+test('categoria: o disjuntor da categoria cobre a corrente de demanda por fase (Ib ≤ In)', () => {
+    // casa de ≈ 23,5 kVA em bifásico 127/220 V: 92,5 A por fase passa do maior bifásico da CPFL (B3, 70 A)
+    const tues = [{ nome: 'Chuveiro', pot: 7500 }, { nome: 'Chuveiro 2', pot: 5500 }, { nome: 'Cooktop', pot: 7200 },
+        { nome: 'Carregador Veicular Wallbox 7 kW', pot: 7040 }, { nome: 'Ar Condicionado 12.000 BTU', pot: 1150 }];
+    const d = N.calcularDemanda(1500, 6000, tues, 'bifasico', 'cpfl');
+    const fases = { Monofásico: 1, Bifásico: 2, Trifásico: 3 }[d.categoriaAtend.tipo];
+    const ib = d.demandaTotalkVA * 1000 / (fases * 127);
+    assert.ok(ib <= parseFloat(d.categoriaAtend.disj) + 0.005, `${d.categoriaAtend.id}: ${ib.toFixed(1)} A > ${d.categoriaAtend.disj}`);
+    assert.equal(d.categoriaAtend.tipo, 'Trifásico');
+    assert.equal(d.sistemaCategoria, 'trifasico');
+    assert.ok(d.migrouSistema);
+    assert.ok(d.ibFaseSistema > d.maiorDisjuntorSistema);       // motivo da migração
+    perto(d.ibFaseCategoria, ib);
+    assert.equal(d.excedeCategorias, false);
+});
+
+test('categoria: em todas as distribuidoras e redes, nenhuma categoria escolhida tem Ib > In', () => {
+    const cargas = [3, 6, 9, 12, 16, 20, 25, 30, 38, 45];
+    for (const id of Object.keys(N.CONCESSIONARIAS)) {
+        for (const rede of ['127/220', '220/380']) {
+            for (const sistema of ['monofasico', 'bifasico', 'trifasico']) {
+                for (const kw of cargas) {
+                    const d = N.calcularDemanda(kw * 1000, 0, [], sistema, id, rede);
+                    if (d.excedeCategorias) continue;
+                    const fases = { Monofásico: 1, Bifásico: 2, Trifásico: 3 }[d.categoriaAtend.tipo];
+                    const ib = N.arredondar(d.demandaTotalkVA * 1000 / (fases * N.obterRede(rede).fn));
+                    assert.ok(ib <= parseFloat(d.categoriaAtend.disj), `${id} ${rede} ${sistema} ${kw} kW → ${d.categoriaAtend.id} ${d.categoriaAtend.disj} com ${ib} A`);
+                    assert.ok(d.demandaTotalkVA <= d.categoriaAtend.kvaMax + 1e-9);
+                }
+            }
+        }
+    }
+});
+
+test('categoria: sem migração quando o sistema escolhido atende; acima de tudo, a maior categoria', () => {
+    const d = N.calcularDemanda(1000, 2000, [{ nome: 'Chuveiro', pot: 4400 }], 'bifasico', 'cpfl');
+    assert.equal(d.categoriaAtend.tipo, 'Bifásico');
+    assert.equal(d.migrouSistema, false);
+    const enorme = N.calcularDemanda(200000, 0, [], 'trifasico', 'cpfl');
+    assert.ok(enorme.excedeCategorias);
+    assert.equal(enorme.categoriaAtend, N.CONCESSIONARIAS.cpfl.categorias.slice(-1)[0]);
 });

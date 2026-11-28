@@ -1151,22 +1151,31 @@
         const fatorDemandaGlobal = cargaInstaladaTotalKW > 0 ? (demandaTotalKW / cargaInstaladaTotalKW) : 0.6;
         const demandaTotalkVA = demandaTotalKW / FATOR_POTENCIA_RESIDENCIAL;
 
-        // Categoria de atendimento: primeiro no sistema escolhido; se a demanda
-        // exceder, migra (mono → bi/tri, bi → tri); por fim, a maior categoria.
+        // Categoria de atendimento: a menor categoria do sistema escolhido em que a demanda cabe no
+        // limite de kVA da tabela E cuja corrente por fase cabe no disjuntor da categoria (Ib ≤ In,
+        // item 5.3.4.1, com a tolerância de 2 casas). Se nenhuma servir, migra (mono → bi → tri);
+        // por fim, a maior categoria (excedeCategorias). As tabelas de kVA das distribuidoras nem
+        // sempre batem com In × V: só o kVA deixava o disjuntor geral abaixo da corrente de demanda.
         const sistLimpo = normalizarSistema(sistema);
         const tipoAlvo = sistLimpo === 'trifasico' ? 'Trifásico' : (sistLimpo === 'monofasico' ? 'Monofásico' : 'Bifásico');
-
-        let categoriaAtend = categorias.find(cat => cat.tipo === tipoAlvo && demandaTotalkVA <= cat.kvaMax) || null;
-        if (!categoriaAtend) {
-            if (sistLimpo === 'monofasico') {
-                categoriaAtend = categorias.find(cat => (cat.tipo === 'Bifásico' || cat.tipo === 'Trifásico') && demandaTotalkVA <= cat.kvaMax) || null;
-            } else if (sistLimpo === 'bifasico') {
-                categoriaAtend = categorias.find(cat => cat.tipo === 'Trifásico' && demandaTotalkVA <= cat.kvaMax) || null;
-            }
+        const fasesDoTipo = tipo => tipo === 'Trifásico' ? 3 : (tipo === 'Bifásico' ? 2 : 1);
+        const ibFaseCategoria = cat => demandaTotalkVA * 1000 / (fasesDoTipo(cat.tipo) * redeObj.fn);
+        const atende = cat => demandaTotalkVA <= cat.kvaMax + 1e-9 && arredondar(ibFaseCategoria(cat)) <= (parseFloat(cat.disj) || 0);
+        const ordemTipos = sistLimpo === 'monofasico' ? ['Monofásico', 'Bifásico', 'Trifásico']
+            : (sistLimpo === 'bifasico' ? ['Bifásico', 'Trifásico'] : ['Trifásico']);
+        let categoriaAtend = null;
+        for (const tipo of ordemTipos) {
+            categoriaAtend = categorias.find(cat => cat.tipo === tipo && atende(cat)) || null;
+            if (categoriaAtend) break;
         }
+        const excedeCategorias = !categoriaAtend;
         if (!categoriaAtend) {
             categoriaAtend = categorias[categorias.length - 1];
         }
+        const sistemaCategoria = categoriaAtend.tipo === 'Trifásico' ? 'trifasico' : (categoriaAtend.tipo === 'Monofásico' ? 'monofasico' : 'bifasico');
+        // corrente por fase no sistema escolhido (para explicar a migração)
+        const ibFaseSistema = demandaTotalkVA * 1000 / (fasesDoTipo(tipoAlvo) * redeObj.fn);
+        const maiorDoSistema = categorias.filter(cat => cat.tipo === tipoAlvo).slice(-1)[0] || null;
 
         return {
             concessionaria: conc,
@@ -1180,6 +1189,12 @@
             parcelaD: { potKW: potOutrasKW, demKW: demandaOutrasKW },
             parcelaE: { potKW: potVeKW, demKW: demandaVeKW, qtd: aparelhosVe.length, fd: FD_RECARGA_VEICULAR, itens: aparelhosVe },
             categoriaAtend,
+            sistemaCategoria,
+            migrouSistema: sistemaCategoria !== sistLimpo,
+            excedeCategorias,
+            ibFaseCategoria: ibFaseCategoria(categoriaAtend),
+            ibFaseSistema,
+            maiorDisjuntorSistema: maiorDoSistema ? parseFloat(maiorDoSistema.disj) || 0 : 0,
             categorias,
             rede: redeObj,
             atendeRede: redesDaConcessionaria(conc).includes(redeObj.id),

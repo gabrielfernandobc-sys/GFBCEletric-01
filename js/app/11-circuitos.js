@@ -223,6 +223,9 @@
             };
         }
 
+        /** Arredonda metragens para cima sem o ruído de ponto flutuante do zoom (16,0000001 m → 16 m). */
+        const tetoMetros = v => Math.ceil((Number(v) || 0) - 1e-6);
+
         // CÁLCULO DE METRAGENS FÍSICAS REAIS (ALTURAS VERTICAIS, CURVATURAS E SOBRAS NAS CAIXAS)
         function calcularMetragensFisicasProjeto(comodosParaCalcular, state) {
             const F_curva = 1.08;   // acréscimo por curvas e desvios do eletroduto
@@ -271,7 +274,7 @@
                 // orçado na automação) — o circuito de iluminação não leva fase e retorno até ele
                 const fiacaoAut = (typeof fiacaoCabeadaAutomacao === 'function') ? fiacaoCabeadaAutomacao() : null;
                 const listaSw = (fiacaoAut && fiacaoAut.comodosLuz.has(String(c.id))) ? []
-                    : ((interrs.length > 0) ? interrs : [{ x: c.x + 12, y: c.y + h - 12 }]);
+                    : ((interrs.length > 0) ? interrs : [{ x: c.x + 0.3 * escala, y: c.y + h - 0.3 * escala }]);   // interruptor presumido a 0,30 m do canto (em metros: não depende do zoom)
                 listaSw.forEach(sw => {
                     const distH = (Math.hypot(sw.x - luzX, sw.y - luzY) / escala) * F_curva;
                     const trecho = distH + pv.vInterruptor + (sobraCaixa * 2);
@@ -285,8 +288,8 @@
                     // circuito exclusivo: quadro → laje (ou piso) → caixa da TUE, sem passar pela descida da luz
                     const trecho = distHorizQdt + pv.vQuadro + pv.prumada + distH + pv.vPonto(tue.altura || 'media', tue.alturaM) + (sobraCaixa * 2);
                     trechosTue[tue.id] = {
-                        rotaFisica: Math.ceil(trecho),
-                        distanciaCritica: Math.ceil(trecho)
+                        rotaFisica: tetoMetros(trecho),
+                        distanciaCritica: tetoMetros(trecho)
                     };
                 });
 
@@ -306,20 +309,20 @@
             });
 
             // Agregações de circuitos terminais
-            const cIlumCritica = Math.ceil(Math.min(15.5, Math.max(12, ...comodosInfo.map(ci => ci.rotaBaseQdt))));
-            const cIlumFisica = Math.ceil(Math.max(32, (comodosInfo[0]?.rotaBaseQdt || 10) + comodosInfo.reduce((s, ci) => s + ci.somaTrechosInterr, 0) + 14));
+            const cIlumCritica = tetoMetros(Math.min(15.5, Math.max(12, ...comodosInfo.map(ci => ci.rotaBaseQdt))));
+            const cIlumFisica = tetoMetros(Math.max(32, (comodosInfo[0]?.rotaBaseQdt || 10) + comodosInfo.reduce((s, ci) => s + ci.somaTrechosInterr, 0) + 14));
 
             const comodosTugGeral = comodosInfo.filter(ci => !ci.nome.toLowerCase().includes('cozinha') && !ci.nome.toLowerCase().includes('copa') && !ci.nome.toLowerCase().includes('banheiro') && !ci.nome.toLowerCase().includes('lavabo') && !ci.nome.toLowerCase().includes('serviço'));
-            const cTugGeralCritica = Math.ceil(Math.max(18, ...(comodosTugGeral.length ? comodosTugGeral.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [20])));
-            const cTugGeralFisica = Math.ceil(Math.max(48, (comodosTugGeral[0]?.rotaBaseQdt || 10) + comodosTugGeral.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 14));
+            const cTugGeralCritica = tetoMetros(Math.max(18, ...(comodosTugGeral.length ? comodosTugGeral.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [20])));
+            const cTugGeralFisica = tetoMetros(Math.max(48, (comodosTugGeral[0]?.rotaBaseQdt || 10) + comodosTugGeral.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 14));
 
             const comodosCozinha = comodosInfo.filter(ci => ci.nome.toLowerCase().includes('cozinha') || ci.nome.toLowerCase().includes('copa') || ci.nome.toLowerCase().includes('gourmet'));
-            const cCozinhaCritica = Math.ceil(Math.max(15, ...(comodosCozinha.length ? comodosCozinha.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [16])));
-            const cCozinhaFisica = Math.ceil(Math.max(26, (comodosCozinha[0]?.rotaBaseQdt || 10) + comodosCozinha.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 6));
+            const cCozinhaCritica = tetoMetros(Math.max(15, ...(comodosCozinha.length ? comodosCozinha.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [16])));
+            const cCozinhaFisica = tetoMetros(Math.max(26, (comodosCozinha[0]?.rotaBaseQdt || 10) + comodosCozinha.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 6));
 
             const comodosBanheiro = comodosInfo.filter(ci => ci.nome.toLowerCase().includes('banheiro') || ci.nome.toLowerCase().includes('lavabo') || ci.nome.toLowerCase().includes('suíte') || ci.nome.toLowerCase().includes('suite'));
-            const cBanheiroCritica = Math.ceil(Math.max(14, ...(comodosBanheiro.length ? comodosBanheiro.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [15])));
-            const cBanheiroFisica = Math.ceil(Math.max(20, (comodosBanheiro[0]?.rotaBaseQdt || 10) + comodosBanheiro.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 6));
+            const cBanheiroCritica = tetoMetros(Math.max(14, ...(comodosBanheiro.length ? comodosBanheiro.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [15])));
+            const cBanheiroFisica = tetoMetros(Math.max(20, (comodosBanheiro[0]?.rotaBaseQdt || 10) + comodosBanheiro.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 6));
 
             return {
                 comodosInfo,
@@ -377,6 +380,17 @@
             (state.pontosEletricos || []).forEach(pt => { if (ajustar(pt, 'pot')) alterados++; });
             (state.comodos || []).forEach(c => (c.cargas || []).forEach(cg => ajustar(Object.assign(cg, { tipo: cg.tipo || 'TUE' }), 'potencia')));
             return alterados;
+        }
+
+        /** Adota no projeto o sistema (mono, bi ou trifásico) exigido pela categoria de atendimento. */
+        function aplicarSistemaDaCategoria() {
+            const d = (typeof dadosUltimaDemandaCalculada !== 'undefined') ? dadosUltimaDemandaCalculada : null;
+            if (!d || !d.sistemaCategoria || !state.alimentacaoExterna) return;
+            state.alimentacaoExterna.sistema = d.sistemaCategoria;
+            if (typeof sincronizarSeletorSistemaEntrada === 'function') sincronizarSeletorSistemaEntrada();
+            atualizarTudo();
+            if (typeof reconstruirCena3D === 'function') reconstruirCena3D();
+            if (typeof mostrarNotificacaoToast === 'function') mostrarNotificacaoToast(`Sistema de alimentação alterado para ${d.sistemaCategoria}: circuitos redistribuídos nas fases.`, 'sucesso');
         }
 
         /** Descrição do método de queda de tensão e da isolação adotados (premissas e memorial). */
@@ -564,7 +578,7 @@
                     andar: ehUnidadeEspecifica ? `${imovelAtivo.nome} • ${nomeAndar}` : nomeAndar,
                     ilumPot: ilum,
                     tugPot: somaTug,
-                    rota: Math.ceil(rotaMetrosReal)
+                    rota: tetoMetros(rotaMetrosReal)
                 };
 
                 infoComodosIlum.push(itemComodo);
@@ -595,7 +609,7 @@
                     const { cabo, disj } = NBR5410.selecionarProtecaoTUE(ib);
 
                     const cInfo = rotasFisicasProjeto.comodosInfo.find(ci => ci.id === c.id);
-                    const tueInfo = (cInfo && cInfo.trechosTue && cInfo.trechosTue[tue.id]) ? cInfo.trechosTue[tue.id] : { rotaFisica: Math.ceil(rotaMetrosReal), distanciaCritica: Math.ceil(rotaMetrosReal) };
+                    const tueInfo = (cInfo && cInfo.trechosTue && cInfo.trechosTue[tue.id]) ? cInfo.trechosTue[tue.id] : { rotaFisica: tetoMetros(rotaMetrosReal), distanciaCritica: tetoMetros(rotaMetrosReal) };
 
                     circuitos.push({
                         num: 0,
@@ -1106,11 +1120,13 @@
             const alimCx = state.alimentacaoExterna.x + state.alimentacaoExterna.w / 2;
             const alimCy = state.alimentacaoExterna.y + state.alimentacaoExterna.h / 2;
             const distPxAlim = Math.sqrt(Math.pow(qdtCx - alimCx, 2) + Math.pow(qdtCy - alimCy, 2));
-            const distCadAlim = Math.max(4, Math.ceil((distPxAlim / state.escala) + 3.0));
+            const distCadAlim = Math.max(4, tetoMetros((distPxAlim / state.escala) + 3.0));
             const distAlimUsada = (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.distancia) ? imovelAtivo.distancia : ((state.alimentacaoExterna && state.alimentacaoExterna.distanciaManual) || distCadAlim);
 
-            let sistemaUsado = (state.alimentacaoExterna && state.alimentacaoExterna.sistema) || 'bifasico';
-            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema) {
+            // o padrão de entrada (ramal, alimentador, disjuntor geral) segue a categoria da distribuidora:
+            // se a demanda não cabe no sistema escolhido, a categoria migra (ex.: bifásico → trifásico)
+            let sistemaUsado = calculoDemanda.sistemaCategoria || (state.alimentacaoExterna && state.alimentacaoExterna.sistema) || 'bifasico';
+            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema && !calculoDemanda.migrouSistema) {
                 sistemaUsado = imovelAtivo.sistema;
             }
 
@@ -1164,6 +1180,13 @@
             if (notaAlim) {
                 const conc = calculoDemanda.concessionaria;
                 const avisosRede = [];
+                const nomesSist = { monofasico: 'monofásico', bifasico: 'bifásico', trifasico: 'trifásico' };
+                if (calculoDemanda.migrouSistema) {
+                    const de = nomesSist[NBR5410.normalizarSistema(sistemaAlimAtual)], para = nomesSist[calculoDemanda.sistemaCategoria];
+                    avisosRede.push(`<span class="block text-amber-300 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i> A demanda de ${calculoDemanda.demandaTotalkVA.toFixed(1)} kVA dá ${calculoDemanda.ibFaseSistema.toFixed(1)} A por fase no ${de}, acima do maior disjuntor ${de} de ${escHtml(conc.nome)} (${calculoDemanda.maiorDisjuntorSistema} A): o padrão de entrada passa a ${para} (${escHtml(calculoDemanda.categoriaAtend.id)}, ${escHtml(calculoDemanda.categoriaAtend.disj)}). `
+                        + (ehUnidadeEspecifica ? '' : `<button type="button" onclick="aplicarSistemaDaCategoria()" class="ml-1 px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Mudar o projeto para ${para}</button>`) + '</span>');
+                }
+                if (calculoDemanda.excedeCategorias) avisosRede.push(`<span class="block text-rose-400 mt-0.5">A demanda de ${calculoDemanda.demandaTotalkVA.toFixed(1)} kVA passa da maior categoria de ${escHtml(conc.nome)}: consulte a distribuidora (atendimento em média tensão ou entrada especial).</span>`);
                 if (!calculoDemanda.atendeRede) avisosRede.push(`<span class="block text-rose-400 mt-0.5">${escHtml(conc.nome)} informa tensão ${escHtml(conc.tensao)}: confirme com a distribuidora se a rede ${rede.rotulo} existe no local.</span>`);
                 else if (calculoDemanda.categoriasEstimadas) avisosRede.push(`<span class="block text-amber-400 mt-0.5">Categorias de ${escHtml(conc.nome)} cadastradas para outra rede: limites de demanda estimados para ${rede.rotulo} pela razão das tensões (confira a norma ${escHtml(conc.norma)}).</span>`);
                 notaAlim.innerHTML = `Rede ${rede.rotulo} • Iz ${alimNBR.izCorrigida.toFixed(0)} A (B1, ${alimNBR.condutoresCarregados} carregados) • ΔV ${alimNBR.quedaPct.toFixed(1)}% (total ${alimNBR.quedaTotalPct.toFixed(1)}% ≤ 5%)`

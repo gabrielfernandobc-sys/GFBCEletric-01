@@ -111,18 +111,15 @@
             }
 
             // 4. AJUSTA ELEMENTOS DE INFRAESTRUTURA GERAL (QDT, PRUMADA, ENTRADA DA CONCESSIONÁRIA)
-            if (state.qdtPos) {
-                state.qdtPos.x = (pivotX + (state.qdtPos.x - pivotX) * ratio);
-                state.qdtPos.y = (pivotY + (state.qdtPos.y - pivotY) * ratio);
-            }
-            if (state.prumadaPos) {
-                state.prumadaPos.x = (pivotX + (state.prumadaPos.x - pivotX) * ratio);
-                state.prumadaPos.y = (pivotY + (state.prumadaPos.y - pivotY) * ratio);
-            }
-            if (state.alimentacaoExterna) {
-                state.alimentacaoExterna.x = (pivotX + (state.alimentacaoExterna.x - pivotX) * ratio);
-                state.alimentacaoExterna.y = (pivotY + (state.alimentacaoExterna.y - pivotY) * ratio);
-            }
+            // Estes ícones têm tamanho fixo em pixels (w × h) e o cálculo usa o CENTRO deles: o zoom
+            // escala o centro (e não o canto), senão a posição em metros mudava a cada zoom e as
+            // metragens do primeiro cálculo de um projeto novo diferiam das seguintes.
+            [state.qdtPos, state.prumadaPos, state.alimentacaoExterna].forEach(o => {
+                if (!o || !isFinite(Number(o.x)) || !isFinite(Number(o.y))) return;
+                const meiaW = (Number(o.w) || 0) / 2, meiaH = (Number(o.h) || 0) / 2;
+                o.x = pivotX + (o.x + meiaW - pivotX) * ratio - meiaW;
+                o.y = pivotY + (o.y + meiaH - pivotY) * ratio - meiaH;
+            });
 
             // 5. AJUSTA LINHAS A MÃO LIVRE
             if (state.linhasMaoLivre) {
