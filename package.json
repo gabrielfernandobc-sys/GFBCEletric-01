@@ -1,6 +1,6 @@
 {
   "name": "pro-eletrica-cad",
-  "version": "4.4.0",
+  "version": "4.5.0",
   "private": true,
   "license": "UNLICENSED",
   "description": "PRO-ELÉTRICA CAD NBR 5410 — scripts de desenvolvimento (o app roda direto do index.html, sem build; npm run build:dist monta o pacote de distribuição em dist/).",
@@ -10,6 +10,8 @@
     "build": "npm run build:css && npm run build:icones",
     "build:dist": "node scripts/construir-pacote.js",
     "licenca": "node scripts/licenca.js",
+    "servidor:ativacao": "node servidor_ativacao/servidor.js",
+    "ativacao:admin": "node servidor_ativacao/admin.js",
     "verificar:segredos": "node scripts/verificar-segredos.js",
     "test": "node --test testes/*.test.js",
     "test:e2e": "node --test --test-concurrency=1 testes/e2e/*.e2e.js",

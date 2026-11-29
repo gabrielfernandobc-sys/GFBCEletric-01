@@ -34,7 +34,9 @@ function carregarPlaywright() {
 /**
  * Abre o app e devolve { navegador, pagina, erros }. `extra`: opções do contexto (ex.: deviceScaleFactor);
  * `preparo.localStorageInicial`: chaves gravadas no localStorage antes do primeiro carregamento;
- * `preparo.transformarJs(texto)`: altera o texto dos scripts servidos (ex.: chave pública de licença de teste).
+ * `preparo.transformarJs(texto)`: altera o texto dos scripts servidos (ex.: chave pública de licença de teste);
+ * `preparo.rotas`: [[padrão, tratador]] de outros hosts simulados (ex.: o servidor de ativação), com prioridade
+ * sobre o bloqueio dos hosts externos.
  * `erros` acumula exceções da página, console.error e requisições locais que falharam
  * (as externas, bloqueadas de propósito, não contam).
  */
@@ -102,6 +104,8 @@ async function abrirApp(extra, preparo) {
         if (preparo && preparo.transformarJs && arquivo.endsWith('.js')) corpo = preparo.transformarJs(corpo.toString('utf8'));
         return rota.fulfill({ status: 200, contentType: TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream', body: corpo });
     });
+    // registradas depois, valem antes da rota geral (que bloqueia os hosts externos)
+    for (const [padrao, tratador] of (preparo && preparo.rotas) || []) await pagina.route(padrao, tratador);
 
     await pagina.goto(`${ORIGEM}/index.html`, { waitUntil: 'load' });
     // `state` é declarado com let no escopo global dos scripts (não vira propriedade de window)

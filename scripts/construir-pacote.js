@@ -29,7 +29,7 @@ const { fontesLocais } = require(path.join(RAIZ, 'js', 'bibliotecas.js'));
 
 /** Arquivos e pastas do repositório que nunca entram no pacote (conferido no fim). */
 const PROIBIDOS = ['package.json', 'package-lock.json', 'tailwind.config.js', 'css/tailwind.src.css', 'relatorio_testes.html',
-    'suite_testes_pro_eletrica.py', 'executar_testes.bat', 'testes', 'scripts', 'node_modules', '.github', '.git', 'projetos', 'js/app'];
+    'suite_testes_pro_eletrica.py', 'executar_testes.bat', 'testes', 'scripts', 'node_modules', '.github', '.git', 'projetos', 'js/app', 'servidor_ativacao'];
 
 /** Copiados como estão (além das fontes locais de js/bibliotecas.js e das fontes do Font Awesome). */
 const COPIADOS = ['manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/tailwind.css',
@@ -213,6 +213,10 @@ function verificar(saida) {
     return { arquivos, tamanho };
 }
 
+function ativacaoOnline() {
+    return require(path.join(RAIZ, 'js', 'licenca.js')).ativacaoConfigurada() && !!Produto.servidorAtivacao();
+}
+
 function textoLeiaMe() {
     const linhas = [
         `${Produto.NOME} — versão ${Produto.VERSAO_APP} (${Produto.DATA_VERSAO.split('-').reverse().join('/')})`,
@@ -224,6 +228,12 @@ function textoLeiaMe() {
         '  Arquivo > Licença do app: cole a chave recebida na compra. Sem licença, tudo funciona,',
         '  mas as pranchas, a proposta, o memorial e o DXF saem com a marca "versão gratuita".',
         '  Com licença, os documentos trazem "Licenciado para: titular — licença nº".',
+        ...(ativacaoOnline() ? [
+            '  Cada licença vale para um número de computadores. Ative cada computador uma vez',
+            '  com internet; depois o app funciona sem internet e renova a ativação sozinho.',
+            '  Para trocar de computador, use "Desativar este computador" (ou a lista de',
+            '  computadores da janela Licença) antes de limpar o navegador ou formatar.'
+        ] : []),
         '',
         'COMO ABRIR',
         '  Windows: dê dois cliques em iniciar_servidor.bat (precisa do Python 3 instalado) e',
@@ -271,6 +281,19 @@ if (require.main === module) {
     console.log(`  index.html: ${tam('index.html')} (original ${kb(fs.statSync(path.join(RAIZ, 'index.html')).size)})`);
     console.log(r.ofuscado ? `  ofuscado (app e núcleo), ${r.reservados.length} nomes globais preservados, em ${((Date.now() - inicio) / 1000).toFixed(1)} s` : '  sem ofuscação (--sem-ofuscar)');
     if (/preencher/.test(Produto.TITULAR_DIREITOS)) console.warn('  AVISO: preencha o titular dos direitos em js/produto.js (TITULAR_DIREITOS) e em LICENSE.');
+    const aviso = avisoAtivacao(require(path.join(RAIZ, 'js', 'licenca.js')), Produto);
+    if (aviso) console.warn(`  AVISO: ${aviso}`);
 }
 
-module.exports = { construir, verificar, minificarHtml, nomesGlobaisChamadosNoHtml, cabecalhoCopyright, PROIBIDOS };
+/** Ativação online configurada pela metade (só o servidor ou só a chave pública): o app não exige ativação. */
+function avisoAtivacao(Licenca, P) {
+    const chave = Licenca.ativacaoConfigurada();
+    const servidor = !!P.servidorAtivacao();
+    if (chave && !servidor) return 'a chave pública da ativação está em js/licenca.js, mas falta SERVIDOR_ATIVACAO em js/produto.js: a ativação online fica desligada.';
+    if (servidor && !chave) return 'SERVIDOR_ATIVACAO está configurado, mas falta a chave pública da ativação (npm run licenca -- criar-chaves-ativacao): a ativação online fica desligada.';
+    if (servidor && /^http:\/\//.test(P.servidorAtivacao()) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(P.servidorAtivacao())) return 'SERVIDOR_ATIVACAO usa http://: publique o servidor com HTTPS (o navegador bloqueia http a partir de páginas HTTPS).';
+    if (chave && servidor && !Licenca.chavePublicaConfigurada()) return 'a ativação online está configurada, mas falta a chave pública das licenças (npm run licenca -- criar-chaves).';
+    return null;
+}
+
+module.exports = { avisoAtivacao, construir, verificar, minificarHtml, nomesGlobaisChamadosNoHtml, cabecalhoCopyright, PROIBIDOS };

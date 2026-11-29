@@ -84,3 +84,10 @@ test('direitos autorais: LICENSE proprietária com o mesmo titular do app e sem 
     assert.equal(require('../package.json').license, 'UNLICENSED');
     assert.ok(Array.isArray(P.ORIGENS_AUTORIZADAS));
 });
+
+test('produto: servidor de ativação desligado por padrão; o identificador do computador e o comprovante ficam fora dos projetos', () => {
+    assert.equal(P.servidorAtivacao(), null);
+    assert.equal(P.SERVIDOR_ATIVACAO, 'PROELETRICA_SERVIDOR_ATIVACAO_NAO_CONFIGURADO');
+    const Armazenamento = require('../js/armazenamento.js');
+    for (const k of ['proeletrica_licenca', 'proeletrica_dispositivo', 'proeletrica_ativacao']) assert.ok(Armazenamento.PREFERENCIAS.includes(k), k);
+});
