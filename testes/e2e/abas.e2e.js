@@ -600,7 +600,7 @@ test('salvamento: projetos do formato antigo (localStorage) migram para o Indexe
         assert.deepEqual(r.checkpoints, ['Antes da reforma']);
         assert.ok(r.estadoSeparado);
         assert.ok(r.recenteRemovido);
-        assert.deepEqual(r.localStorage, ['proeletrica_tema']);       // só a preferência ficou no localStorage
+        assert.deepEqual(r.localStorage, ['proeletrica_aceite_termos', 'proeletrica_tema']);   // só preferências ficam no localStorage
         // o projeto salvo abre a partir do estado separado
         const aberto = await outro.pagina.evaluate((id) => {
             renderizarListaProjetosSalvos();
@@ -616,4 +616,83 @@ test('salvamento: projetos do formato antigo (localStorage) migram para o Indexe
         await outro.navegador.close();
         errosNovos();
     }
+});
+
+test('termos: na primeira abertura o app pede o aceite e só fecha aceitando', async () => {
+    const novo = await abrirApp(undefined, { semAceiteTermos: true });
+    try {
+        const r = await novo.pagina.evaluate(() => {
+            const modal = document.getElementById('modalTermosUso');
+            const antes = { aberto: !modal.classList.contains('hidden'), botaoFechar: !document.getElementById('btnFecharTermos').classList.contains('hidden'),
+                aceitarDesabilitado: document.getElementById('btnAceitarTermos').disabled, secoes: document.querySelectorAll('#corpoTermosUso section').length };
+            fecharTermosUso();                                   // sem aceitar, não fecha
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            const continuaAberto = !modal.classList.contains('hidden');
+            const chk = document.getElementById('chkAceiteTermos');
+            chk.checked = true; chk.dispatchEvent(new Event('change'));
+            document.getElementById('btnAceitarTermos').click();
+            return { antes, continuaAberto, depois: !modal.classList.contains('hidden'), aceite: JSON.parse(localStorage.getItem(Termos.CHAVE_ACEITE)) };
+        });
+        assert.deepEqual(novo.erros, []);
+        assert.deepEqual(r.antes, { aberto: true, botaoFechar: false, aceitarDesabilitado: true, secoes: 6 });
+        assert.ok(r.continuaAberto);
+        assert.equal(r.depois, false);
+        assert.equal(r.aceite.versao, await novo.pagina.evaluate(() => Termos.VERSAO_TERMOS));
+        // na próxima abertura não pede de novo; o menu reabre os termos só para leitura
+        await novo.pagina.reload();
+        await novo.pagina.waitForFunction('window.appPronto === true');
+        const reaberto = await novo.pagina.evaluate(() => {
+            const fechadoNaAbertura = document.getElementById('modalTermosUso').classList.contains('hidden');
+            abrirTermosUso(false);
+            const leitura = { aberto: !document.getElementById('modalTermosUso').classList.contains('hidden'), aceiteVisivel: !document.getElementById('blocoAceiteTermos').classList.contains('hidden') };
+            fecharTermosUso();
+            return { fechadoNaAbertura, leitura, fechou: document.getElementById('modalTermosUso').classList.contains('hidden') };
+        });
+        assert.deepEqual(reaberto, { fechadoNaAbertura: true, leitura: { aberto: true, aceiteVisivel: false }, fechou: true });
+    } finally {
+        await novo.navegador.close();
+    }
+});
+
+teste('pranchas: sem responsável técnico saem como estudo preliminar; com nome e registro, assinadas', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+        state.projetoAtual.responsavel = { nome: '', registro: '', documento: '' };
+        await ArmazenamentoProjetos.removeItem('proeletrica_perfil_responsavel');
+        const pranchas = () => {
+            gerarPranchasImpressao();
+            const c = document.getElementById('containerPranchasImpressaoCompleta');
+            return { folhas: c.querySelectorAll('.folha-prancha-abnt').length, marcas: c.querySelectorAll('.marca-estudo-preliminar').length,
+                carimbo: c.querySelector('.carimbo-tecnico').textContent.replace(/\s+/g, ' ').trim(), aviso: !!c.querySelector('.aviso-prancha'),
+                eng: /Eng\. Eletricista Responsável/.test(c.textContent) };
+        };
+        const sem = pranchas();
+        abrirModalImpressaoPDF();
+        const avisoModal = document.getElementById('lblAvisoResponsavelPdf').textContent;
+        alterarResponsavelProjeto('nome', 'Ana Souza');
+        alterarResponsavelProjeto('registro', 'CREA-MG 123456');
+        alterarResponsavelProjeto('documento', 'ART nº 1420260001234');
+        const avisoModalOk = document.getElementById('lblAvisoResponsavelPdf').textContent;
+        fecharModalImpressaoPDF();
+        const com = pranchas();
+        // próximo projeto: nome e registro lembrados, ART não (é de cada obra)
+        selecionarTemplateNovoProjeto('apartamento_2q'); confirmarIniciarNovoProjeto();
+        abrirModalImpressaoPDF();
+        const prox = { nome: document.getElementById('txtPdfResponsavelNome').value, registro: document.getElementById('txtPdfResponsavelRegistro').value,
+            documento: document.getElementById('txtPdfResponsavelDocumento').value, obra: document.getElementById('txtPdfNomeObra').value };
+        fecharModalImpressaoPDF();
+        return { sem, avisoModal, avisoModalOk, com, prox, nomeProjeto: state.projetoAtual.nome };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.equal(r.sem.folhas, 6);
+    assert.equal(r.sem.marcas, 6);
+    assert.match(r.sem.carimbo, /RESP\. TÉCNICO: não informado — estudo preliminar/);
+    assert.match(r.sem.carimbo, /FOLHA: 01 \/ 06/);
+    assert.ok(r.sem.aviso);
+    assert.equal(r.sem.eng, false);                                          // o nome genérico não aparece mais
+    assert.match(r.avisoModal, /ESTUDO PRELIMINAR/);
+    assert.match(r.avisoModalOk, /assinadas por Ana Souza — CREA-MG 123456/);
+    assert.equal(r.com.marcas, 0);
+    assert.match(r.com.carimbo, /Ana Souza — CREA-MG 123456\s*ART\/TRT: ART nº 1420260001234/);
+    assert.deepEqual(r.prox, { nome: 'Ana Souza', registro: 'CREA-MG 123456', documento: '', obra: r.nomeProjeto });
 });

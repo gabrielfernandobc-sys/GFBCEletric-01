@@ -106,6 +106,7 @@
         // =====================================================================
         function abrirModalImpressaoPDF() {
             const modal = document.getElementById('modalImpressaoPDF');
+            if (typeof preencherCamposResponsavelPdf === 'function') preencherCamposResponsavelPdf();
             if (modal) modal.classList.remove('hidden');
         }
 
@@ -178,9 +179,27 @@
             const container = document.getElementById('containerPranchasImpressaoCompleta');
             if (!container) return false;
 
-            const nomeObra = textoSeguro((document.getElementById('txtPdfNomeObra') && document.getElementById('txtPdfNomeObra').value) ? document.getElementById('txtPdfNomeObra').value : 'Projeto Elétrico Residencial NBR 5410');
-            const projetista = textoSeguro((document.getElementById('txtPdfProjetista') && document.getElementById('txtPdfProjetista').value) ? document.getElementById('txtPdfProjetista').value : 'Eng. Eletricista Responsável');
+            const campoObra = document.getElementById('txtPdfNomeObra');
+            const nomeObra = textoSeguro((campoObra && campoObra.value.trim()) || (state.projetoAtual && state.projetoAtual.nome) || 'Projeto Elétrico Residencial NBR 5410');
             const dataHoje = new Date().toLocaleDateString('pt-BR');
+            // Responsável técnico (js/app/19-termos-responsavel.js): sem nome e registro, a prancha sai como estudo preliminar
+            const resp = (typeof obterResponsavelProjeto === 'function') ? obterResponsavelProjeto() : {};
+            const assinado = typeof Termos !== 'undefined' && Termos.responsavelCompleto(resp);
+            const projetista = assinado ? textoSeguro(Termos.textoResponsavel(resp)) : '<span style="color:#b91c1c;font-weight:700;">não informado — estudo preliminar</span>';
+            const documentoResp = assinado && resp.documento ? textoSeguro(resp.documento) : '';
+            const temAutomacaoPrancha = !!((typeof obterResultadoAutomacao === 'function') && obterResultadoAutomacao());
+            const totalFolhas = temAutomacaoPrancha ? 7 : 6;
+            const marcaPreliminar = assinado ? '' : '<div class="marca-estudo-preliminar" aria-hidden="true"><span>ESTUDO PRELIMINAR<br>SEM RESPONSÁVEL TÉCNICO</span></div>';
+            const avisoPrancha = (typeof Termos !== 'undefined') ? `<p class="aviso-prancha">${escHtml(Termos.AVISO_PRANCHA)}</p>` : '';
+            /** Carimbo técnico ABNT de cada folha (antes repetido em cada prancha, com o total fixo em 6). */
+            const carimboPrancha = (folha, margem) => `
+                    <div class="carimbo-tecnico" style="margin-top: ${margem || 15}px; padding: 10px; display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: 10px; font-size: 8pt;">
+                        <div><strong>OBRA:</strong> ${nomeObra}</div>
+                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}${documentoResp ? `<br><strong>ART/TRT:</strong> ${documentoResp}` : ''}</div>
+                        <div><strong>DATA:</strong> ${dataHoje}</div>
+                        <div><strong>FOLHA:</strong> ${folha} / ${String(totalFolhas).padStart(2, '0')}</div>
+                    </div>
+                    ${avisoPrancha}`;
 
             // Captura imagens dos canvas ativos
             const cadCanvas = document.getElementById('cadCanvas');
@@ -208,11 +227,11 @@
             // GERA AS 6 PRANCHAS ABNT
             container.innerHTML = `
                 <!-- ==================== FOLHA 01: PLANTA BAIXA ARQUITETÔNICA CAD 2D ==================== -->
-                <div class="folha-prancha-abnt">
+                <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
-                            <p style="font-size: 9pt; margin: 0; color: #475569;">PRANCHA 01/06 — PLANTA BAIXA ARQUITETÔNICA & AMBIENTES</p>
+                            <p style="font-size: 9pt; margin: 0; color: #475569;">PRANCHA 01/${String(totalFolhas).padStart(2, '0')} — PLANTA BAIXA ARQUITETÔNICA & AMBIENTES</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
                             <span>ESCALA: 1:50</span> • <span>SISTEMA: CAD 2D VETORIAL</span>
@@ -223,21 +242,15 @@
                         ${dataUrlCad ? `<img src="${dataUrlCad}" style="max-width: 100%; max-height: 520px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 4px;" />` : '<p>Planta Baixa CAD</p>'}
                     </div>
 
-                    <!-- CARIMBO TÉCNICO ABNT -->
-                    <div class="carimbo-tecnico" style="margin-top: 15px; padding: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; font-size: 8pt;">
-                        <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}</div>
-                        <div><strong>DATA:</strong> ${dataHoje}</div>
-                        <div><strong>FOLHA:</strong> 01 / 06</div>
-                    </div>
+                    ${carimboPrancha('01', 15)}
                 </div>
 
                 <!-- ==================== FOLHA 02: PROJETO ELÉTRICO 2D & ELETRODUTOS ==================== -->
-                <div class="folha-prancha-abnt">
+                <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
-                            <p style="font-size: 9pt; margin: 0; color: #059669;">PRANCHA 02/06 — INSTALAÇÕES ELÉTRICAS: TUG, TUE, ILUMINAÇÃO & ELETRODUTOS</p>
+                            <p style="font-size: 9pt; margin: 0; color: #059669;">PRANCHA 02/${String(totalFolhas).padStart(2, '0')} — INSTALAÇÕES ELÉTRICAS: TUG, TUE, ILUMINAÇÃO & ELETRODUTOS</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
                             <span>ROTEAMENTO: NBR 5410 / NBR 5444</span>
@@ -258,20 +271,15 @@
                         <span style="color: #ea580c;">-·- Eletroduto Chão / Mesclado</span>
                     </div>
 
-                    <div class="carimbo-tecnico" style="margin-top: 10px; padding: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; font-size: 8pt;">
-                        <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}</div>
-                        <div><strong>DATA:</strong> ${dataHoje}</div>
-                        <div><strong>FOLHA:</strong> 02 / 06</div>
-                    </div>
+                    ${carimboPrancha('02', 10)}
                 </div>
 
                 <!-- ==================== FOLHA 03: MAQUETE 3D BIM & PRUMADAS VERTICAIS ==================== -->
-                <div class="folha-prancha-abnt">
+                <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
-                            <p style="font-size: 9pt; margin: 0; color: #2563eb;">PRANCHA 03/06 — MODELO 3D BIM, ISOMÉTRICO & PRUMADAS VERTICAIS</p>
+                            <p style="font-size: 9pt; margin: 0; color: #2563eb;">PRANCHA 03/${String(totalFolhas).padStart(2, '0')} — MODELO 3D BIM, ISOMÉTRICO & PRUMADAS VERTICAIS</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
                             <span>WEBGL RENDERER</span> • <span>COORDINATES Z/Y EXACT</span>
@@ -282,20 +290,15 @@
                         ${dataUrl3d ? `<img src="${dataUrl3d}" style="max-width: 100%; max-height: 520px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 4px;" />` : '<p style="padding: 40px; background: #f1f5f9; border-radius: 8px;">Visualização Tridimensional BIM Renderizada</p>'}
                     </div>
 
-                    <div class="carimbo-tecnico" style="margin-top: 15px; padding: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; font-size: 8pt;">
-                        <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}</div>
-                        <div><strong>DATA:</strong> ${dataHoje}</div>
-                        <div><strong>FOLHA:</strong> 03 / 06</div>
-                    </div>
+                    ${carimboPrancha('03', 15)}
                 </div>
 
                 <!-- ==================== FOLHA 04: QUADRO DE DISTRIBUIÇÃO & DISJUNTORES ==================== -->
-                <div class="folha-prancha-abnt">
+                <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
-                            <p style="font-size: 9pt; margin: 0; color: #d97706;">PRANCHA 04/06 — QUADRO DE CARGAS & DIAGRAMA DE DISJUNTORES (QDT DIN)</p>
+                            <p style="font-size: 9pt; margin: 0; color: #d97706;">PRANCHA 04/${String(totalFolhas).padStart(2, '0')} — QUADRO DE CARGAS & DIAGRAMA DE DISJUNTORES (QDT DIN)</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
                             <span>CARGA INSTALADA: ${(totalPot/1000).toFixed(2).replace('.', ',')} kVA</span>
@@ -323,20 +326,15 @@
                         </table>
                     </div>
 
-                    <div class="carimbo-tecnico" style="margin-top: 15px; padding: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; font-size: 8pt;">
-                        <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}</div>
-                        <div><strong>DATA:</strong> ${dataHoje}</div>
-                        <div><strong>FOLHA:</strong> 04 / 06</div>
-                    </div>
+                    ${carimboPrancha('04', 15)}
                 </div>
 
                 <!-- ==================== FOLHA 05: LISTA QUANTITATIVA DE MATERIAIS ==================== -->
-                <div class="folha-prancha-abnt">
+                <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
-                            <p style="font-size: 9pt; margin: 0; color: #7c3aed;">PRANCHA 05/06 — MEMORIAL QUANTITATIVO DE MATERIAIS & COMPONENTES</p>
+                            <p style="font-size: 9pt; margin: 0; color: #7c3aed;">PRANCHA 05/${String(totalFolhas).padStart(2, '0')} — MEMORIAL QUANTITATIVO DE MATERIAIS & COMPONENTES</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
                             <span>LISTA DE COMPRAS & ORÇAMENTO</span>
@@ -361,20 +359,15 @@
                         ${typeof htmlMaoDeObraParaImpressao === 'function' ? htmlMaoDeObraParaImpressao() : ''}
                     </div>
 
-                    <div class="carimbo-tecnico" style="margin-top: 15px; padding: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; font-size: 8pt;">
-                        <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}</div>
-                        <div><strong>DATA:</strong> ${dataHoje}</div>
-                        <div><strong>FOLHA:</strong> 05 / 06</div>
-                    </div>
+                    ${carimboPrancha('05', 15)}
                 </div>
 
                 <!-- ==================== FOLHA 06: MEMORIAL DE CÁLCULO & JUSTIFICATIVAS NBR 5410 ==================== -->
-                <div class="folha-prancha-abnt">
+                <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
-                            <p style="font-size: 9pt; margin: 0; color: #be123c;">PRANCHA 06/06 — MEMORIAL DE CÁLCULO & JUSTIFICATIVA TÉCNICA DAS BITOLAS</p>
+                            <p style="font-size: 9pt; margin: 0; color: #be123c;">PRANCHA 06/${String(totalFolhas).padStart(2, '0')} — MEMORIAL DE CÁLCULO & JUSTIFICATIVA TÉCNICA DAS BITOLAS</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
                             <span>CONFORMIDADE LEGAL ABNT NBR 5410</span>
@@ -400,12 +393,7 @@
                         </p>
                     </div>
 
-                    <div class="carimbo-tecnico" style="margin-top: 15px; padding: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; font-size: 8pt;">
-                        <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}</div>
-                        <div><strong>DATA:</strong> ${dataHoje}</div>
-                        <div><strong>FOLHA:</strong> 06 / 06</div>
-                    </div>
+                    ${carimboPrancha('06', 15)}
                 </div>
             `;
 
@@ -414,7 +402,7 @@
             if (autom && typeof htmlPranchaAutomacao === 'function') {
                 container.innerHTML = container.innerHTML.replace(/(<strong>FOLHA:<\/strong> \d{2}) \/ 06/g, '$1 / 07');
                 container.insertAdjacentHTML('beforeend', `
-                <div class="folha-prancha-abnt">
+                <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
@@ -423,12 +411,7 @@
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;"><span>${autom.dispositivos.length} DISPOSITIVOS</span></div>
                     </div>
                     ${htmlPranchaAutomacao(autom, '')}
-                    <div class="carimbo-tecnico" style="margin-top: 15px; padding: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; font-size: 8pt;">
-                        <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}</div>
-                        <div><strong>DATA:</strong> ${dataHoje}</div>
-                        <div><strong>FOLHA:</strong> 07 / 07</div>
-                    </div>
+                    ${carimboPrancha('07', 15)}
                 </div>`);
             }
 

@@ -28,7 +28,7 @@
 
     const PREFIXO = 'proeletrica_';
     // preferências de tela continuam no localStorage (são pequenas e lidas antes do app abrir)
-    const PREFERENCIAS = Object.freeze(['proeletrica_tema', 'proeletrica_painel_planta']);
+    const PREFERENCIAS = Object.freeze(['proeletrica_tema', 'proeletrica_painel_planta', 'proeletrica_aceite_termos', 'proeletrica_consentimento_erros', 'proeletrica_registro_erros']);
     const CHAVE_MIGRADO = 'proeletrica__migrado_localstorage';
 
     const ehChaveDoApp = k => typeof k === 'string' && k.startsWith(PREFIXO) && !PREFERENCIAS.includes(k) && k !== CHAVE_MIGRADO;

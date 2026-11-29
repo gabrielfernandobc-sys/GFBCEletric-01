@@ -43,6 +43,13 @@ async function abrirApp(extra, preparo) {
     // rastro do Playwright (E2E_RASTRO=1, ligado no CI): gravado em trechos, salvo só quando um teste falha
     const rastro = process.env.E2E_RASTRO === '1';
     if (rastro) await contexto.tracing.start({ screenshots: true, snapshots: true });
+    // termos já aceitos na versão atual (o modal de aceite cobriria a tela), salvo se o teste pedir o contrário
+    if (!(preparo && preparo.semAceiteTermos)) {
+        const { VERSAO_TERMOS, CHAVE_ACEITE } = require(path.join(RAIZ, 'js', 'termos.js'));
+        await contexto.addInitScript(([chave, versao]) => {
+            try { if (!localStorage.getItem(chave)) localStorage.setItem(chave, JSON.stringify({ versao, data: '2026-01-01T00:00:00Z' })); } catch (e) { /* sem localStorage */ }
+        }, [CHAVE_ACEITE, VERSAO_TERMOS]);
+    }
     // dados no localStorage antes do app abrir (ex.: projetos no formato antigo, para testar a migração)
     if (preparo && preparo.localStorageInicial) {
         await contexto.addInitScript(dados => {
