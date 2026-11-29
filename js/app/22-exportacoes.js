@@ -138,7 +138,8 @@
                     `RESP. TÉCNICO: ${Termos.responsavelCompleto(resp) ? Termos.textoResponsavel(resp) : 'não informado — estudo preliminar'}${resp.documento ? ' — ' + resp.documento : ''}`,
                     perfil.nomeEmpresa ? `EMPRESA: ${[perfil.nomeEmpresa, perfil.documento].filter(Boolean).join(' — ')}` : '',
                     `DATA: ${new Date().toLocaleDateString('pt-BR')} — UNIDADES: METROS — ESCALA 1:1`,
-                    'Gerado pelo PRO-ELÉTRICA CAD. Confira as medidas e a norma vigente.'
+                    'Gerado pelo PRO-ELÉTRICA CAD. Confira as medidas e a norma vigente.',
+                    (typeof versaoGratuita === 'function' && versaoGratuita()) ? `VERSÃO GRATUITA — ${TEXTO_VERSAO_GRATUITA}` : ''
                 ].filter(Boolean);
                 linhas.forEach((texto, i) => entidades.push({ tipo: 'texto', camada: 'CARIMBO', x: primeiro.x, y: primeiro.y - 0.8 - i * 0.4, altura: 0.22, texto }));
             }
@@ -198,6 +199,7 @@
             blocos.push({ tipo: 'titulo', nivel: 0, texto: 'MEMORIAL DESCRITIVO E DE CÁLCULO' });
             blocos.push({ tipo: 'paragrafo', alinhar: 'centro', texto: 'Instalações elétricas de baixa tensão — ABNT NBR 5410' });
             if (!assinado) blocos.push({ tipo: 'paragrafo', alinhar: 'centro', partes: [{ texto: 'ESTUDO PRELIMINAR — sem responsável técnico informado', negrito: true }] });
+            if (typeof versaoGratuita === 'function' && versaoGratuita()) blocos.push({ tipo: 'paragrafo', alinhar: 'centro', partes: [{ texto: `VERSÃO GRATUITA — ${TEXTO_VERSAO_GRATUITA}`, negrito: true }] });
 
             blocos.push({ tipo: 'titulo', nivel: 1, texto: '1. Identificação' });
             blocos.push({ tipo: 'tabela', larguras: [1.2, 3], linhas: [
@@ -216,7 +218,7 @@
             blocos.push({ tipo: 'titulo', nivel: 1, texto: '3. Normas e referências' });
             blocos.push({ tipo: 'lista', itens: [
                 'ABNT NBR 5410 — Instalações elétricas de baixa tensão.',
-                conc.nome ? `${conc.nome} — ${conc.norma || 'norma de fornecimento em baixa tensão'}${d.fonteCategorias ? ' (' + d.fonteCategorias + ')' : ''}.` : 'Norma de fornecimento da distribuidora local.',
+                conc.nome ? `${conc.nome} — ${conc.norma || 'norma de fornecimento em baixa tensão'}${d.fonteCategorias ? ' (' + d.fonteCategorias + ')' : ' (categorias de atendimento de referência: conferir na edição vigente)'}.` : 'Norma de fornecimento da distribuidora local.',
                 'NR-10 — Segurança em instalações e serviços em eletricidade.'
             ] });
 
@@ -264,7 +266,8 @@
             blocos.push({ tipo: 'paragrafo', alinhar: 'justificado', pequeno: true, texto: Termos.AVISO_PRANCHA });
             blocos.push({ tipo: 'paragrafo', alinhar: 'centro', texto: `\n\n______________________________________\n${assinado ? Termos.textoResponsavel(resp) : 'Responsável técnico'}${perfil.nomeEmpresa ? '\n' + perfil.nomeEmpresa : ''}` });
 
-            return { titulo: `Memorial descritivo — ${obra}`, autor: assinado ? resp.nome : (perfil.nomeEmpresa || 'PRO-ELÉTRICA CAD'), rodape: `Memorial descritivo — ${obra}`, blocos };
+            const gratuita = typeof versaoGratuita === 'function' && versaoGratuita();
+            return { titulo: `Memorial descritivo — ${obra}`, autor: assinado ? resp.nome : (perfil.nomeEmpresa || 'PRO-ELÉTRICA CAD'), rodape: `Memorial descritivo — ${obra}${gratuita ? ' — VERSÃO GRATUITA' : ''}`, blocos };
         }
 
         function exportarMemorialDocx() {

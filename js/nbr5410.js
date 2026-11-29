@@ -664,30 +664,42 @@
             ufs: ['MG'],
             tensao: '127/220V',
             descricao: 'Norma de Distribuição ND-5.1 (Fornecimento a Edificações Individuais) e ND-5.2 (Coletivas) - Minas Gerais.',
+            // Tabelas oficiais: ND-5.1 (revisão mar/2026, vigência 23/03/2026).
+            // Tabela 10 (residencial): um só fator sobre toda a carga de iluminação e tomadas, pela faixa
+            // em que ela cai (não por faixas acumuladas).
+            modoIlumTug: 'total',
             tabelaIlumTug: [
                 { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
+                { de: 1.0, ate: 2.0, fd: 0.81 },
+                { de: 2.0, ate: 3.0, fd: 0.76 },
+                { de: 3.0, ate: 4.0, fd: 0.72 },
+                { de: 4.0, ate: 5.0, fd: 0.68 },
+                { de: 5.0, ate: 6.0, fd: 0.64 },
+                { de: 6.0, ate: 7.0, fd: 0.60 },
+                { de: 7.0, ate: 8.0, fd: 0.57 },
+                { de: 8.0, ate: 9.0, fd: 0.54 },
+                { de: 9.0, ate: 10.0, fd: 0.52 },
+                { de: 10.0, ate: 999, fd: 0.45 }
             ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40, 0.37],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
+            // Tabela 13: aparelhos eletrodomésticos, de aquecimento, de refrigeração e condicionadores de ar,
+            // por grupo e pela quantidade de aparelhos (1 a 30). Fornos e fogões entram no grupo de
+            // aquecimento (a Tabela 12, específica para fornos, não é aplicada separadamente).
+            fdAquecimento: [1.00, 0.92, 0.84, 0.76, 0.70, 0.65, 0.60, 0.57, 0.54, 0.52, 0.49, 0.48, 0.46, 0.45, 0.44,
+                0.43, 0.42, 0.41, 0.40, 0.40, 0.39, 0.39, 0.39, 0.38, 0.38, 0.37, 0.37, 0.37, 0.37, 0.37],
+            fdArCond: [1.00, 0.92, 0.84, 0.76, 0.70, 0.65, 0.60, 0.57, 0.54, 0.52, 0.49, 0.48, 0.46, 0.45, 0.44,
+                0.43, 0.42, 0.41, 0.40, 0.40, 0.39, 0.39, 0.39, 0.38, 0.38, 0.37, 0.37, 0.37, 0.37, 0.37],
+            fonteCategorias: 'CEMIG ND-5.1 (revisão mar/2026, vigência 23/03/2026), Tabelas 1, 2, 10 e 13',
+            // Tabela 1: monofásico (A1) e bifásico (B1) pela carga instalada; Tabela 2: trifásico (C1 a C6)
+            // pela demanda provável. Cabo: ramal de entrada em cobre PVC 70 °C; eletroduto: PVC (diâmetro nominal).
             categorias: [
-                { id: 'Atend. A', tipo: 'Monofásico', kvaMax: 10.0, disj: '50 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
-                { id: 'Atend. B', tipo: 'Bifásico', kvaMax: 15.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
-                { id: 'Atend. B2', tipo: 'Bifásico', kvaMax: 22.0, disj: '63 A', cabo: '16.0 mm²', tubo: '32 mm (1")' },
-                { id: 'Atend. C1', tipo: 'Trifásico', kvaMax: 30.0, disj: '50 A', cabo: '16.0 mm²', tubo: '40 mm (1.1/4")' },
-                { id: 'Atend. C2', tipo: 'Trifásico', kvaMax: 40.0, disj: '63 A', cabo: '25.0 mm²', tubo: '40 mm (1.1/4")' },
-                { id: 'Atend. C3', tipo: 'Trifásico', kvaMax: 50.0, disj: '80 A', cabo: '35.0 mm²', tubo: '50 mm (1.1/2")' },
-                { id: 'Atend. C4', tipo: 'Trifásico', kvaMax: 65.0, disj: '100 A', cabo: '50.0 mm²', tubo: '50 mm (1.1/2")' },
-                { id: 'Atend. C5', tipo: 'Trifásico', kvaMax: 76.0, disj: '125 A', cabo: '70.0 mm²', tubo: '60 mm (2")' }
+                { id: 'A1', tipo: 'Monofásico', kwMax: 8, disj: '63 A', cabo: '16.0 mm²', tubo: '32 mm (1")' },
+                { id: 'B1', tipo: 'Bifásico', kwMax: 16, disj: '63 A', cabo: '16.0 mm²', tubo: '32 mm (1")' },
+                { id: 'C1', tipo: 'Trifásico', kvaMax: 24.0, disj: '63 A', cabo: '16.0 mm²', tubo: '32 mm (1")' },
+                { id: 'C2', tipo: 'Trifásico', kvaMax: 30.5, disj: '80 A', cabo: '25.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'C3', tipo: 'Trifásico', kvaMax: 38.1, disj: '100 A', cabo: '35.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'C4', tipo: 'Trifásico', kvaMax: 47.6, disj: '125 A', cabo: '50.0 mm²', tubo: '50 mm (1.1/2")' },
+                { id: 'C5', tipo: 'Trifásico', kvaMax: 57.1, disj: '150 A', cabo: '70.0 mm²', tubo: '60 mm (2")' },
+                { id: 'C6', tipo: 'Trifásico', kvaMax: 75.0, disj: '200 A', cabo: '95.0 mm²', tubo: '75 mm (2.1/2")' }
             ]
         },
         enel_sp: {
@@ -1092,6 +1104,29 @@
     }
 
     /**
+     * Por que cada distribuidora ainda não foi conferida com a norma oficial (as conferidas têm
+     * `fonteCategorias`). Fica no app para o "Sobre" e para quem for completar a conferência.
+     */
+    const PENDENCIAS_NORMAS = Object.freeze({
+        cpfl: 'O site da CPFL/RGE bloqueia o download automático da GED 13 (proteção contra robôs).',
+        energisa: 'O site da Energisa bloqueia o download automático da NDU 001 (proteção contra robôs).',
+        celesc: 'O servidor da Celesc recusa a conexão automática para baixar a N-321.0001 (edição de dez/2025).',
+        enel_sp: 'O site da Enel só entrega a CNC-OMBR-MAT-24-1569-EDBR em navegador com JavaScript.',
+        copel: 'A edição vigente da NTC 901100 não foi localizada no site da Copel.',
+        light: 'A edição vigente do RECON-BT não foi localizada no site da Light.',
+        edp: 'A norma vigente de fornecimento em baixa tensão não foi localizada no site da EDP.',
+        equatorial: 'A NT.001 vigente não foi localizada no site da Equatorial.',
+        prodist_nacional: 'Padrão genérico de referência: não corresponde à norma de uma distribuidora.'
+    });
+
+    /** Situação dos dados da distribuidora: conferidos com a norma oficial (fonte) ou de referência. */
+    function situacaoNorma(concOuId) {
+        const conc = typeof concOuId === 'string' ? CONCESSIONARIAS[concOuId] : concOuId;
+        if (!conc) return { verificada: false, fonte: null, pendencia: null };
+        return { verificada: !!conc.fonteCategorias, fonte: conc.fonteCategorias || null, pendencia: conc.fonteCategorias ? null : (PENDENCIAS_NORMAS[conc.id] || 'Valores de referência.') };
+    }
+
+    /**
      * Calcula a demanda da edificação e a categoria de atendimento da concessionária.
      * @param {number} totIlum Potência total de iluminação (VA)
      * @param {number} totTug  Potência total de TUGs (VA)
@@ -1110,6 +1145,13 @@
         let demandaIlumTugKW = 0;
         let restanteKW = potIlumTugKW;
         const memoriaParcelaA = [];
+        if (conc.modoIlumTug === 'total' && potIlumTugKW > 0) {
+            // um só fator, o da faixa em que cai a carga total (ex.: CEMIG ND-5.1, Tabela 10)
+            const faixa = conc.tabelaIlumTug.find(f => potIlumTugKW <= f.ate + 1e-9) || conc.tabelaIlumTug[conc.tabelaIlumTug.length - 1];
+            demandaIlumTugKW = potIlumTugKW * faixa.fd;
+            memoriaParcelaA.push({ faixa: `${faixa.de.toFixed(1)} a ${faixa.ate === 999 ? 'acima' : faixa.ate.toFixed(1)} kW (fator sobre toda a carga)`, potencia: potIlumTugKW, fd: faixa.fd, demanda: demandaIlumTugKW });
+            restanteKW = 0;
+        }
         conc.tabelaIlumTug.forEach(faixa => {
             if (restanteKW <= 0) return;
             const faixaTamanho = faixa.ate - faixa.de;
@@ -1224,6 +1266,7 @@
             rede: redeObj,
             atendeRede: redesDaConcessionaria(conc).includes(redeObj.id),
             categoriasEstimadas: categorias.some(c => c.estimada),
+            distribuidoraVerificada: !!conc.fonteCategorias && !categorias.some(c => c.estimada),
             fonteCategorias: categorias.some(c => c.estimada) ? null : (conc.fonteCategorias || null)
         };
     }
@@ -1578,6 +1621,8 @@
         LIMITE_POT_TUG_VA,
         FATOR_POTENCIA_RESIDENCIAL,
         CONCESSIONARIAS,
+        PENDENCIAS_NORMAS,
+        situacaoNorma,
         IZ_METODO_B1_3C,
         IZ_METODO_B1_EPR,
         IZ_METODO_B1_3C_EPR,

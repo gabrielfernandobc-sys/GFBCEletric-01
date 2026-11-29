@@ -17,7 +17,7 @@
     'use strict';
 
     const NOME = 'PRO-ELÉTRICA CAD NBR 5410';
-    const VERSAO_APP = '4.2.0';
+    const VERSAO_APP = '4.3.0';
     const DATA_VERSAO = '2026-11-29';
 
     /**
@@ -25,6 +25,9 @@
      * problema" abre o e-mail já com o resumo; sem ele, o usuário só baixa o relatório.
      */
     const CONTATO_SUPORTE = Object.freeze({ email: null, site: null });
+
+    /** Página de compra da licença (Hotmart, Kiwify, Mercado Pago...): aparece na janela "Licença". */
+    const LINK_COMPRA = null;
 
     /** Bibliotecas de terceiros distribuídas com o app e suas licenças (textos em libs/). */
     const LICENCAS = Object.freeze([
@@ -36,6 +39,13 @@
 
     /** Registro de mudanças (a mais nova primeiro): janela "Novidades" e seção do "Sobre". */
     const NOVIDADES = Object.freeze([
+        Object.freeze({ versao: '4.3.0', data: '2026-11-29', itens: Object.freeze([
+            'CEMIG conferida com a ND-5.1 (revisão de mar/2026): categorias A1, B1 e C1 a C6 e fatores de demanda das Tabelas 10 e 13.',
+            'Distribuidoras ainda não conferidas com a norma oficial aparecem como "valores de referência", com aviso nas pendências.',
+            'Preços: importação da planilha da SINAPI do seu estado e da planilha do seu fornecedor, com prévia antes de aplicar.',
+            'Aviso quando a tabela de preços passa de 90 dias.',
+            'Licença com chave: ative o plano Profissional ou Escritório; sem licença, as saídas levam a marca da versão gratuita.'
+        ]) }),
         Object.freeze({ versao: '4.2.0', data: '2026-11-29', itens: Object.freeze([
             'Dados do escritório: logotipo, empresa e responsável técnico nas pranchas, no memorial, na planilha e na proposta.',
             'Proposta comercial em PDF para o cliente: escopo, valores com BDI embutido e desconto, valor por extenso, condições e assinaturas.',
@@ -130,5 +140,5 @@
         return linhas.join('\n');
     }
 
-    return Object.freeze({ NOME, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LICENCAS, NOVIDADES, MAX_ERROS, compararVersoes, novidadesDesde, registrarErro, montarRelatorio, resumoRelatorio });
+    return Object.freeze({ NOME, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LINK_COMPRA, LICENCAS, NOVIDADES, MAX_ERROS, compararVersoes, novidadesDesde, registrarErro, montarRelatorio, resumoRelatorio });
 });

@@ -64,6 +64,9 @@
                                 <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">${c.norma}</span>
                             </div>
                             <p class="text-[11px] text-slate-400 mt-0.5">${c.descricao}</p>
+                            ${NBR5410.situacaoNorma(c).verificada
+                                ? `<p class="text-[10px] text-emerald-300 mt-0.5"><i class="fa-solid fa-circle-check"></i> Conferida: ${escHtml(c.fonteCategorias)}</p>`
+                                : '<p class="text-[10px] text-amber-300 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i> Valores de referência: confira o padrão de entrada na norma vigente</p>'}
                             <div class="flex items-center gap-2 mt-1 text-[10px] text-slate-400">
                                 <span><strong class="text-sky-400">UF:</strong> ${c.ufs.join(', ')}</span>
                                 <span>•</span>

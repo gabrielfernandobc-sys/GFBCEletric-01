@@ -1028,7 +1028,7 @@
             const selR = document.getElementById('selNovoProjetoRede');
             if (!selC || !selR) return;
             selC.innerHTML = Object.values(NBR5410.CONCESSIONARIAS)
-                .map(c => `<option value="${c.id}">${escHtml(c.nome)} — ${escHtml(c.ufs.join(', '))} (${escHtml(c.tensao)})</option>`).join('');
+                .map(c => `<option value="${c.id}">${escHtml(c.nome)} — ${escHtml(c.ufs.join(', '))} (${escHtml(c.tensao)})${NBR5410.situacaoNorma(c).verificada ? ' — norma conferida' : ' — valores de referência'}</option>`).join('');
             selC.value = NBR5410.CONCESSIONARIAS[state.concessionariaId] ? state.concessionariaId : 'cpfl';
             selR.value = redeAtivaProjeto().id;
             atualizarDicaRedeNovoProjeto();
