@@ -19,21 +19,8 @@
     <link rel="stylesheet" href="css/tailwind.css">
     <!-- FontAwesome Icons (cópia local de @fortawesome/fontawesome-free 6.4.0) -->
     <link rel="stylesheet" href="libs/fontawesome/css/all.min.css">
-    <!-- SheetJS (XLSX) para Exportação Profissional para Excel -->
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-    <!-- Three.js (r128) & OrbitControls para Visualização 3D e BIM Realista (Offline Local com Fallback CDN) -->
-    <script src="libs/three.min.js"></script>
-    <script>
-        if (typeof THREE === 'undefined') {
-            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
-        }
-    </script>
-    <script src="libs/OrbitControls.js"></script>
-    <script>
-        if (typeof THREE !== 'undefined' && typeof THREE.OrbitControls === 'undefined') {
-            document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');
-        }
-    </script>
+    <!-- three.js (maquete 3D) e SheetJS (Excel) são carregados só quando usados: js/bibliotecas.js -->
+    <script src="js/bibliotecas.js"></script>
     <!-- Núcleo de cálculo NBR 5410 (dimensionamento de circuitos e demanda) -->
     <script src="js/nbr5410.js"></script>
     <!-- Importador de plantas DXF (geometria em metros e reconhecimento de cômodos) -->
@@ -48,6 +35,12 @@
     <script src="js/modelos-projeto.js"></script>
     <!-- Automação residencial: tecnologias, levantamento, alcance, painel, nobreak e orçamento -->
     <script src="js/automacao.js"></script>
+    <!-- Armazenamento dos projetos no navegador (IndexedDB, gravação confirmada, migração do localStorage) -->
+    <script src="js/armazenamento.js"></script>
+    <!-- Termos de uso, privacidade e regras do responsável técnico das pranchas -->
+    <script src="js/termos.js"></script>
+    <!-- Versão do app, licenças de terceiros, contato de suporte e relatório de erros -->
+    <script src="js/produto.js"></script>
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-aba="planta" class="theme-woca-dark bg-slate-950 text-slate-100 font-sans antialiased min-h-screen">
@@ -193,8 +186,12 @@
                     </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-800 text-[10px] text-slate-500 text-center">
-                    PRO-ELÉTRICA CAD NBR 5410 • Versão Mobile
+                <div class="pt-3 border-t border-slate-800 text-[10px] text-slate-500 text-center space-y-1.5">
+                    <div class="flex justify-center gap-3">
+                        <button type="button" onclick="abrirSobre(); fecharDrawerMobile();" class="text-sky-300 underline">Sobre e suporte</button>
+                        <button type="button" onclick="abrirTermosUso(false); fecharDrawerMobile();" class="text-sky-300 underline">Termos e privacidade</button>
+                    </div>
+                    <div id="lblVersaoAppMobile">PRO-ELÉTRICA CAD NBR 5410</div>
                 </div>
             </div>
         </div>
@@ -266,6 +263,12 @@
                             <i class="fa-solid fa-calculator text-amber-400 w-4 text-center"></i><span class="flex-1">Memória de cálculo da demanda</span>
                         </button>
                         <div class="my-1 border-t border-slate-800" role="separator"></div>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirSobre()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-circle-info text-slate-400 w-4 text-center"></i><span class="flex-1">Sobre, licenças e suporte</span>
+                        </button>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirTermosUso(false)" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-scale-balanced text-slate-400 w-4 text-center"></i><span class="flex-1">Termos de uso e privacidade</span>
+                        </button>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); limparProjetoConfirmacao()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
                             <i class="fa-solid fa-trash-can text-rose-400 w-4 text-center"></i><span class="flex-1">Limpar projeto...</span>
                         </button>
@@ -3786,9 +3789,24 @@
                 <!-- INFORMAÇÕES DO CARIMBO TÉCNICO -->
                 <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
                     <span class="font-bold text-amber-400 block text-[11px]">Dados do Carimbo Técnico (Prancha ABNT):</span>
-                    <div class="grid grid-cols-2 gap-2">
-                        <input id="txtPdfNomeObra" type="text" placeholder="Nome da Obra / Residência" value="Residência Unifamiliar NBR 5410" class="bg-slate-900 border border-slate-800 text-white rounded-lg p-2 text-xs outline-none">
-                        <input id="txtPdfProjetista" type="text" placeholder="Responsável Técnico / CREA" value="Eng. Eletricista Responsável" class="bg-slate-900 border border-slate-800 text-white rounded-lg p-2 text-xs outline-none">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label class="sm:col-span-2 flex flex-col gap-1">
+                            <span class="text-[10px] text-slate-400">Obra / residência</span>
+                            <input id="txtPdfNomeObra" type="text" placeholder="Nome da obra" oninput="this.dataset.editado = '1'" class="bg-slate-900 border border-slate-800 text-white rounded-lg p-2 text-xs outline-none">
+                        </label>
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[10px] text-slate-400">Responsável técnico</span>
+                            <input id="txtPdfResponsavelNome" type="text" placeholder="Nome completo" autocomplete="name" onchange="alterarResponsavelProjeto('nome', this.value)" class="bg-slate-900 border border-slate-800 text-white rounded-lg p-2 text-xs outline-none">
+                        </label>
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[10px] text-slate-400">Registro profissional</span>
+                            <input id="txtPdfResponsavelRegistro" type="text" placeholder="Ex.: CREA-SP 5061234567 ou CFT 12345678" onchange="alterarResponsavelProjeto('registro', this.value)" class="bg-slate-900 border border-slate-800 text-white rounded-lg p-2 text-xs outline-none">
+                        </label>
+                        <label class="sm:col-span-2 flex flex-col gap-1">
+                            <span class="text-[10px] text-slate-400">ART ou TRT desta obra (opcional)</span>
+                            <input id="txtPdfResponsavelDocumento" type="text" placeholder="Ex.: ART nº 2620261234567" onchange="alterarResponsavelProjeto('documento', this.value)" class="bg-slate-900 border border-slate-800 text-white rounded-lg p-2 text-xs outline-none">
+                        </label>
+                        <p id="lblAvisoResponsavelPdf" class="sm:col-span-2 text-[11px] text-amber-300"></p>
                     </div>
                 </div>
 
@@ -4465,6 +4483,8 @@
     <script src="js/app/16-mao-de-obra.js"></script>
     <script src="js/app/17-automacao.js"></script>
     <script src="js/app/18-pendencias.js"></script>
+    <script src="js/app/19-termos-responsavel.js"></script>
+    <script src="js/app/20-sobre-erros.js"></script>
 
     <!-- ========================================== -->
     <!-- MODAL 1: NOVO PROJETO (EM BRANCO OU MODELOS) -->
@@ -4530,6 +4550,44 @@
                     <i class="fa-solid fa-check"></i> Criar & Iniciar Projeto
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- TERMOS DE USO E PRIVACIDADE (js/termos.js + js/app/19-termos-responsavel.js) -->
+    <div id="modalTermosUso" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-[70] flex items-center justify-center hidden p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloTermosUso">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-scale-balanced"></i></span>
+                    <div class="min-w-0">
+                        <h3 id="tituloTermosUso" class="text-sm font-black text-white">Termos de uso e privacidade</h3>
+                        <p id="lblVersaoTermos" class="text-slate-400 text-[11px]"></p>
+                    </div>
+                </div>
+                <button type="button" id="btnFecharTermos" onclick="fecharTermosUso()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoTermosUso" class="p-4 space-y-3 overflow-y-auto text-xs"></div>
+            <div id="blocoAceiteTermos" class="bg-slate-950 p-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center gap-3 hidden">
+                <label class="flex items-start gap-2 text-[11px] text-slate-300 flex-1 cursor-pointer">
+                    <input id="chkAceiteTermos" type="checkbox" onchange="atualizarBotaoAceiteTermos()" class="mt-0.5 rounded bg-slate-950 border-slate-700 text-sky-500">
+                    <span>Li e aceito os termos de uso e a política de privacidade, e entendo que os resultados precisam ser conferidos e assinados por um profissional habilitado.</span>
+                </label>
+                <button type="button" id="btnAceitarTermos" onclick="aceitarTermosUso()" disabled class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-xs whitespace-nowrap">Aceitar e continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SOBRE: VERSÃO, LICENÇAS E SUPORTE (js/produto.js + js/app/20-sobre-erros.js) -->
+    <div id="modalSobre" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharSobre()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloSobre">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-bolt"></i></span>
+                    <h3 id="tituloSobre" class="text-sm font-black text-white">Sobre o PRO-ELÉTRICA</h3>
+                </div>
+                <button type="button" onclick="fecharSobre()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoSobre" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
         </div>
     </div>
 
@@ -4653,6 +4711,7 @@
                         <i class="fa-solid fa-floppy-disk"></i> Salvar Projeto Atual
                     </button>
                 </div>
+                <p id="lblUsoArmazenamento" class="text-[11px] text-slate-400"></p>
                 <div id="listaProjetosLocalStorageContainer" class="space-y-3">
                     <!-- Injetado via renderizarListaProjetosSalvos() -->
                 </div>

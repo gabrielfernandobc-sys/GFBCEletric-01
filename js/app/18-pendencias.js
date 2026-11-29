@@ -11,7 +11,7 @@
             aviso: { rotulo: 'Atenção', icone: 'fa-triangle-exclamation', texto: 'text-amber-300', fundo: 'bg-amber-500/10 border-amber-500/40' },
             info: { rotulo: 'Informação', icone: 'fa-circle-info', texto: 'text-sky-300', fundo: 'bg-sky-500/10 border-sky-500/40' }
         };
-        const NOME_ABA_PENDENCIA = { planta: 'Planta', instalacoes: 'Instalações', alimentador: 'Quadro e circuitos', materiais: 'Materiais', automacao: 'Automação' };
+        const NOME_ABA_PENDENCIA = { planta: 'Planta', instalacoes: 'Instalações', alimentador: 'Quadro e circuitos', materiais: 'Materiais', automacao: 'Automação', arquivos: 'Arquivos' };
 
         /**
          * Pendências do projeto calculado.
@@ -20,6 +20,24 @@
         function coletarPendenciasProjeto() {
             const lista = [];
             const add = (nivel, titulo, detalhe, aba, acao) => lista.push({ nivel, titulo, detalhe: detalhe || '', aba, acao: acao || null });
+
+            // 0. salvamento no navegador (js/armazenamento.js)
+            if (typeof ArmazenamentoProjetos !== 'undefined') {
+                const arm = ArmazenamentoProjetos.estado();
+                if (arm.falha) {
+                    add('erro', 'O projeto não está sendo salvo no navegador', `${arm.falha.mensagem}. Baixe uma cópia em arquivo para não perder o trabalho e libere espaço (apague projetos ou pontos de restauração antigos).`,
+                        'arquivos', { rotulo: 'Baixar cópia (.proeletrica)', chamada: 'exportarArquivoProjeto()' });
+                } else if (arm.aviso && arm.backend !== 'indexeddb') {
+                    add('aviso', 'Armazenamento limitado neste navegador', arm.aviso, 'arquivos', { rotulo: 'Baixar cópia (.proeletrica)', chamada: 'exportarArquivoProjeto()' });
+                }
+                const id = state.projetoAtual && state.projetoAtual.id;
+                const ultima = id ? Number(ArmazenamentoProjetos.getItem('proeletrica_ultima_copia_' + id)) || 0 : 0;
+                if ((state.comodos || []).length && Date.now() - ultima > 7 * 86400000) {
+                    add('info', ultima ? 'Cópia de segurança com mais de 7 dias' : 'Projeto sem cópia de segurança em arquivo',
+                        'O navegador pode apagar os dados ao limpar o histórico: guarde uma cópia .proeletrica no computador ou na nuvem.', 'arquivos',
+                        { rotulo: 'Baixar cópia (.proeletrica)', chamada: 'exportarArquivoProjeto()' });
+                }
+            }
             if (!(state.comodos || []).length) return lista;
 
             // 1. circuitos que não atendem à NBR 5410

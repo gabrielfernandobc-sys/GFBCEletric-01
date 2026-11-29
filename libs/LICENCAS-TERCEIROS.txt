@@ -1,0 +1,44 @@
+PRO-ELÉTRICA CAD NBR 5410 — LICENÇAS DE COMPONENTES DE TERCEIROS
+====================================================================
+
+1. three.js (r128) e OrbitControls — maquete 3D
+   Licença MIT. Texto completo: libs/LICENSE-three.txt
+   https://threejs.org
+
+2. Font Awesome Free 6.4.0 — ícones
+   Ícones: CC BY 4.0; fontes: SIL OFL 1.1; código: MIT.
+   Texto completo: libs/fontawesome/LICENSE.txt
+   https://fontawesome.com
+
+3. SheetJS Community Edition 0.20.2 — exportação para Excel
+   Copyright (C) 2012-present SheetJS LLC
+   Licença Apache 2.0. Texto completo: libs/LICENSE-sheetjs.txt
+   Arquivo distribuído sem alterações: libs/xlsx.full.min.js, baixado de
+   https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js
+   SHA-256: 0dcbc967984de297bd4233cbb77febad8a396c72d8ac0cfab09094d6d7f6e805
+   https://sheetjs.com
+
+4. Tailwind CSS 3.4.19 — estilos (css/tailwind.css, gerado na compilação)
+   https://tailwindcss.com
+
+   MIT License
+
+   Copyright (c) Tailwind Labs, Inc.
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.

@@ -5,6 +5,47 @@
         // ==========================================
         // MOTOR DE RENDERIZAÇÃO 3D BIM (THREE.JS)
         // ==========================================
+        let _carregamentoMotor3D = null;   // promessa do carregamento do three.js em andamento
+
+        /**
+         * Carrega o three.js (se ainda não veio), inicializa o motor e monta a cena. Usado pela aba 3D
+         * e pela impressão das pranchas (a prancha 03 leva a imagem da maquete). Resolve com true se a
+         * cena existe; rejeita se a biblioteca não pôde ser carregada.
+         */
+        function garantirMotor3D() {
+            if (typeof THREE !== 'undefined') {
+                if (!state.scene3d) initThreeEngine();
+                return Promise.resolve(!!state.scene3d);
+            }
+            if (_carregamentoMotor3D) return _carregamentoMotor3D;
+            _carregamentoMotor3D = Bibliotecas.carregar('three').then(() => {
+                _carregamentoMotor3D = null;
+                initThreeEngine();
+                if (!state.scene3d) return false;
+                reconstruirCena3D(true);
+                resetarCamera3D();
+                if (state.abaAtiva === 'visualizacao3d') {
+                    onWindowResize3d();
+                    iniciarLoop3D();
+                    pedirRenderizacao3D(35);
+                }
+                return true;
+            }, erro => {
+                _carregamentoMotor3D = null;
+                console.warn('Motor 3D indisponível:', erro);
+                const container = document.getElementById('viewport3d');
+                if (container) container.innerHTML = `
+                    <div class="w-full h-full flex flex-col items-center justify-center text-center p-8 text-slate-400 bg-slate-950 space-y-3">
+                        <i class="fa-solid fa-triangle-exclamation text-4xl text-amber-400"></i>
+                        <h4 class="font-bold text-white text-base">Não foi possível carregar a maquete 3D</h4>
+                        <p class="text-xs text-slate-400 max-w-md">O arquivo da biblioteca 3D (libs/three.min.js) não carregou. Confira se a pasta libs está completa e tente de novo.</p>
+                        <button onclick="initThreeEngine()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow">Tentar de novo</button>
+                    </div>`;
+                throw erro;
+            });
+            return _carregamentoMotor3D;
+        }
+
         function initThreeEngine() {
             const container = document.getElementById('viewport3d');
             if (!container) return;
@@ -15,15 +56,16 @@
                 return;
             }
 
-            // Three.js indisponível? Exibe estado de carregamento e tenta novamente
+            // three.js só é carregado quando a maquete é usada (js/bibliotecas.js): mostra o
+            // carregamento e continua sozinho quando a biblioteca chegar
             if (typeof THREE === 'undefined') {
                 container.innerHTML = `
                     <div class="w-full h-full flex flex-col items-center justify-center text-center p-8 text-slate-400 bg-slate-950 space-y-3">
                         <i class="fa-solid fa-cube text-4xl text-emerald-400 animate-spin"></i>
                         <h4 class="font-bold text-white text-base">Iniciando Motor 3D BIM...</h4>
-                        <p class="text-xs text-slate-400 max-w-sm">Carregando Three.js e biblioteca de maquete tridimensional...</p>
+                        <p class="text-xs text-slate-400 max-w-sm">Carregando a biblioteca da maquete tridimensional (só na primeira vez)...</p>
                     </div>`;
-                setTimeout(initThreeEngine, 350);
+                garantirMotor3D().catch(() => { /* o aviso de falha já aparece no lugar da maquete */ });
                 return;
             }
 

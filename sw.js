@@ -1,15 +1,22 @@
 // =========================================================================
 // SERVICE WORKER - PRO-ELÉTRICA CAD NBR 5410 (PWA OFFLINE / CACHE)
 // =========================================================================
-const CACHE_NAME = 'pro-eletrica-cad-v4.0';
+// o nome do cache acompanha a versão do app (js/produto.js e package.json — um teste confere)
+const CACHE_NAME = 'pro-eletrica-cad-v4.1.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  // three.js, OrbitControls e SheetJS: carregados só quando usados (js/bibliotecas.js), mas guardados para uso sem internet
   './libs/three.min.js',
   './libs/OrbitControls.js',
+  './libs/xlsx.full.min.js',
+  './js/bibliotecas.js',
   './js/nbr5410.js',
   './js/importador-dxf.js',
+  './js/armazenamento.js',
+  './js/termos.js',
+  './js/produto.js',
   './css/tailwind.css',
   './css/app.css',
   './js/pwa.js',
@@ -35,6 +42,8 @@ const STATIC_ASSETS = [
   './js/automacao.js',
   './js/app/17-automacao.js',
   './js/app/18-pendencias.js',
+  './js/app/19-termos-responsavel.js',
+  './js/app/20-sobre-erros.js',
   './js/pesquisa-precos.js',
   './libs/fontawesome/css/all.min.css',
   './libs/fontawesome/webfonts/fa-solid-900.woff2',
@@ -46,31 +55,15 @@ const STATIC_ASSETS = [
   './apple-touch-icon.png'
 ];
 
-// Única biblioteca externa (SheetJS, exportação Excel): scripts de outro domínio chegam
-// como resposta "opaca" (status 0), por isso é pré-carregada em modo no-cors.
-// Tailwind e Font Awesome agora são arquivos locais (STATIC_ASSETS).
-const CDN_NO_CORS = [
-  'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js'
-];
-
-function preCarregarCdn(cache) {
-  const pedir = (url, mode) => fetch(new Request(url, { mode }))
-    .then(resp => (resp.ok || resp.type === 'opaque') ? cache.put(url, resp) : null)
-    .catch(err => console.warn('[PWA SW] Sem cache para', url, err));
-  return Promise.all(CDN_NO_CORS.map(u => pedir(u, 'no-cors')));
-}
-
 // Instalação: Pré-armazena em cache os arquivos essenciais locais
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       console.log('[PWA SW] Pre-caching offline app shell');
-      return Promise.all([
-        cache.addAll(STATIC_ASSETS).catch((err) => {
-          console.warn('[PWA SW] Falha ao pré-carregar alguns assets:', err);
-        }),
-        preCarregarCdn(cache)
-      ]);
+      // todas as bibliotecas são arquivos locais (libs/): nada é pré-carregado de outro domínio
+      return cache.addAll(STATIC_ASSETS).catch((err) => {
+        console.warn('[PWA SW] Falha ao pré-carregar alguns assets:', err);
+      });
     })
   );
   self.skipWaiting();
@@ -98,7 +91,8 @@ self.addEventListener('activate', (event) => {
 //   (git pull) aparecer já na primeira abertura; o cache só é usado sem conexão.
 //   (Antes era "cache primeiro": a primeira abertura depois de atualizar ainda
 //   mostrava a versão antiga.)
-// - bibliotecas de outros domínios (SheetJS): cache primeiro, atualizando em segundo plano.
+// - outros domínios (só as CDNs reserva de js/bibliotecas.js, se a cópia local faltar):
+//   cache primeiro, atualizando em segundo plano.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);

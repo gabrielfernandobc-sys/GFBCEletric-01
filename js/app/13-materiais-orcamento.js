@@ -2563,12 +2563,25 @@
             }
         }
 
+        let _carregandoExcel = false;
+
         function exportarParaExcel() {
+            // SheetJS só é carregado na primeira exportação (js/bibliotecas.js)
+            if (typeof XLSX === 'undefined') {
+                if (_carregandoExcel) return;
+                _carregandoExcel = true;
+                mostrarNotificacaoToast('Preparando a exportação para o Excel...', 'info');
+                Bibliotecas.carregar('xlsx').then(() => {
+                    _carregandoExcel = false;
+                    if (typeof XLSX !== 'undefined') exportarParaExcel();
+                }, erro => {
+                    _carregandoExcel = false;
+                    console.warn('SheetJS indisponível:', erro);
+                    mostrarNotificacaoToast('Não foi possível carregar o módulo do Excel (libs/xlsx.full.min.js). Confira se a pasta libs está completa e tente de novo.', 'erro');
+                });
+                return;
+            }
             try {
-                if (typeof XLSX === 'undefined') {
-                    alert('Biblioteca SheetJS carregando... Por favor tente novamente em alguns segundos.');
-                    return;
-                }
 
                 const wb = XLSX.utils.book_new();
 
@@ -2806,9 +2819,10 @@
                 XLSX.utils.book_append_sheet(wb, wsBar, 'Sugestão Barramento Pente');
 
                 XLSX.writeFile(wb, 'Projeto_Eletrico_MultiPavimentos_NBR5410.xlsx');
+                mostrarNotificacaoToast('Planilha do Excel gerada.', 'sucesso');
 
             } catch (err) {
                 console.error('Erro na exportação Excel:', err);
-                alert('Ocorreu um erro ao exportar para Excel: ' + err.message);
+                mostrarNotificacaoToast('Ocorreu um erro ao exportar para o Excel: ' + err.message, 'erro');
             }
         }

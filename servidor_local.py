@@ -16,6 +16,10 @@ import ipaddress
 import argparse
 import tempfile
 import shutil
+import hmac
+import secrets
+import threading
+import time
 from urllib.parse import unquote, parse_qs, urlparse, quote
 import urllib.request
 import urllib.error
@@ -42,7 +46,83 @@ EXTENSOES_ESTATICAS = {
     '.webp', '.woff', '.woff2', '.ttf', '.webmanifest', '.txt'
 }
 
+# Arquivos de desenvolvimento que não devem ser servidos mesmo tendo extensão permitida
+ARQUIVOS_DESENVOLVIMENTO = {
+    'package.json', 'package-lock.json', 'tailwind.config.js', 'relatorio_testes.html',
+    'tailwind.src.css'
+}
+
 os.makedirs(PASTA_PROJETOS, exist_ok=True)
+
+# ---------------------------------------------------------------------------
+# ACESSO PELA REDE (celular/tablet): desligado por padrão.
+# Com --rede, outros aparelhos da rede local só usam a API (listar, abrir,
+# salvar e excluir projetos, pesquisar preços) com o PIN mostrado ao iniciar.
+# Os arquivos do app (HTML/JS/CSS) não são secretos e abrem sem PIN.
+# Tentativas erradas seguidas bloqueiam o aparelho por alguns minutos.
+# ---------------------------------------------------------------------------
+CABECALHO_PIN = 'X-ProEletrica-Pin'
+MAX_TENTATIVAS_PIN = 8
+BLOQUEIO_PIN_SEGUNDOS = 300
+
+
+class ControleAcesso:
+    """Regras de acesso à API: este computador sempre; outros aparelhos só no modo rede e com o PIN."""
+
+    def __init__(self, modo_rede=False, pin=None, max_tentativas=MAX_TENTATIVAS_PIN, bloqueio_segundos=BLOQUEIO_PIN_SEGUNDOS, relogio=time.monotonic):
+        self.modo_rede = bool(modo_rede)
+        self.pin = str(pin) if pin else None
+        self.max_tentativas = max_tentativas
+        self.bloqueio_segundos = bloqueio_segundos
+        self.relogio = relogio
+        self._falhas = {}          # ip → (tentativas erradas, bloqueado até)
+        self._trava = threading.Lock()
+
+    @staticmethod
+    def e_local(ip):
+        try:
+            return ipaddress.ip_address(str(ip)).is_loopback
+        except ValueError:
+            return False
+
+    def autorizar(self, ip, pin_enviado):
+        """(permitido, status HTTP, motivo) para uma chamada à API."""
+        if self.e_local(ip):
+            return True, 200, 'local'
+        if not self.modo_rede or not self.pin:
+            return False, 403, 'Acesso pela rede desativado: inicie o servidor com --rede para usar no celular ou tablet.'
+        agora = self.relogio()
+        with self._trava:
+            tentativas, ate = self._falhas.get(ip, (0, 0))
+            if ate and agora < ate:
+                return False, 429, f'Muitas tentativas com PIN errado: aguarde {int(ate - agora) + 1} s.'
+            if pin_enviado and hmac.compare_digest(str(pin_enviado).strip(), self.pin):
+                self._falhas.pop(ip, None)
+                return True, 200, 'pin'
+            if not pin_enviado:
+                return False, 401, 'PIN necessário para acessar os projetos pela rede.'
+            tentativas += 1
+            ate = agora + self.bloqueio_segundos if tentativas >= self.max_tentativas else 0
+            self._falhas[ip] = (0 if ate else tentativas, ate)
+            return False, 401, 'PIN incorreto.'
+
+
+def definir_modo_acesso(rede=False, somente_local=False, pin_informado=None):
+    """(somente_local, pin, aviso): rede só quando pedida; PIN de 6 a 12 dígitos ou aleatório."""
+    if not rede or somente_local:
+        return True, None, None
+    if pin_informado and pin_informado.isdigit() and 6 <= len(pin_informado) <= 12:
+        return False, pin_informado, None
+    aviso = '--pin precisa ter de 6 a 12 dígitos; usando um PIN aleatório.' if pin_informado else None
+    return False, gerar_pin(), aviso
+
+
+def gerar_pin():
+    """PIN numérico de 6 dígitos (aleatório a cada início do servidor)."""
+    return f'{secrets.randbelow(1_000_000):06d}'
+
+
+CONTROLE_ACESSO = ControleAcesso()
 
 def obter_ips_locais():
     ips = []
@@ -64,21 +144,22 @@ def obter_ips_locais():
             ips.append("127.0.0.1")
     return list(dict.fromkeys(ips))
 
-def desenhar_banner(ip_principal, porta, somente_local=False):
+def desenhar_banner(ip_principal, porta, somente_local=True, pin=None):
     url_local = f"http://localhost:{porta}"
     url_rede = f"http://{ip_principal}:{porta}"
 
     print("\n" + "=" * 70)
     print("   [+] PRO-ELÉTRICA CAD NBR 5410 - SERVIDOR WEB ATIVO COM PASTA DE PROJETOS")
     print("=" * 70)
-    print("\n  O software esta pronto para ser aberto em QUALQUER dispositivo!")
     print(f"\n  >> PASTA DE PROJETOS SALVOS:\n     {PASTA_PROJETOS}")
     if somente_local:
-        print("\n  >> MODO SOMENTE LOCAL: acesso pela rede/celular desativado.")
+        print("\n  >> SOMENTE ESTE COMPUTADOR (padrão seguro).")
+        print("     Para usar no celular ou tablet na mesma rede Wi-Fi, inicie com: --rede")
     else:
-        print("\n  >> NO CELULAR OU TABLET (Conectado ao mesmo Wi-Fi):")
+        print("\n  >> NO CELULAR OU TABLET (conectado ao mesmo Wi-Fi):")
         print(f"     URL: {url_rede}")
-        print("     (Use apenas em redes confiáveis. Para bloquear a rede: --somente-local)")
+        print(f"     PIN: {pin}   (o app pede o PIN para abrir e salvar projetos)")
+        print("     Use apenas em redes confiáveis; o PIN muda a cada início do servidor.")
     print("\n  >> NESTE COMPUTADOR:")
     print(f"     URL: {url_local}")
     print("\n" + "-" * 70)
@@ -206,10 +287,15 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def requisicao_e_local(self):
-        try:
-            return ipaddress.ip_address(self.client_address[0]).is_loopback
-        except ValueError:
-            return False
+        return ControleAcesso.e_local(self.client_address[0])
+
+    def autorizar_api(self):
+        """Rotas /api/: deste computador sempre; de outro aparelho, só no modo rede e com o PIN.
+        Retorna True se pode prosseguir; caso contrário já respondeu."""
+        ok, status, motivo = CONTROLE_ACESSO.autorizar(self.client_address[0], self.headers.get(CABECALHO_PIN))
+        if not ok:
+            self.responder_json(status, {'sucesso': False, 'erro': motivo, 'precisaPin': status == 401})
+        return ok
 
     def validar_origem(self):
         """Recusa requisições vindas de outros sites (CSRF) e Hosts desconhecidos.
@@ -243,6 +329,8 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             return
         parsed = urlparse(self.path)
         caminho = unquote(parsed.path)
+        if caminho.startswith('/api/') and not self.autorizar_api():
+            return
 
         # Rota de status do servidor e pasta
         # Pesquisa de preço de um material na internet (Mercado Livre)
@@ -337,7 +425,8 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
         partes = [p for p in caminho.split('/') if p]
         ext = os.path.splitext(caminho)[1].lower()
         if (any(p.startswith('.') for p in partes)
-                or (partes and partes[0] in ('projetos', 'node_modules', 'scripts', 'testes'))
+                or (partes and partes[0] in ('projetos', 'node_modules', 'scripts', 'testes', 'dist'))
+                or (partes and partes[-1].lower() in ARQUIVOS_DESENVOLVIMENTO)
                 or ext not in EXTENSOES_ESTATICAS):
             self.send_error(404, 'Arquivo não encontrado')
             return
@@ -352,6 +441,8 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             return
         parsed = urlparse(self.path)
         caminho = unquote(parsed.path)
+        if caminho.startswith('/api/') and not self.autorizar_api():
+            return
 
         try:
             length = int(self.headers.get('Content-Length', 0))
@@ -442,16 +533,26 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description='Servidor local do PRO-ELÉTRICA CAD NBR 5410')
     parser.add_argument('--porta', type=int, default=PORTA_PADRAO, help='Porta inicial (padrão: 8080)')
+    parser.add_argument('--rede', action='store_true',
+                        help='Permite o acesso pelo celular/tablet na rede local, protegido por PIN')
+    parser.add_argument('--pin', type=str, default=None,
+                        help='PIN fixo para o modo --rede (6 a 12 dígitos); sem ele, um PIN aleatório é gerado')
     parser.add_argument('--somente-local', action='store_true',
-                        help='Aceita conexões apenas deste computador (desativa acesso pelo celular/rede)')
+                        help='(padrão) Aceita conexões apenas deste computador')
     args = parser.parse_args()
 
     diretorio = os.path.dirname(os.path.abspath(__file__))
     os.chdir(diretorio)
 
-    endereco = '127.0.0.1' if args.somente_local else '0.0.0.0'
+    somente_local, pin, aviso_pin = definir_modo_acesso(args.rede, args.somente_local, args.pin)
+    if aviso_pin:
+        print('Aviso: ' + aviso_pin)
+    CONTROLE_ACESSO.modo_rede = not somente_local
+    CONTROLE_ACESSO.pin = pin
+
+    endereco = '127.0.0.1' if somente_local else '0.0.0.0'
     ip_principal = '127.0.0.1'
-    if not args.somente_local:
+    if not somente_local:
         ips = obter_ips_locais()
         ip_principal = ips[0] if ips else "127.0.0.1"
 
@@ -472,7 +573,7 @@ def main():
         print(f"Erro: Nao foi possivel vincular o servidor as portas {porta}-{porta+9}")
         sys.exit(1)
 
-    desenhar_banner(ip_principal, porta, args.somente_local)
+    desenhar_banner(ip_principal, porta, somente_local, pin)
 
     try:
         servidor.serve_forever()

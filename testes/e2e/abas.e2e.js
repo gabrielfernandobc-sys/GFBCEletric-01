@@ -406,7 +406,8 @@ teste('rede: volta exata para 127/220 V e TUG de 220 V com circuito próprio', a
 
 teste('pendências: o painel junta os avisos do projeto e as ações resolvem', async () => {
     const r = await app.pagina.evaluate(() => {
-        const resumo = () => (state.pendenciasProjeto || []).map(p => `${p.nivel}:${p.titulo}`);
+        // só erros e avisos (as informações, como o lembrete de cópia de segurança, não contam no botão)
+        const resumo = () => (state.pendenciasProjeto || []).filter(p => p.nivel !== 'info').map(p => `${p.nivel}:${p.titulo}`);
         selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
         const limpo = { lista: resumo(), botao: document.getElementById('btnPendenciasProjeto').textContent.trim() };
         selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
@@ -461,5 +462,395 @@ teste('Neoenergia na rede 220/380 V: categorias oficiais (DIS-NOR-030) em todos 
     } finally {
         await app.pagina.evaluate(() => { state.concessionariaId = 'cpfl'; alterarRedeTensao('127/220'); });
         errosNovos();
+    }
+});
+
+teste('salvamento: projeto grande com 30 pontos de restauração fica todo gravado e o "salvo" é verdadeiro', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        selecionarTemplateNovoProjeto('sobrado_3suites'); confirmarIniciarNovoProjeto();
+        const c0 = JSON.parse(JSON.stringify(state.comodos)), p0 = JSON.parse(JSON.stringify(state.pontosEletricos));
+        for (let k = 1; k <= 3; k++) {
+            const dx = k * 16 * state.escala;
+            c0.forEach(c => state.comodos.push(Object.assign({}, c, { id: c.id * 10 + k, x: c.x + dx, nome: c.nome + ' ' + k })));
+            p0.forEach(pt => state.pontosEletricos.push(Object.assign({}, pt, { id: pt.id + '_' + k, x: pt.x + dx, comodoId: pt.comodoId * 10 + k })));
+        }
+        atualizarTudo();
+        await ArmazenamentoProjetos.aguardarGravacoes();          // gravações dos testes anteriores
+        const toasts = [];
+        const original = window.mostrarNotificacaoToast;
+        window.mostrarNotificacaoToast = (m, t) => { if (/Teste \d+|NÃO foi salvo/.test(m)) toasts.push(t); };
+        const gravacoes = [];
+        for (let i = 0; i < 30; i++) { state.pontosEletricos[0].x += 1; gravacoes.push(salvarPontoRapido('Teste ' + i)); }
+        const resultados = await Promise.allSettled(gravacoes);
+        state.projetoAtual.nome = 'Projeto grande gravado';
+        await salvarProjetoSilencioso();
+        await ArmazenamentoProjetos.aguardarGravacoes();
+        window.mostrarNotificacaoToast = original;
+        // relê do IndexedDB (não da cópia em memória)
+        const db = await new Promise((res, rej) => { const q = indexedDB.open('proeletrica', 1); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+        const ler = chave => new Promise(res => { const q = db.transaction('chaves').objectStore('chaves').get(chave); q.onsuccess = () => res(q.result); });
+        const ck = JSON.parse(await ler('proeletrica_checkpoints_' + state.projetoAtual.id) || '[]');
+        const estados = await Promise.all(ck.map(c => ler('proeletrica_checkpoint_estado_' + c.id)));
+        const ativo = JSON.parse(await ler('proeletrica_projeto_ativo') || '{}');
+        db.close();
+        return {
+            ok: resultados.filter(x => x.status === 'fulfilled').length, gravadosNoBanco: ck.length, nomes: ck.slice(0, 2).map(c => c.nome),
+            estadosGravados: estados.filter(Boolean).length, indiceKB: Math.round(JSON.stringify(ck).length / 1024),
+            sucesso: toasts.filter(t => t === 'sucesso').length, erro: toasts.filter(t => t === 'erro').length,
+            ativoNome: ativo.nome, indicador: document.getElementById('txtStatusSalvamento').textContent, backend: ArmazenamentoProjetos.estado().backend,
+            localStorageMB: (JSON.stringify(Object.assign({}, localStorage)).length / 1048576)
+        };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.equal(r.backend, 'indexeddb');
+    assert.equal(r.ok, 30);
+    assert.equal(r.gravadosNoBanco, 30);
+    assert.equal(r.estadosGravados, 30);
+    assert.ok(r.indiceKB < 20, `índice de ${r.indiceKB} KB`);          // o índice não carrega os 30 estados
+    assert.deepEqual(r.nomes, ['Teste 29', 'Teste 28']);
+    assert.equal(r.sucesso, 30);
+    assert.equal(r.erro, 0);
+    assert.equal(r.ativoNome, 'Projeto grande gravado');
+    assert.match(r.indicador, /^Salvo às/);
+    assert.ok(r.localStorageMB < 0.1, `localStorage com ${r.localStorageMB} MB`);   // projetos não vão mais para o localStorage
+});
+
+teste('salvamento: falha de gravação aparece no aviso, no topo e nas pendências — e some quando volta a gravar', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+        await ArmazenamentoProjetos.aguardarGravacoes();
+        await new Promise(r => setTimeout(r, 50));
+        const toasts = [];
+        const original = window.mostrarNotificacaoToast;
+        window.mostrarNotificacaoToast = (m, t) => toasts.push(`${t}: ${m}`);
+        const bom = ArmazenamentoProjetos._backend();
+        ArmazenamentoProjetos._trocarBackend({ nome: 'indexeddb', carregarTudo: async () => new Map(), remover: async () => {},
+            gravar: async () => { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } });
+        const ck = await salvarPontoRapido('Vai falhar').then(() => 'ok', () => 'falhou');
+        const auto = await salvarProjetoSilencioso().then(() => 'ok', () => 'falhou');
+        await salvarProjetoSilencioso().catch(() => {});           // segunda falha seguida: sem novo aviso
+        renderizarPendencias();
+        const durante = {
+            ck, auto, indicador: document.getElementById('txtStatusSalvamento').textContent,
+            pendencia: (state.pendenciasProjeto || []).find(p => p.nivel === 'erro' && /não está sendo salvo/.test(p.titulo)),
+            botao: document.getElementById('btnPendenciasProjeto').textContent.trim(),
+            listaSemOPonto: !listaCheckpointsProjeto().some(c => c.nome === 'Vai falhar'),
+            avisos: toasts.filter(t => /^erro: .*NÃO foi salvo/.test(t)).length
+        };
+        ArmazenamentoProjetos._trocarBackend(bom);
+        await salvarProjetoSilencioso();
+        await ArmazenamentoProjetos.aguardarGravacoes();
+        renderizarPendencias();
+        window.mostrarNotificacaoToast = original;
+        return { durante, depois: { indicador: document.getElementById('txtStatusSalvamento').textContent, falha: ArmazenamentoProjetos.estado().falha,
+            pendencia: (state.pendenciasProjeto || []).some(p => /não está sendo salvo/.test(p.titulo)) } };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.equal(r.durante.ck, 'falhou');
+    assert.equal(r.durante.auto, 'falhou');
+    assert.match(r.durante.indicador, /^Não salvo: Armazenamento do navegador cheio/);
+    assert.ok(r.durante.pendencia, 'pendência de erro ausente');
+    assert.equal(r.durante.pendencia.acao.chamada, 'exportarArquivoProjeto()');
+    assert.match(r.durante.botao, /pendência/);
+    assert.ok(r.durante.listaSemOPonto, 'ponto que não foi gravado continua na lista');
+    assert.equal(r.durante.avisos, 2);                                 // ponto de restauração + 1º salvamento automático
+    assert.match(r.depois.indicador, /^Salvo às/);
+    assert.equal(r.depois.falha, null);
+    assert.equal(r.depois.pendencia, false);
+});
+
+test('salvamento: projetos do formato antigo (localStorage) migram para o IndexedDB na abertura', async () => {
+    // um projeto de verdade no formato antigo, montado no app aberto
+    const legado = await app.pagina.evaluate(() => {
+        selecionarTemplateNovoProjeto('apartamento_2q'); confirmarIniciarNovoProjeto();
+        state.projetoAtual.nome = 'Apartamento do formato antigo';
+        const estado = exportarSnapshotEstado();
+        const id = state.projetoAtual.id;
+        const ckpts = [{ id: 'ckpt_1', projetoId: id, nome: 'Antes da reforma', dataHora: '01/11/2026 10:00:00', timestamp: 1, resumo: { pavimentos: 1, comodos: estado.comodos.length, pontos: estado.pontosEletricos.length, potenciaKva: '1.00' }, estado }];
+        return {
+            id,
+            dados: {
+                proeletrica_projeto_ativo: JSON.stringify({ id, nome: 'Apartamento do formato antigo', timestamp: Date.now(), estado }),
+                proeletrica_projetos: JSON.stringify([{ id, nome: 'Apartamento do formato antigo', template: 'apartamento_2q', dataCriacao: '2026-11-01T10:00:00Z', ultimaModificacao: '2026-11-01T10:00:00Z', resumo: { pavimentos: 1, comodos: 9, pontos: 50, potenciaKva: '1.00' }, estado }]),
+                ['proeletrica_checkpoints_' + id]: JSON.stringify(ckpts),
+                proeletrica_checkpoints_recente: JSON.stringify(ckpts),
+                proeletrica_tema: 'dark'
+            }
+        };
+    });
+    const outro = await abrirApp(undefined, { localStorageInicial: legado.dados });
+    try {
+        const r = await outro.pagina.evaluate(async (id) => {
+            await ArmazenamentoProjetos.aguardarGravacoes();
+            const indice = JSON.parse(ArmazenamentoProjetos.getItem('proeletrica_projetos'));
+            return {
+                nome: state.projetoAtual.nome, comodos: state.comodos.length,
+                migradas: ArmazenamentoProjetos.estado().migradas,
+                checkpoints: listaCheckpointsProjeto().map(c => c.nome),
+                indiceSemEstado: indice.every(p => !p.estado),
+                estadoSeparado: !!ArmazenamentoProjetos.getItem('proeletrica_projeto_estado_' + id),
+                recenteRemovido: ArmazenamentoProjetos.getItem('proeletrica_checkpoints_recente') === null,
+                localStorage: Object.keys(localStorage).filter(k => k.startsWith('proeletrica_')).sort()
+            };
+        }, legado.id);
+        assert.deepEqual(outro.erros, []);
+        assert.equal(r.nome, 'Apartamento do formato antigo');
+        assert.ok(r.comodos > 0);
+        assert.equal(r.migradas, 4);
+        assert.deepEqual(r.checkpoints, ['Antes da reforma']);
+        assert.ok(r.estadoSeparado);
+        assert.ok(r.recenteRemovido);
+        assert.deepEqual(r.localStorage, ['proeletrica_aceite_termos', 'proeletrica_tema']);   // só preferências ficam no localStorage
+        // o projeto salvo abre a partir do estado separado
+        const aberto = await outro.pagina.evaluate((id) => {
+            renderizarListaProjetosSalvos();
+            const original = window.confirm; window.confirm = () => true;
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            carregarProjetoSalvo(id);
+            window.confirm = original;
+            return state.projetoAtual.nome;
+        }, legado.id);
+        assert.equal(aberto, 'Apartamento do formato antigo');
+        assert.deepEqual(outro.erros, []);
+    } finally {
+        await outro.navegador.close();
+        errosNovos();
+    }
+});
+
+test('termos: na primeira abertura o app pede o aceite e só fecha aceitando', async () => {
+    const novo = await abrirApp(undefined, { semAceiteTermos: true });
+    try {
+        const r = await novo.pagina.evaluate(() => {
+            const modal = document.getElementById('modalTermosUso');
+            const antes = { aberto: !modal.classList.contains('hidden'), botaoFechar: !document.getElementById('btnFecharTermos').classList.contains('hidden'),
+                aceitarDesabilitado: document.getElementById('btnAceitarTermos').disabled, secoes: document.querySelectorAll('#corpoTermosUso section').length };
+            fecharTermosUso();                                   // sem aceitar, não fecha
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+            const continuaAberto = !modal.classList.contains('hidden');
+            const chk = document.getElementById('chkAceiteTermos');
+            chk.checked = true; chk.dispatchEvent(new Event('change'));
+            document.getElementById('btnAceitarTermos').click();
+            return { antes, continuaAberto, depois: !modal.classList.contains('hidden'), aceite: JSON.parse(localStorage.getItem(Termos.CHAVE_ACEITE)) };
+        });
+        assert.deepEqual(novo.erros, []);
+        assert.deepEqual(r.antes, { aberto: true, botaoFechar: false, aceitarDesabilitado: true, secoes: 6 });
+        assert.ok(r.continuaAberto);
+        assert.equal(r.depois, false);
+        assert.equal(r.aceite.versao, await novo.pagina.evaluate(() => Termos.VERSAO_TERMOS));
+        // na próxima abertura não pede de novo; o menu reabre os termos só para leitura
+        await novo.pagina.reload();
+        await novo.pagina.waitForFunction('window.appPronto === true');
+        const reaberto = await novo.pagina.evaluate(() => {
+            const fechadoNaAbertura = document.getElementById('modalTermosUso').classList.contains('hidden');
+            abrirTermosUso(false);
+            const leitura = { aberto: !document.getElementById('modalTermosUso').classList.contains('hidden'), aceiteVisivel: !document.getElementById('blocoAceiteTermos').classList.contains('hidden') };
+            fecharTermosUso();
+            return { fechadoNaAbertura, leitura, fechou: document.getElementById('modalTermosUso').classList.contains('hidden') };
+        });
+        assert.deepEqual(reaberto, { fechadoNaAbertura: true, leitura: { aberto: true, aceiteVisivel: false }, fechou: true });
+    } finally {
+        await novo.navegador.close();
+    }
+});
+
+teste('pranchas: sem responsável técnico saem como estudo preliminar; com nome e registro, assinadas', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+        state.projetoAtual.responsavel = { nome: '', registro: '', documento: '' };
+        await ArmazenamentoProjetos.removeItem('proeletrica_perfil_responsavel');
+        const pranchas = () => {
+            gerarPranchasImpressao();
+            const c = document.getElementById('containerPranchasImpressaoCompleta');
+            return { folhas: c.querySelectorAll('.folha-prancha-abnt').length, marcas: c.querySelectorAll('.marca-estudo-preliminar').length,
+                carimbo: c.querySelector('.carimbo-tecnico').textContent.replace(/\s+/g, ' ').trim(), aviso: !!c.querySelector('.aviso-prancha'),
+                eng: /Eng\. Eletricista Responsável/.test(c.textContent) };
+        };
+        const sem = pranchas();
+        abrirModalImpressaoPDF();
+        const avisoModal = document.getElementById('lblAvisoResponsavelPdf').textContent;
+        alterarResponsavelProjeto('nome', 'Ana Souza');
+        alterarResponsavelProjeto('registro', 'CREA-MG 123456');
+        alterarResponsavelProjeto('documento', 'ART nº 1420260001234');
+        const avisoModalOk = document.getElementById('lblAvisoResponsavelPdf').textContent;
+        fecharModalImpressaoPDF();
+        const com = pranchas();
+        // próximo projeto: nome e registro lembrados, ART não (é de cada obra)
+        selecionarTemplateNovoProjeto('apartamento_2q'); confirmarIniciarNovoProjeto();
+        abrirModalImpressaoPDF();
+        const prox = { nome: document.getElementById('txtPdfResponsavelNome').value, registro: document.getElementById('txtPdfResponsavelRegistro').value,
+            documento: document.getElementById('txtPdfResponsavelDocumento').value, obra: document.getElementById('txtPdfNomeObra').value };
+        fecharModalImpressaoPDF();
+        return { sem, avisoModal, avisoModalOk, com, prox, nomeProjeto: state.projetoAtual.nome };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.equal(r.sem.folhas, 6);
+    assert.equal(r.sem.marcas, 6);
+    assert.match(r.sem.carimbo, /RESP\. TÉCNICO: não informado — estudo preliminar/);
+    assert.match(r.sem.carimbo, /FOLHA: 01 \/ 06/);
+    assert.ok(r.sem.aviso);
+    assert.equal(r.sem.eng, false);                                          // o nome genérico não aparece mais
+    assert.match(r.avisoModal, /ESTUDO PRELIMINAR/);
+    assert.match(r.avisoModalOk, /assinadas por Ana Souza — CREA-MG 123456/);
+    assert.equal(r.com.marcas, 0);
+    assert.match(r.com.carimbo, /Ana Souza — CREA-MG 123456\s*ART\/TRT: ART nº 1420260001234/);
+    assert.deepEqual(r.prox, { nome: 'Ana Souza', registro: 'CREA-MG 123456', documento: '', obra: r.nomeProjeto });
+});
+
+teste('servidor local no modo rede: o app pede o PIN uma vez e repete a chamada com ele', async () => {
+    const pedidos = [];
+    await app.pagina.route('**/api/projetos', rota => {
+        const pin = rota.request().headers()['x-proeletrica-pin'];
+        pedidos.push(pin || null);
+        if (pin !== '482913') return rota.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ sucesso: false, erro: 'PIN necessário para acessar os projetos pela rede.', precisaPin: true }) });
+        return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sucesso: true, projetos: [{ arquivo: 'Obra.proeletrica', nome: 'Obra do celular', tamanho_bytes: 1000, modificado_em: '29/11/2026 10:00:00', timestamp: 1, resumo: {} }], pasta: 'projetos' }) });
+    });
+    try {
+        const r = await app.pagina.evaluate(async () => {
+            const pedidosPrompt = [];
+            const original = window.prompt;
+            window.prompt = msg => { pedidosPrompt.push(msg); return '482913'; };
+            try { sessionStorage.removeItem('proeletrica_pin_servidor'); } catch (e) {}
+            const resp = await fetchServidorLocal('/api/projetos');
+            const dados = await resp.json();
+            const segunda = await (await fetchServidorLocal('/api/projetos')).json();   // já com o PIN da sessão
+            window.prompt = original;
+            sessionStorage.removeItem('proeletrica_pin_servidor');
+            return { status: resp.status, nome: dados.projetos[0].nome, segunda: segunda.sucesso, prompts: pedidosPrompt.length, mensagem: pedidosPrompt[0] };
+        });
+        // o navegador registra a resposta 401 no console: é o próprio fluxo do PIN
+        assert.deepEqual(errosNovos().filter(e => !/status of 401/.test(e)), []);
+        assert.equal(r.status, 200);
+        assert.equal(r.nome, 'Obra do celular');
+        assert.ok(r.segunda);
+        assert.equal(r.prompts, 1);                                        // pede uma vez por sessão
+        assert.match(r.mensagem, /PIN/);
+        assert.deepEqual(pedidos, [null, '482913', '482913']);
+    } finally {
+        await app.pagina.unroute('**/api/projetos');
+    }
+});
+
+teste('sobre e suporte: versão, licenças, registro de erros e relatório (sem o projeto, salvo se pedido)', async () => {
+    const pagina = app.pagina;
+    const r = await pagina.evaluate(async () => {
+        localStorage.removeItem('proeletrica_registro_erros');
+        setTimeout(() => { throw new Error('erro de teste do registro'); });
+        Promise.reject(new Error('promessa de teste'));
+        await new Promise(res => setTimeout(res, 100));
+        abrirSobre();
+        const corpo = document.getElementById('corpoSobre').textContent.replace(/\s+/g, ' ');
+        return {
+            aberto: !document.getElementById('modalSobre').classList.contains('hidden'),
+            versao: corpo.includes('Versão ' + Produto.VERSAO_APP),
+            licencas: document.querySelectorAll('#corpoSobre tbody tr').length,
+            erros: obterRegistroErros().map(e => e.mensagem),
+            contagem: document.getElementById('lblContagemErrosSobre').textContent,
+            neo: /DIS-NOR-030/.test(corpo)
+        };
+    });
+    // os dois erros provocados de propósito também chegam ao registro do teste
+    assert.deepEqual(errosNovos().filter(e => !/erro de teste do registro|promessa de teste/.test(e)), []);
+    assert.ok(r.aberto && r.versao && r.neo);
+    assert.equal(r.licencas, 4);
+    assert.deepEqual(r.erros, ['Uncaught Error: erro de teste do registro', 'Promessa rejeitada: promessa de teste']);
+    assert.equal(r.contagem, '2');
+    // relatório sem o projeto
+    const [download] = await Promise.all([pagina.waitForEvent('download'), pagina.evaluate(() => baixarRelatorioSuporte())]);
+    const fs = require('fs');
+    const rel = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+    assert.equal(rel.versao, await pagina.evaluate(() => Produto.VERSAO_APP));
+    assert.equal(rel.erros.length, 2);
+    assert.equal(rel.projeto, undefined);
+    assert.ok(rel.ambiente.navegador);
+    // com o projeto marcado
+    const [download2] = await Promise.all([pagina.waitForEvent('download'), pagina.evaluate(() => {
+        document.getElementById('chkRelatorioIncluirProjeto').checked = true;
+        document.getElementById('txtRelatorioDescricao').value = 'Teste do relatório';
+        return baixarRelatorioSuporte();
+    })]);
+    const rel2 = JSON.parse(fs.readFileSync(await download2.path(), 'utf8'));
+    assert.ok(rel2.projeto && rel2.projeto.estado && rel2.projeto.estado.comodos.length > 0);
+    assert.equal(rel2.descricao, 'Teste do relatório');
+    const limpo = await pagina.evaluate(() => { limparRegistroErros(); fecharSobre(); return obterRegistroErros().length; });
+    assert.equal(limpo, 0);
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('carga inicial: three.js e SheetJS só quando usados (pranchas com a maquete, aba 3D e Excel com a cópia local)', async () => {
+    const novo = await abrirApp();
+    try {
+        const p = novo.pagina;
+        const inicio = await p.evaluate(() => ({
+            three: typeof THREE, xlsx: typeof XLSX, estado: Bibliotecas.estado(),
+            scripts: [...document.scripts].map(s => s.getAttribute('src') || '').filter(s => /three|Orbit|xlsx/.test(s))
+        }));
+        assert.deepEqual(inicio, { three: 'undefined', xlsx: 'undefined', estado: { three: 'não carregada', xlsx: 'não carregada' }, scripts: [] });
+
+        // imprimir todas as pranchas carrega o motor 3D antes de montar a prancha 03
+        const impressao = await p.evaluate(async () => {
+            selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
+            const imprimirOriginal = window.print;
+            let impressoes = 0;
+            window.print = () => { impressoes++; };
+            await imprimirPranchas(null);
+            await new Promise(r => setTimeout(r, 400));
+            window.print = imprimirOriginal;
+            const folha3d = document.querySelectorAll('#containerPranchasImpressaoCompleta .folha-prancha-abnt')[2];
+            const img = folha3d && folha3d.querySelector('img');
+            const temWebGL = !!document.createElement('canvas').getContext('webgl');
+            return { impressoes, three: typeof THREE, orbit: typeof THREE !== 'undefined' && !!THREE.OrbitControls, temWebGL,
+                img: img ? img.getAttribute('src').slice(0, 22) : null, tamanhoImg: img ? img.getAttribute('src').length : 0,
+                malhas: state.meshGroup3d ? state.meshGroup3d.children.length : 0 };
+        });
+        assert.equal(impressao.impressoes, 1);
+        assert.equal(impressao.three, 'object');
+        assert.ok(impressao.orbit);
+        if (impressao.temWebGL) {
+            assert.equal(impressao.img, 'data:image/png;base64,');
+            assert.ok(impressao.tamanhoImg > 5000, 'imagem da maquete vazia');
+            assert.ok(impressao.malhas > 10, 'cena 3D montada');
+        }
+
+        // a aba 3D usa o motor já carregado (o script não é injetado de novo)
+        const aba3d = await p.evaluate(async () => {
+            trocarAba('visualizacao3d');
+            await new Promise(r => setTimeout(r, 300));
+            const r = { scripts: [...document.scripts].filter(s => /three\.min/.test(s.getAttribute('src') || '')).length, cena: !!state.scene3d };
+            trocarAba('planta');
+            return r;
+        });
+        assert.deepEqual(aba3d, { scripts: 1, cena: true });
+
+        // Excel sem a cópia local e sem internet para a CDN reserva: aviso amigável, sem exceção
+        await p.route('**/libs/xlsx.full.min.js', r => r.abort('failed'));
+        const semArquivo = await p.evaluate(async () => {
+            exportarParaExcel();
+            for (let i = 0; i < 50 && !/Não foi possível carregar o módulo do Excel/.test(document.body.textContent); i++) await new Promise(r => setTimeout(r, 100));
+            return { aviso: /Não foi possível carregar o módulo do Excel/.test(document.body.textContent), xlsx: typeof XLSX, estado: Bibliotecas.estado().xlsx };
+        });
+        await p.unroute('**/libs/xlsx.full.min.js');
+        assert.deepEqual(semArquivo, { aviso: true, xlsx: 'undefined', estado: 'não carregada' });
+        // só a falha provocada (o arquivo local bloqueado de propósito) chega ao registro do teste
+        assert.deepEqual(novo.erros.splice(0).filter(e => !/xlsx\.full\.min\.js/.test(e)), []);
+
+        // com a cópia local (libs/xlsx.full.min.js, SheetJS 0.20.2): planilha de verdade, com todas as abas
+        const fs = require('fs');
+        const [download] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exportarParaExcel())]);
+        assert.equal(download.suggestedFilename(), 'Projeto_Eletrico_MultiPavimentos_NBR5410.xlsx');
+        const bytes = fs.readFileSync(await download.path());
+        assert.equal(bytes.subarray(0, 2).toString('latin1'), 'PK', 'o .xlsx é um arquivo zip');
+        const planilha = await p.evaluate(b64 => {
+            const wb = XLSX.read(b64, { type: 'base64' });
+            return { versao: XLSX.version, abas: wb.SheetNames, linhasQuadro: XLSX.utils.sheet_to_json(wb.Sheets['Quadro de Circuitos'], { header: 1 }).length,
+                scripts: [...document.scripts].map(s => s.getAttribute('src') || '').filter(s => /xlsx/.test(s)) };
+        }, bytes.toString('base64'));
+        assert.equal(planilha.versao, '0.20.2');
+        for (const aba of ['Resumo Geral', 'Quadro de Circuitos', 'Quantitativo de Materiais', 'Cabos por Seção e Cor']) assert.ok(planilha.abas.includes(aba), aba);
+        assert.ok(planilha.linhasQuadro > 5, 'quadro de circuitos sem linhas');
+        assert.deepEqual(planilha.scripts, ['libs/xlsx.full.min.js'], 'a CDN reserva não deveria ser usada');
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
     }
 });
