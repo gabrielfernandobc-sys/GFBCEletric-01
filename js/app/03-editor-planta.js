@@ -111,18 +111,15 @@
             }
 
             // 4. AJUSTA ELEMENTOS DE INFRAESTRUTURA GERAL (QDT, PRUMADA, ENTRADA DA CONCESSIONÁRIA)
-            if (state.qdtPos) {
-                state.qdtPos.x = (pivotX + (state.qdtPos.x - pivotX) * ratio);
-                state.qdtPos.y = (pivotY + (state.qdtPos.y - pivotY) * ratio);
-            }
-            if (state.prumadaPos) {
-                state.prumadaPos.x = (pivotX + (state.prumadaPos.x - pivotX) * ratio);
-                state.prumadaPos.y = (pivotY + (state.prumadaPos.y - pivotY) * ratio);
-            }
-            if (state.alimentacaoExterna) {
-                state.alimentacaoExterna.x = (pivotX + (state.alimentacaoExterna.x - pivotX) * ratio);
-                state.alimentacaoExterna.y = (pivotY + (state.alimentacaoExterna.y - pivotY) * ratio);
-            }
+            // Estes ícones têm tamanho fixo em pixels (w × h) e o cálculo usa o CENTRO deles: o zoom
+            // escala o centro (e não o canto), senão a posição em metros mudava a cada zoom e as
+            // metragens do primeiro cálculo de um projeto novo diferiam das seguintes.
+            [state.qdtPos, state.prumadaPos, state.alimentacaoExterna].forEach(o => {
+                if (!o || !isFinite(Number(o.x)) || !isFinite(Number(o.y))) return;
+                const meiaW = (Number(o.w) || 0) / 2, meiaH = (Number(o.h) || 0) / 2;
+                o.x = pivotX + (o.x + meiaW - pivotX) * ratio - meiaW;
+                o.y = pivotY + (o.y + meiaH - pivotY) * ratio - meiaH;
+            });
 
             // 5. AJUSTA LINHAS A MÃO LIVRE
             if (state.linhasMaoLivre) {
@@ -1056,9 +1053,10 @@
         // Sugestão de proteção e bitola para um aparelho, calculada pela NBR 5410 com as
         // premissas do projeto (FCA/FCT) e trecho curto (a queda de tensão real depende da rota)
         function sugestaoProtecaoAparelho(pot, tensao, fases) {
-            const v = Number(tensao) || 220;
             const tri = Number(fases) === 3;
-            const c = NBR5410.dimensionarCircuito({ tipo: 'TUE', nome: '', tensao: v, ibVal: NBR5410.correnteDaCarga(pot, v, tri ? 3 : 1), rota: 10, ehManual: true, polos: tri ? '3P' : (v >= 220 ? '2P' : '1P') }, obterParametrosNBR());
+            const rede = redeAtivaProjeto();
+            const v = NBR5410.tensaoNaRede({ tipo: 'TUE', tensao: Number(tensao) || 220, fases }, rede);
+            const c = NBR5410.dimensionarCircuito({ tipo: 'TUE', nome: '', tensao: v, ibVal: NBR5410.correnteDaCarga(pot, v, tri ? 3 : 1), rota: 10, ehManual: true, polos: NBR5410.polosDaCarga(v, fases, rede) }, obterParametrosNBR());
             return `Cabo ${c.cabo} • Disj. ${c.disjuntor}A${tri ? ' 3P' : ''}`;
         }
 
@@ -1948,8 +1946,9 @@
 
             const grupos = {};
             SUGESTOES_CARGAS_BR.forEach((item, index) => {
+                if (!itemCatalogoVisivelNaRede(item)) return;
                 if (!grupos[item.grupo]) grupos[item.grupo] = [];
-                grupos[item.grupo].push({ ...item, index });
+                grupos[item.grupo].push({ ...itemCatalogoNaRede(item), index });
             });
 
             sel.innerHTML = '<option value="">-- Escolha um equipamento sugerido --</option>';
@@ -1965,16 +1964,18 @@
                 sel.appendChild(optGroup);
             }
 
+            if (sel.dataset.ligado) return;        // recriado na troca da rede: o evento já está ligado
+            sel.dataset.ligado = '1';
             sel.addEventListener('change', () => {
                 const val = sel.value;
                 if (val === '') return;
-                const item = SUGESTOES_CARGAS_BR[parseInt(val, 10)];
+                const item = itemCatalogoNaRede(SUGESTOES_CARGAS_BR[parseInt(val, 10)]);
                 if (!item) return;
 
                 document.getElementById('txtCargaNome').value = item.nome;
                 document.getElementById('selCargaTipo').value = item.tipo;
                 document.getElementById('numCargaPot').value = item.pot;
-                document.getElementById('selCargaTensao').value = item.fases === 3 ? '220-3F' : String(item.tensao);
+                document.getElementById('selCargaTensao').value = valorTensaoSelect(item.tipo, item.tensao, item.fases);
             });
         }
 
@@ -1991,8 +1992,7 @@
                 const nome = txtNome.value.trim();
                 const tipo = selTipo.value;
                 const pot = parseFloat(numPot.value);
-                const tensao = parseInt(selTensao.value, 10) || 220;
-                const fases = selTensao.value === '220-3F' ? 3 : undefined;      // trifásico 3F+N, 220 V entre fases
+                const { tensao, fases } = lerTensaoSelect(selTensao.value);      // trifásico 3F+N: "220-3F" / "380-3F"
 
                 if (!nome) {
                     alert('Por favor, informe o nome do equipamento.');

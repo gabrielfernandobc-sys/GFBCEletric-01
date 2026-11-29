@@ -223,6 +223,14 @@
             };
         }
 
+        /** TUG de 220 V (F+F) na rede 127/220 V: vai para um circuito próprio de 2 polos. */
+        function ehTug220Dedicada(pt) {
+            return !!pt && pt.tipo === 'TUG' && !!pt.tomada220 && redeAtivaProjeto().fn === 127;
+        }
+
+        /** Arredonda metragens para cima sem o ruído de ponto flutuante do zoom (16,0000001 m → 16 m). */
+        const tetoMetros = v => Math.ceil((Number(v) || 0) - 1e-6);
+
         // CÁLCULO DE METRAGENS FÍSICAS REAIS (ALTURAS VERTICAIS, CURVATURAS E SOBRAS NAS CAIXAS)
         function calcularMetragensFisicasProjeto(comodosParaCalcular, state) {
             const F_curva = 1.08;   // acréscimo por curvas e desvios do eletroduto
@@ -252,8 +260,9 @@
                 const rotaBaseQdt = distHorizQdt + pv.vQuadro + pv.vLuz + pv.prumada + 2 * sobraCaixa;
 
                 const ptsDoComodo = state.pontosEletricos.filter(p => p.comodoId === c.id);
-                const tugs = ptsDoComodo.filter(p => p.tipo === 'TUG');
-                const tues = ptsDoComodo.filter(p => p.tipo === 'TUE');
+                // TUG de 220 V na rede 127/220 V: circuito próprio (F+F), com a rota de um ponto dedicado
+                const tugs = ptsDoComodo.filter(p => p.tipo === 'TUG' && !ehTug220Dedicada(p));
+                const tues = ptsDoComodo.filter(p => p.tipo === 'TUE' || ehTug220Dedicada(p));
                 const interrs = ptsDoComodo.filter(p => p.tipo === 'INTERRUPTOR');
 
                 let somaTrechosTugs = 0;
@@ -271,7 +280,7 @@
                 // orçado na automação) — o circuito de iluminação não leva fase e retorno até ele
                 const fiacaoAut = (typeof fiacaoCabeadaAutomacao === 'function') ? fiacaoCabeadaAutomacao() : null;
                 const listaSw = (fiacaoAut && fiacaoAut.comodosLuz.has(String(c.id))) ? []
-                    : ((interrs.length > 0) ? interrs : [{ x: c.x + 12, y: c.y + h - 12 }]);
+                    : ((interrs.length > 0) ? interrs : [{ x: c.x + 0.3 * escala, y: c.y + h - 0.3 * escala }]);   // interruptor presumido a 0,30 m do canto (em metros: não depende do zoom)
                 listaSw.forEach(sw => {
                     const distH = (Math.hypot(sw.x - luzX, sw.y - luzY) / escala) * F_curva;
                     const trecho = distH + pv.vInterruptor + (sobraCaixa * 2);
@@ -285,8 +294,8 @@
                     // circuito exclusivo: quadro → laje (ou piso) → caixa da TUE, sem passar pela descida da luz
                     const trecho = distHorizQdt + pv.vQuadro + pv.prumada + distH + pv.vPonto(tue.altura || 'media', tue.alturaM) + (sobraCaixa * 2);
                     trechosTue[tue.id] = {
-                        rotaFisica: Math.ceil(trecho),
-                        distanciaCritica: Math.ceil(trecho)
+                        rotaFisica: tetoMetros(trecho),
+                        distanciaCritica: tetoMetros(trecho)
                     };
                 });
 
@@ -306,20 +315,20 @@
             });
 
             // Agregações de circuitos terminais
-            const cIlumCritica = Math.ceil(Math.min(15.5, Math.max(12, ...comodosInfo.map(ci => ci.rotaBaseQdt))));
-            const cIlumFisica = Math.ceil(Math.max(32, (comodosInfo[0]?.rotaBaseQdt || 10) + comodosInfo.reduce((s, ci) => s + ci.somaTrechosInterr, 0) + 14));
+            const cIlumCritica = tetoMetros(Math.min(15.5, Math.max(12, ...comodosInfo.map(ci => ci.rotaBaseQdt))));
+            const cIlumFisica = tetoMetros(Math.max(32, (comodosInfo[0]?.rotaBaseQdt || 10) + comodosInfo.reduce((s, ci) => s + ci.somaTrechosInterr, 0) + 14));
 
             const comodosTugGeral = comodosInfo.filter(ci => !ci.nome.toLowerCase().includes('cozinha') && !ci.nome.toLowerCase().includes('copa') && !ci.nome.toLowerCase().includes('banheiro') && !ci.nome.toLowerCase().includes('lavabo') && !ci.nome.toLowerCase().includes('serviço'));
-            const cTugGeralCritica = Math.ceil(Math.max(18, ...(comodosTugGeral.length ? comodosTugGeral.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [20])));
-            const cTugGeralFisica = Math.ceil(Math.max(48, (comodosTugGeral[0]?.rotaBaseQdt || 10) + comodosTugGeral.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 14));
+            const cTugGeralCritica = tetoMetros(Math.max(18, ...(comodosTugGeral.length ? comodosTugGeral.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [20])));
+            const cTugGeralFisica = tetoMetros(Math.max(48, (comodosTugGeral[0]?.rotaBaseQdt || 10) + comodosTugGeral.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 14));
 
             const comodosCozinha = comodosInfo.filter(ci => ci.nome.toLowerCase().includes('cozinha') || ci.nome.toLowerCase().includes('copa') || ci.nome.toLowerCase().includes('gourmet'));
-            const cCozinhaCritica = Math.ceil(Math.max(15, ...(comodosCozinha.length ? comodosCozinha.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [16])));
-            const cCozinhaFisica = Math.ceil(Math.max(26, (comodosCozinha[0]?.rotaBaseQdt || 10) + comodosCozinha.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 6));
+            const cCozinhaCritica = tetoMetros(Math.max(15, ...(comodosCozinha.length ? comodosCozinha.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [16])));
+            const cCozinhaFisica = tetoMetros(Math.max(26, (comodosCozinha[0]?.rotaBaseQdt || 10) + comodosCozinha.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 6));
 
             const comodosBanheiro = comodosInfo.filter(ci => ci.nome.toLowerCase().includes('banheiro') || ci.nome.toLowerCase().includes('lavabo') || ci.nome.toLowerCase().includes('suíte') || ci.nome.toLowerCase().includes('suite'));
-            const cBanheiroCritica = Math.ceil(Math.max(14, ...(comodosBanheiro.length ? comodosBanheiro.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [15])));
-            const cBanheiroFisica = Math.ceil(Math.max(20, (comodosBanheiro[0]?.rotaBaseQdt || 10) + comodosBanheiro.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 6));
+            const cBanheiroCritica = tetoMetros(Math.max(14, ...(comodosBanheiro.length ? comodosBanheiro.map(ci => ci.rotaBaseQdt + ci.maxDistTug) : [15])));
+            const cBanheiroFisica = tetoMetros(Math.max(20, (comodosBanheiro[0]?.rotaBaseQdt || 10) + comodosBanheiro.reduce((s, ci) => s + ci.somaTrechosTugs, 0) + 6));
 
             return {
                 comodosInfo,
@@ -352,8 +361,128 @@
             renderizarMemorialAba6();
         }
 
+        /**
+         * Ajusta os pontos (e as cargas dos cômodos) à rede do projeto: modelos, catálogo e atalhos
+         * usam a convenção 127/220 V e são convertidos aqui (NBR5410.tensaoNaRede). Idempotente:
+         * roda a cada cálculo e só altera o que não corresponde à rede.
+         * @returns {number} quantidade de pontos alterados
+         */
+        function normalizarPontosNaRede(rede) {
+            const r = rede || redeAtivaProjeto();
+            let alterados = 0;
+            const outra = r.id === '220/380' ? '127/220' : '220/380';
+            const foto = (obj, campoPot) => ({ tensao: Number(obj.tensao), nome: String(obj.nome || ''), pot: Number(obj[campoPot]) });
+            const ajustar = (obj, campoPot) => {
+                // volta para a rede de origem: restaura tensão, nome e potência originais se o ponto não foi
+                // editado depois da conversão (ex.: torneira de 127 V que virou 220 V na rede 220/380 V)
+                const conv = obj.conversaoRede;
+                if (conv && conv.de === r.id) {
+                    const atual = foto(obj, campoPot);
+                    const inalterado = atual.tensao === conv.para.tensao && atual.nome === conv.para.nome && atual.pot === conv.para.pot;
+                    delete obj.conversaoRede;
+                    if (inalterado) {
+                        obj.tensao = conv.original.tensao; obj.nome = conv.original.nome; obj[campoPot] = conv.original.pot;
+                        return true;
+                    }
+                }
+                const antes = foto(obj, campoPot);
+                const tri = obj.tipo === 'TUE' && NBR5410.ehCargaTrifasica(obj);
+                const v = NBR5410.tensaoNaRede(obj, r);
+                let mudou = false;
+                if (Number(obj.tensao) !== v) { obj.tensao = v; mudou = true; }
+                if (r.fn === 220 && /127\s?V/.test(obj.nome || '')) { obj.nome = obj.nome.replace(/127\s?V/g, '220V'); mudou = true; }
+                const iFase = tri ? NBR5410.correntePorFaseNoNome(obj.nome) : null;
+                if (iFase) {
+                    const pot = NBR5410.potenciaTrifasicaPorCorrente(iFase, r);
+                    if (Number(obj[campoPot]) !== pot) { obj[campoPot] = pot; mudou = true; }
+                }
+                if (mudou) {
+                    // guarda o cadastro na rede de origem para a volta exata
+                    if (obj.conversaoRede && obj.conversaoRede.de === outra) obj.conversaoRede.para = foto(obj, campoPot);
+                    else obj.conversaoRede = { de: outra, original: antes, para: foto(obj, campoPot) };
+                }
+                return mudou;
+            };
+            (state.pontosEletricos || []).forEach(pt => { if (ajustar(pt, 'pot')) alterados++; });
+            (state.comodos || []).forEach(c => (c.cargas || []).forEach(cg => ajustar(Object.assign(cg, { tipo: cg.tipo || 'TUE' }), 'potencia')));
+            return alterados;
+        }
+
+        /** Adota no projeto o sistema (mono, bi ou trifásico) exigido pela categoria de atendimento. */
+        function aplicarSistemaDaCategoria() {
+            const d = (typeof dadosUltimaDemandaCalculada !== 'undefined') ? dadosUltimaDemandaCalculada : null;
+            if (!d || !d.sistemaCategoria || !state.alimentacaoExterna) return;
+            state.alimentacaoExterna.sistema = d.sistemaCategoria;
+            if (typeof sincronizarSeletorSistemaEntrada === 'function') sincronizarSeletorSistemaEntrada();
+            atualizarTudo();
+            if (typeof reconstruirCena3D === 'function') reconstruirCena3D();
+            if (typeof mostrarNotificacaoToast === 'function') mostrarNotificacaoToast(`Sistema de alimentação alterado para ${d.sistemaCategoria}: circuitos redistribuídos nas fases.`, 'sucesso');
+        }
+
+        /** Descrição do método de queda de tensão e da isolação adotados (premissas e memorial). */
+        function textoMetodoQuedaNBR() {
+            const p = obterParametrosNBR();
+            const iso = NBR5410.obterIsolacao(p.isolacao);
+            if (p.metodoQueda !== 'detalhado') return `Queda de tensão pelo método simplificado: ΔV = 2·ρ·L·Ib/S (monofásico) e √3·ρ·L·Ib/S (trifásico), ρ = 0,0221 Ω·mm²/m (cobre a 70 °C). Isolação ${iso.rotulo}.`;
+            const rho = NBR5410.resistividadeCobre(iso.temperaturaServico);
+            return `Queda de tensão pelo método detalhado: ΔV = k·L·Ib·(ρθ/S·cos φ + X·sen φ), ρ${iso.temperaturaServico} = ${rho.toFixed(4).replace('.', ',')} Ω·mm²/m (cobre, isolação ${iso.rotulo}), X = 0,08 mΩ/m a partir de 25 mm², cos φ 1 nas cargas resistivas e 0,95 nas demais.`;
+        }
+
+        /** Método da queda de tensão (premissas): 'simplificado' (padrão) ou 'detalhado'. */
+        function alterarMetodoQueda(metodo) {
+            obterParametrosNBR().metodoQueda = metodo === 'detalhado' ? 'detalhado' : 'simplificado';
+            sincronizarControlesParametrosNBR();
+            atualizarTudo();
+        }
+
+        /** Isolação dos condutores (premissas): PVC 70 °C (padrão) ou EPR/XLPE 90 °C. */
+        function alterarIsolacaoCabos(isolacao) {
+            obterParametrosNBR().isolacao = NBR5410.obterIsolacao(isolacao).id;
+            sincronizarControlesParametrosNBR();
+            atualizarTudo();
+        }
+
+        /** Troca a rede de BT do projeto (premissas): 127/220 V ou 220/380 V. */
+        function alterarRedeTensao(id) {
+            const p = obterParametrosNBR();
+            const nova = NBR5410.obterRede(id);
+            if (p.redeTensao === nova.id) { atualizarInterfaceRede(); return; }
+            p.redeTensao = nova.id;
+            const n = normalizarPontosNaRede(nova);
+            atualizarInterfaceRede();
+            atualizarTudo();
+            if (typeof reconstruirCena3D === 'function') reconstruirCena3D();
+            if (typeof mostrarNotificacaoToast === 'function') {
+                mostrarNotificacaoToast(`Rede ${nova.rotulo}: ${n} ponto(s) ajustado(s) — TUGs e iluminação em ${nova.fn} V (F+N), aparelhos de 220 V ${nova.fn === 220 ? 'entre fase e neutro' : 'entre fases'}${nova.fn === 220 ? ', trifásicos em 380 V' : ''}.`, 'sucesso');
+            }
+        }
+
+        /** Seletores, rótulos e catálogo da interface conforme a rede do projeto. */
+        function atualizarInterfaceRede() {
+            const r = redeAtivaProjeto();
+            const sel = document.getElementById('selRedeTensao');
+            if (sel) sel.value = r.id;
+            const lbl = document.getElementById('lblRedeTensaoNBR');
+            if (lbl) {
+                lbl.textContent = r.fn === 220
+                    ? 'F+N 220 V em TUGs, iluminação e aparelhos de 220 V; F+F 380 V; trifásico 3F+N em 380 V.'
+                    : 'F+N 127 V em TUGs e iluminação; aparelhos de 220 V entre fases (F+F); trifásico 3F+N em 220 V.';
+            }
+            document.querySelectorAll('[data-rede-rotulo]').forEach(el => {
+                const tipo = el.getAttribute('data-rede-rotulo');
+                el.textContent = tipo === 'fn' ? `${r.fn}V` : (tipo === 'ff' ? `${r.ff}V` : (tipo === 'tue' ? `${r.fn === 220 ? '220V F+N' : '220V'}` : `${r.fn}V/${r.ff}V`));
+            });
+            const opcoesSistema = { bifasico: `Bifásico ${r.rotulo} (2 Fases + Neutro + Terra = 4 Condutores)`, trifasico: `Trifásico ${r.rotulo} (3 Fases + Neutro + Terra = 5 Condutores)`, monofasico: `Monofásico ${r.fn} V (Fase + Neutro + Terra = 3 Condutores)` };
+            const selSist = document.getElementById('selSistemaEntrada');
+            if (selSist) Array.from(selSist.options).forEach(o => { if (opcoesSistema[o.value]) o.textContent = opcoesSistema[o.value]; });
+            if (typeof atualizarOpcoesTensaoRede === 'function') atualizarOpcoesTensaoRede();
+            if (typeof setupSugestoesBR === 'function') setupSugestoesBR();
+            if (typeof popularSelectModalPontoPredefinido === 'function') popularSelectModalPontoPredefinido();
+        }
+
         function sincronizarControlesParametrosNBR() {
             const p = obterParametrosNBR();
+            atualizarInterfaceRede();
             const inpN = document.getElementById('inpCircuitosAgrupados');
             const inpT = document.getElementById('inpTemperaturaAmbiente');
             const lbl = document.getElementById('lblFatoresCorrecaoNBR');
@@ -366,9 +495,15 @@
             renderizarPassagemCabosPavimentos();
             if (lbl) {
                 const fca = NBR5410.fatorAgrupamento(p.circuitosAgrupados);
-                const fct = NBR5410.fatorTemperatura(p.temperaturaAmbiente);
+                const fct = NBR5410.fatorTemperatura(p.temperaturaAmbiente, p.isolacao);
                 lbl.textContent = `FCA ${fca.toFixed(2)} × FCT ${fct.toFixed(2)} = ${(fca * fct).toFixed(2)} × Iz`;
             }
+            const selQ = document.getElementById('selMetodoQueda');
+            if (selQ) selQ.value = p.metodoQueda === 'detalhado' ? 'detalhado' : 'simplificado';
+            const selIso = document.getElementById('selIsolacaoCabos');
+            if (selIso) selIso.value = NBR5410.obterIsolacao(p.isolacao).id;
+            const lblQ = document.getElementById('lblMetodoQuedaNBR');
+            if (lblQ) lblQ.textContent = textoMetodoQuedaNBR();
         }
 
         /** Passagem dos cabos de cada pavimento (pela laje ou pelo piso) na aba do quadro. */
@@ -388,6 +523,8 @@
 
         function atualizarTabelas() {
             renderizarPassagemCabosPavimentos();
+            const rede = redeAtivaProjeto();
+            normalizarPontosNaRede(rede);      // modelos, catálogo e atalhos vêm em 127/220 V
             // 1. Determina quais cômodos entram no cálculo (respeita regime de imóveis)
             let comodosParaCalcular = state.comodos;
             let ehUnidadeEspecifica = false;
@@ -416,7 +553,7 @@
             // unifilar: circuitos divididos por potência compartilham o mesmo "grupo" e
             // os pontos são repartidos depois (js/unifilar.js)
             const idsTug = lista => lista.flatMap(ci => state.pontosEletricos
-                .filter(p => p.comodoId === ci.comodo.id && p.tipo === 'TUG').map(p => p.id));
+                .filter(p => p.comodoId === ci.comodo.id && p.tipo === 'TUG' && !ehTug220Dedicada(p)).map(p => p.id));
             const idsComodos = lista => lista.map(ci => ci.comodo.id);
 
             // Coletores para divisão normativa de circuitos (NBR 5410)
@@ -429,7 +566,8 @@
             // Itera pelos cômodos filtrados
             comodosParaCalcular.forEach((c, idx) => {
                 const ptsDoComodo = state.pontosEletricos.filter(pt => pt.comodoId === c.id);
-                const tugs = ptsDoComodo.filter(pt => pt.tipo === 'TUG');
+                const tugs = ptsDoComodo.filter(pt => pt.tipo === 'TUG' && !ehTug220Dedicada(pt));
+                const tugs220 = ptsDoComodo.filter(ehTug220Dedicada);
                 const tues = ptsDoComodo.filter(pt => pt.tipo === 'TUE');
                 const ilum = ptsDoComodo.filter(pt => pt.tipo === 'ILUM').reduce((acc, curr) => acc + (curr.pot || 100), 0) || (100 + (c.area >= 6 ? Math.floor((c.area - 6) / 4) * 60 : 0));
                 totIlum += ilum;
@@ -441,6 +579,9 @@
                     totTugGeral += somaTug;
                 }
                 totTug += somaTug;
+                // TUG de 220 V (circuito próprio): entra na demanda como TUG
+                const somaTug220 = tugs220.reduce((acc, curr) => acc + (Number(curr.pot) || 0), 0);
+                totTug += somaTug220;
 
                 // Rota CAD + Subida Vertical de Prumada
                 const luzX = c.x + (c.largura * state.escala) / 2;
@@ -467,7 +608,7 @@
                     andar: ehUnidadeEspecifica ? `${imovelAtivo.nome} • ${nomeAndar}` : nomeAndar,
                     ilumPot: ilum,
                     tugPot: somaTug,
-                    rota: Math.ceil(rotaMetrosReal)
+                    rota: tetoMetros(rotaMetrosReal)
                 };
 
                 infoComodosIlum.push(itemComodo);
@@ -489,8 +630,8 @@
 
                 tues.forEach(tue => {
                     totTue += tue.pot;
-                    const tensao = tue.tensao || 220;
-                    // trifásico (3F+N, 220 V entre fases): Ib = P / (√3 · V)
+                    const tensao = Number(tue.tensao) || 220;
+                    // trifásico (3F+N, tensão entre fases da rede): Ib = P / (√3 · V)
                     const tri = NBR5410.ehCargaTrifasica(tue);
                     const ib = NBR5410.correnteDaCarga(tue.pot, tensao, tri ? 3 : 1);
 
@@ -498,7 +639,7 @@
                     const { cabo, disj } = NBR5410.selecionarProtecaoTUE(ib);
 
                     const cInfo = rotasFisicasProjeto.comodosInfo.find(ci => ci.id === c.id);
-                    const tueInfo = (cInfo && cInfo.trechosTue && cInfo.trechosTue[tue.id]) ? cInfo.trechosTue[tue.id] : { rotaFisica: Math.ceil(rotaMetrosReal), distanciaCritica: Math.ceil(rotaMetrosReal) };
+                    const tueInfo = (cInfo && cInfo.trechosTue && cInfo.trechosTue[tue.id]) ? cInfo.trechosTue[tue.id] : { rotaFisica: tetoMetros(rotaMetrosReal), distanciaCritica: tetoMetros(rotaMetrosReal) };
 
                     circuitos.push({
                         num: 0,
@@ -514,18 +655,45 @@
                         cabo: cabo,
                         disj: disj,
                         curva: ehResistivo ? 'B' : 'C',
-                        polos: tri ? '3P' : (tensao === 220 ? '2P' : '1P'),
+                        polos: NBR5410.polosDaCarga(tensao, tri ? 3 : 1, rede),
                         rotaCad: tueInfo.rotaFisica,
                         distanciaCritica: tueInfo.distanciaCritica
+                    });
+                });
+
+                // TUG de 220 V na rede 127/220 V: circuito próprio de 2 polos (F+F+PE)
+                tugs220.forEach(tg => {
+                    const potTg = Number(tg.pot) || 0;
+                    const ib = potTg / rede.ff;
+                    const cInfo = rotasFisicasProjeto.comodosInfo.find(ci => ci.id === c.id);
+                    const info = (cInfo && cInfo.trechosTue && cInfo.trechosTue[tg.id]) ? cInfo.trechosTue[tg.id] : { rotaFisica: tetoMetros(rotaMetrosReal), distanciaCritica: tetoMetros(rotaMetrosReal) };
+                    circuitos.push({
+                        num: 0,
+                        andar: ehUnidadeEspecifica ? `${imovelAtivo.nome} • ${nomeAndar}` : nomeAndar,
+                        nome: `TUG 220 V - ${tg.destino || tg.nome || 'Tomada'} (${c.nome})`,
+                        escopo: { tipo: 'pontos', grupo: 'tug220:' + tg.id, ids: [tg.id] },
+                        tipo: 'TUG',
+                        tensao: rede.ff,
+                        potVal: potTg,
+                        pot: `${potTg} VA (${rede.ff}V)`,
+                        ibVal: ib,
+                        ib: `${ib.toFixed(1)} A`,
+                        cabo: '2.5 mm²',
+                        disj: '16 A',
+                        curva: 'C',
+                        polos: '2P',
+                        rotaCad: info.rotaFisica,
+                        distanciaCritica: info.distanciaCritica
                     });
                 });
             });
 
             // Circuitos Base com Divisão Inteligente NBR 5410 (Prevenção de Sobrecorrente em Iluminação e TUG)
             const circsBase = [];
-            const tensaoCircBase = 127;
-            const LIMITE_POT_ILUM = NBR5410.LIMITE_POT_ILUMINACAO_VA; // 1200 VA
-            const LIMITE_POT_TUG = NBR5410.LIMITE_POT_TUG_VA;          // 2200 VA
+            const tensaoCircBase = rede.fn;                            // F+N: 127 V ou 220 V
+            const limitesRede = NBR5410.limitesPotenciaCircuito(rede);
+            const LIMITE_POT_ILUM = limitesRede.iluminacao;           // 1200 VA (127 V) / 2000 VA (220 V)
+            const LIMITE_POT_TUG = limitesRede.tug;                    // 2200 VA (127 V) / 3800 VA (220 V)
 
             // 1. ILUMINAÇÃO (Se totIlum > LIMITE_POT_ILUM, divide em múltiplos circuitos com Ib <= 10A)
             if (totIlum > 0) {
@@ -839,7 +1007,9 @@
                     circ.conforme = false;
                 }
                 if (distFases.sistema === 'monofasico' && circ.polos === '2P') {
-                    circ.alertas.push('Sistema monofásico não tem duas fases: com rede de 220 V fase-neutro o circuito é monopolar (F+N); com rede de 127 V, use aparelho de 127 V ou altere o sistema para bifásico.');
+                    circ.alertas.push(rede.fn === 220
+                        ? `Sistema monofásico não tem duas fases: o aparelho de ${rede.ff} V entre fases exige sistema bifásico ou trifásico (ou use a versão de 220 V, F+N).`
+                        : 'Sistema monofásico não tem duas fases: com rede de 127 V, use aparelho de 127 V ou altere o sistema para bifásico; na rede 220/380 V (premissas) o aparelho de 220 V é ligado entre fase e neutro.');
                     circ.conforme = false;
                 }
             });
@@ -971,7 +1141,7 @@
             const potTotalW = calculoDemanda.cargaInstaladaTotalKW * 1000.0;
             const potDemandaKW = calculoDemanda.demandaTotalKW;
             const potDemandakVA = calculoDemanda.demandaTotalkVA;
-            const tensaoAlim = (sistemaAlimAtual === 'monofasico') ? 127 : 220;
+            const tensaoAlim = (sistemaAlimAtual === 'monofasico') ? rede.fn : rede.ff;
             const corrGeral = (potDemandaKW * 1000) / tensaoAlim;
 
             // Disjuntor e Cabo Geral calculados segundo Norma da Concessionária e NBR 5410
@@ -1006,11 +1176,13 @@
             const alimCx = state.alimentacaoExterna.x + state.alimentacaoExterna.w / 2;
             const alimCy = state.alimentacaoExterna.y + state.alimentacaoExterna.h / 2;
             const distPxAlim = Math.sqrt(Math.pow(qdtCx - alimCx, 2) + Math.pow(qdtCy - alimCy, 2));
-            const distCadAlim = Math.max(4, Math.ceil((distPxAlim / state.escala) + 3.0));
+            const distCadAlim = Math.max(4, tetoMetros((distPxAlim / state.escala) + 3.0));
             const distAlimUsada = (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.distancia) ? imovelAtivo.distancia : ((state.alimentacaoExterna && state.alimentacaoExterna.distanciaManual) || distCadAlim);
 
-            let sistemaUsado = (state.alimentacaoExterna && state.alimentacaoExterna.sistema) || 'bifasico';
-            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema) {
+            // o padrão de entrada (ramal, alimentador, disjuntor geral) segue a categoria da distribuidora:
+            // se a demanda não cabe no sistema escolhido, a categoria migra (ex.: bifásico → trifásico)
+            let sistemaUsado = calculoDemanda.sistemaCategoria || (state.alimentacaoExterna && state.alimentacaoExterna.sistema) || 'bifasico';
+            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema && !calculoDemanda.migrouSistema) {
                 sistemaUsado = imovelAtivo.sistema;
             }
 
@@ -1052,24 +1224,47 @@
                 comprimento: distAlimUsada,
                 demandaKVA: calculoDemanda.demandaTotalkVA,
                 quedaTerminalMaxPct: quedaTerminalMax,
-                temperaturaAmbiente: obterParametrosNBR().temperaturaAmbiente
+                temperaturaAmbiente: obterParametrosNBR().temperaturaAmbiente,
+                tensaoFN: rede.fn,
+                metodoQueda: obterParametrosNBR().metodoQueda,
+                isolacao: obterParametrosNBR().isolacao
             });
             state.alimentadorNBR = alimNBR;
             caboGeral = NBR5410.formatarSecao(alimNBR.secao).replace(/^(\d+) mm²$/, '$1.0 mm²');
             document.getElementById('lblBitolaAlimExterna').innerText = caboGeral;
             const notaAlim = document.getElementById('lblNotaAlimentadorNBR');
             if (notaAlim) {
-                notaAlim.innerHTML = `Iz ${alimNBR.izCorrigida.toFixed(0)} A (B1, ${alimNBR.condutoresCarregados} carregados) • ΔV ${alimNBR.quedaPct.toFixed(1)}% (total ${alimNBR.quedaTotalPct.toFixed(1)}% ≤ 5%)`
+                const conc = calculoDemanda.concessionaria;
+                const avisosRede = [];
+                const nomesSist = { monofasico: 'monofásico', bifasico: 'bifásico', trifasico: 'trifásico' };
+                if (calculoDemanda.migrouSistema) {
+                    const de = nomesSist[NBR5410.normalizarSistema(sistemaAlimAtual)], para = nomesSist[calculoDemanda.sistemaCategoria];
+                    avisosRede.push(`<span class="block text-amber-300 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i> A demanda de ${calculoDemanda.demandaTotalkVA.toFixed(1).replace('.', ',')} kVA dá ${calculoDemanda.ibFaseSistema.toFixed(1).replace('.', ',')} A por fase no ${de}, acima do maior disjuntor ${de} de ${escHtml(conc.nome)} (${calculoDemanda.maiorDisjuntorSistema} A): o padrão de entrada passa a ${para} (${escHtml(calculoDemanda.categoriaAtend.id)}, ${escHtml(calculoDemanda.categoriaAtend.disj)}). `
+                        + (ehUnidadeEspecifica ? '' : `<button type="button" onclick="aplicarSistemaDaCategoria()" class="ml-1 px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Mudar o projeto para ${para}</button>`) + '</span>');
+                }
+                if (calculoDemanda.excedeCategorias) avisosRede.push(`<span class="block text-rose-400 mt-0.5">A demanda de ${calculoDemanda.demandaTotalkVA.toFixed(1).replace('.', ',')} kVA passa da maior categoria de ${escHtml(conc.nome)}: consulte a distribuidora (atendimento em média tensão ou entrada especial).</span>`);
+                if (!calculoDemanda.atendeRede) {
+                    const redesConc = NBR5410.redesDaConcessionaria(conc);
+                    const outra = redesConc.length === 1 ? NBR5410.obterRede(redesConc[0]) : null;
+                    avisosRede.push(`<span class="block text-rose-400 mt-0.5">${escHtml(conc.nome)} informa tensão ${escHtml(conc.tensao)}: confirme com a distribuidora se a rede ${rede.rotulo} existe no local.`
+                        + (outra ? ` <button type="button" onclick="alterarRedeTensao('${outra.id}')" class="ml-1 px-2 py-0.5 rounded bg-rose-500 hover:bg-rose-400 text-white font-bold">Usar a rede ${outra.rotulo}</button>` : '') + '</span>');
+                }
+                else if (calculoDemanda.categoriasEstimadas) avisosRede.push(`<span class="block text-amber-400 mt-0.5">Categorias de ${escHtml(conc.nome)} cadastradas para outra rede: limites de demanda estimados para ${rede.rotulo} pela razão das tensões (confira a norma ${escHtml(conc.norma)}).</span>`);
+                notaAlim.innerHTML = `Rede ${rede.rotulo}${calculoDemanda.fonteCategorias ? ` • Categorias: ${escHtml(calculoDemanda.fonteCategorias)}` : ''} • Iz ${alimNBR.izCorrigida.toFixed(0)} A (B1, ${alimNBR.condutoresCarregados} carregados) • ΔV ${alimNBR.quedaPct.toFixed(1)}% (total ${alimNBR.quedaTotalPct.toFixed(1)}% ≤ 5%)`
                     + (alimNBR.aumentouPorNorma ? ` • <span class="text-amber-400">maior que o da concessionária (${calculoDemanda.categoriaAtend.cabo})</span>` : '')
+                    + avisosRede.join('')
                     + alimNBR.alertas.map(a => `<span class="block text-rose-400 mt-0.5">${escHtml(a)}</span>`).join('');
             }
             document.getElementById('lblCaboGeral').innerText = caboGeral;
+            const lblTipoCabo = document.getElementById('lblTipoCaboAlimentador');
+            if (lblTipoCabo) lblTipoCabo.innerText = NBR5410.obterIsolacao(obterParametrosNBR().isolacao).id === 'epr' ? 'Cobre Flexível 0,6/1 kV (EPR/XLPE 90°C)' : 'Cobre Flexível 750V (PVC 70°C)';
             document.getElementById('lblTerraGeral').innerText = NBR5410.formatarSecao(alimNBR.secaoPE).replace(/^(\d+) mm²$/, '$1.0 mm²');
             document.getElementById('lblDisjGeral').innerText = disjGeral;
             // IDRs comerciais do quadro (mesmo planejamento usado no desenho do quadro e nos materiais)
             state.planoIdr = NBR5410.planejarIdrs({
                 circuitos: circuitosFinais, sistema: sistemaUsado, configIdr: state.tipoConfigIdr || 'idr_geral',
-                esquema: state.esquemaAterramento || 'TN-S', inGeral: parseInt(disjGeral, 10) || 0, modelo: state.modeloIdr
+                esquema: state.esquemaAterramento || 'TN-S', inGeral: parseInt(disjGeral, 10) || 0, modelo: state.modeloIdr,
+                tensaoFF: rede.ff
             });
             const idrsPlano = state.planoIdr.idrs;
             document.getElementById('lblIdrGeral').innerText = !idrsPlano.length
@@ -1213,5 +1408,7 @@
             }
 
             renderizarQuadroDIN(circuitosFinais);
+            // painel de pendências do projeto (js/app/18-pendencias.js)
+            if (typeof renderizarPendencias === 'function') renderizarPendencias();
         }
 

@@ -275,7 +275,9 @@
             const lblDisj = document.getElementById('lblDisjGeral');
             const disjGeralTxt = lblDisj ? lblDisj.innerText : '50 A';
             const ehColetivo = (state.regimeImovel === 'imoveis_separados' && state.unidadeQdtAtivaId === 'todos');
-            const sistemaEntrada = (state.alimentacaoExterna && state.alimentacaoExterna.sistema) ? state.alimentacaoExterna.sistema : (state.sistemaAlimentacao || 'bifasico');
+            // padrão de entrada pela categoria da distribuidora (a demanda pode exigir trifásico)
+            const demandaQdt = (typeof dadosUltimaDemandaCalculada !== 'undefined' && dadosUltimaDemandaCalculada) ? dadosUltimaDemandaCalculada : null;
+            const sistemaEntrada = (demandaQdt && demandaQdt.sistemaCategoria) || ((state.alimentacaoExterna && state.alimentacaoExterna.sistema) ? state.alimentacaoExterna.sistema : (state.sistemaAlimentacao || 'bifasico'));
 
             const esquemaAterramento = state.esquemaAterramento || 'TN-S';
             const tipoConfigIdr = state.tipoConfigIdr || 'idr_geral';

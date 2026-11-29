@@ -282,7 +282,7 @@
                     : `Internet: valor informado (${new Date().toLocaleDateString('pt-BR')})`;
                 const m0 = g.materiais[0];
                 if (g.tipo === 'cabo') {
-                    tp.cabos[normalizarChaveBitola(PesquisaPrecos.secaoDoCabo(m0))] = { metro: valor, rolo100: Math.round(valor * 10000) / 100, customizado: true, fonte };
+                    tabelaCabosAtiva()[normalizarChaveBitola(PesquisaPrecos.secaoDoCabo(m0))] = { metro: valor, rolo100: Math.round(valor * 10000) / 100, customizado: true, fonte };
                 } else if (g.tipo === 'eletroduto') {
                     tp.eletrodutos[PesquisaPrecos.dnDoEletroduto(m0)] = { metro: valor, rolo50: Math.round(valor * 5000) / 100, customizado: true, fonte };
                 } else {

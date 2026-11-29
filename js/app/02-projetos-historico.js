@@ -927,8 +927,47 @@
 
         function abrirModalNovoProjeto() {
             renderizarCardsModelosProjeto();
+            preencherRedeNovoProjeto();
             const modal = document.getElementById('modalNovoProjeto');
             if (modal) modal.classList.remove('hidden');
+        }
+
+        /** Distribuidora e rede do novo projeto: começam com as do projeto atual. */
+        function preencherRedeNovoProjeto() {
+            const selC = document.getElementById('selNovoProjetoConcessionaria');
+            const selR = document.getElementById('selNovoProjetoRede');
+            if (!selC || !selR) return;
+            selC.innerHTML = Object.values(NBR5410.CONCESSIONARIAS)
+                .map(c => `<option value="${c.id}">${escHtml(c.nome)} — ${escHtml(c.ufs.join(', '))} (${escHtml(c.tensao)})</option>`).join('');
+            selC.value = NBR5410.CONCESSIONARIAS[state.concessionariaId] ? state.concessionariaId : 'cpfl';
+            selR.value = redeAtivaProjeto().id;
+            atualizarDicaRedeNovoProjeto();
+        }
+
+        /** Ao trocar a distribuidora, sugere a rede que ela atende (Celesc: 220/380 V; CPFL: 127/220 V). */
+        function aoTrocarConcessionariaNovoProjeto() {
+            const selC = document.getElementById('selNovoProjetoConcessionaria');
+            const selR = document.getElementById('selNovoProjetoRede');
+            const conc = selC && NBR5410.CONCESSIONARIAS[selC.value];
+            if (!conc || !selR) return;
+            const redes = NBR5410.redesDaConcessionaria(conc);
+            if (!redes.includes(selR.value)) selR.value = redes[0];
+            atualizarDicaRedeNovoProjeto();
+        }
+
+        function atualizarDicaRedeNovoProjeto() {
+            const selC = document.getElementById('selNovoProjetoConcessionaria');
+            const selR = document.getElementById('selNovoProjetoRede');
+            const lbl = document.getElementById('lblDicaRedeNovoProjeto');
+            const conc = selC && NBR5410.CONCESSIONARIAS[selC.value];
+            if (!conc || !selR || !lbl) return;
+            const redes = NBR5410.redesDaConcessionaria(conc);
+            const rede = NBR5410.obterRede(selR.value);
+            const atende = redes.includes(rede.id);
+            lbl.className = `sm:col-span-2 text-[11px] ${atende ? 'text-slate-400' : 'text-amber-300'}`;
+            lbl.innerHTML = atende
+                ? `<i class="fa-solid fa-circle-info text-sky-400"></i> ${escHtml(conc.nome)} atende em ${escHtml(redes.map(r => NBR5410.obterRede(r).rotulo).join(' ou '))}. Rede ${rede.rotulo}: TUGs e iluminação em ${rede.fn} V; aparelhos de 220 V ${rede.fn === 220 ? 'entre fase e neutro' : 'entre fases'}.`
+                : `<i class="fa-solid fa-triangle-exclamation"></i> ${escHtml(conc.nome)} informa ${escHtml(conc.tensao)}: confirme com a distribuidora se a rede ${rede.rotulo} existe no local.`;
         }
 
         // Cores dos cartões de modelo (classes literais para o Tailwind compilado encontrar)
@@ -998,6 +1037,12 @@
         function confirmarIniciarNovoProjeto() {
             const nome = document.getElementById('txtNovoProjetoNome').value.trim() || 'Novo Projeto Elétrico';
             const tpl = state.templateNovoProjetoSelecionado || 'em_branco';
+            // distribuidora e rede escolhidas no modal (sem o modal aberto, ficam as do projeto atual)
+            const modalNP = document.getElementById('modalNovoProjeto');
+            const escolhaRede = (modalNP && !modalNP.classList.contains('hidden')) ? {
+                conc: (document.getElementById('selNovoProjetoConcessionaria') || {}).value,
+                rede: (document.getElementById('selNovoProjetoRede') || {}).value
+            } : null;
 
             // Salva um ponto automático do projeto anterior se tiver cômodos
             if (state.comodos.length > 0) {
@@ -1044,6 +1089,11 @@
             state.caboHoverInstalacoes = null;
             state.comodosFixados = false;
             state.automacao = null;               // automação do projeto anterior não vale para o novo
+            if (escolhaRede) {
+                if (NBR5410.CONCESSIONARIAS[escolhaRede.conc]) state.concessionariaId = escolhaRede.conc;
+                if (escolhaRede.rede) obterParametrosNBR().redeTensao = NBR5410.obterRede(escolhaRede.rede).id;
+                if (typeof sincronizarControlesParametrosNBR === 'function') sincronizarControlesParametrosNBR();
+            }
             // pontos mínimos da NBR 5410 (luz, interruptor e tomadas) e portas entre cômodos vizinhos
             state.comodos.forEach(c => gerarPontosEletricosParaComodo(c));
             if (typeof detectarProximidadeComodos === 'function') {
@@ -1398,14 +1448,14 @@
                     txtNome.value = 'Chuveiro Elétrico / Ar Condicionado';
                 }
                 if (numPot) numPot.value = '2200';
-                if (selTensao) selTensao.value = '220';
+                if (selTensao) selTensao.value = valorTensaoSelect('TUE', 220);
                 if (selAltura) selAltura.value = 'alta';
             } else {
                 if (txtNome && (!txtNome.value || txtNome.value.includes('Chuveiro') || txtNome.value.includes('Plafon'))) {
                     txtNome.value = 'Tomada Uso Geral 10A';
                 }
                 if (numPot) numPot.value = '100';
-                if (selTensao) selTensao.value = '127';
+                if (selTensao) selTensao.value = valorTensaoSelect('TUG', 127);
                 if (selAltura) selAltura.value = 'baixa';
             }
         }

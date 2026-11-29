@@ -81,6 +81,9 @@
                 <button onclick="abrirModalImpressaoPDF()" class="mobile-header-imprimir bg-blue-600 hover:bg-blue-500 text-white p-2 rounded-xl text-xs font-bold transition flex items-center justify-center shadow active:scale-95" title="Imprimir Pranchas PDF NBR 5410">
                     <i class="fa-solid fa-print"></i>
                 </button>
+                <button type="button" id="btnPendenciasProjetoMobile" onclick="abrirPainelPendencias()" class="relative p-2 rounded-xl text-xs font-bold border transition flex items-center justify-center bg-emerald-500/10 text-emerald-300 border-emerald-500/40" title="Pendências do projeto">
+                    <i class="fa-solid fa-circle-check"></i>
+                </button>
                 <button onclick="abrirDrawerMobile()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 p-2 rounded-xl text-xs font-bold transition flex items-center justify-center shadow active:scale-95" title="Menu Geral de Ferramentas">
                     <i class="fa-solid fa-bars"></i>
                 </button>
@@ -223,6 +226,10 @@
 
             <!-- AÇÕES GLOBAIS DO PROJETO (SEM REPETIÇÃO) -->
             <div class="flex items-center gap-1.5">
+                <!-- PENDÊNCIAS DO PROJETO (js/app/18-pendencias.js) -->
+                <button type="button" id="btnPendenciasProjeto" onclick="abrirPainelPendencias()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-emerald-500/10 text-emerald-300 border-emerald-500/40" title="Pendências do projeto">
+                    <i class="fa-solid fa-circle-check"></i> <span>Sem pendências</span>
+                </button>
                 <!-- AÇÃO PRINCIPAL + MENU ARQUIVO -->
                 <button onclick="salvarPontoRapido(); salvarProjetoNaPastaServidor();" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 transition flex items-center gap-1.5 active:scale-95" title="Salvar Projeto (Ctrl+S)">
                     <i class="fa-solid fa-floppy-disk"></i> <span>Salvar</span>
@@ -1334,7 +1341,7 @@
                     <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
                         <span class="block text-slate-400 mb-1">Cabo Alimentador Geral</span>
                         <span id="lblCaboGeral" class="text-xl font-black text-emerald-400 font-mono">10.0 mm²</span>
-                        <span class="block text-[10px] text-slate-500 mt-1">Cobre Flexível 750V (PVC 70°C)</span>
+                        <span id="lblTipoCaboAlimentador" class="block text-[10px] text-slate-500 mt-1">Cobre Flexível 750V (PVC 70°C)</span>
                         <span id="lblNotaAlimentadorNBR" class="block text-[10px] text-slate-400 mt-1 leading-snug"></span>
                     </div>
 
@@ -1677,6 +1684,36 @@
                             <div id="lblPassagemCabosPavs" class="flex flex-wrap gap-3 text-[11px]"></div>
                         </div>
                         <span class="text-slate-500 text-[10px] pb-1 w-full">Pela laje (padrão das construções brasileiras tradicionais): o eletroduto corre embutido na laje e desce pelas paredes; cada trecho soma a descida (pé-direito − altura do ponto) e a sobra nas duas caixas. Pelo piso: sobe do contrapiso até cada caixa. A reserva entra na compra dos cabos (perdas, emendas e cortes).</span>
+                    </div>
+                    <div class="w-full flex flex-wrap items-end gap-4 pt-2 border-t border-slate-800">
+                        <label class="flex flex-col gap-1 max-w-full">
+                            <span class="text-slate-400 font-semibold">Tensão da rede (distribuidora)</span>
+                            <select id="selRedeTensao" onchange="alterarRedeTensao(this.value)"
+                                class="w-full sm:w-auto max-w-full truncate bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
+                                <option value="127/220">127/220 V (Sudeste, Centro-Oeste…)</option>
+                                <option value="220/380">220/380 V (Nordeste, parte do Sul…)</option>
+                            </select>
+                        </label>
+                        <label class="flex flex-col gap-1 max-w-full">
+                            <span class="text-slate-400 font-semibold">Cálculo da queda de tensão</span>
+                            <select id="selMetodoQueda" onchange="alterarMetodoQueda(this.value)"
+                                class="w-full sm:w-auto max-w-full truncate bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
+                                <option value="simplificado">Simplificado (2ρLI/S, ρ a 70 °C)</option>
+                                <option value="detalhado">Detalhado (ρ na temperatura do cabo + reatância)</option>
+                            </select>
+                        </label>
+                        <label class="flex flex-col gap-1 max-w-full">
+                            <span class="text-slate-400 font-semibold">Isolação dos cabos</span>
+                            <select id="selIsolacaoCabos" onchange="alterarIsolacaoCabos(this.value)"
+                                class="w-full sm:w-auto max-w-full truncate bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
+                                <option value="pvc">PVC 70 °C (750 V, Tab. 36)</option>
+                                <option value="epr">EPR/XLPE 90 °C (0,6/1 kV, Tab. 37)</option>
+                            </select>
+                        </label>
+                        <span class="flex flex-col gap-0.5 pb-1 text-[10px] max-w-xl">
+                            <span id="lblRedeTensaoNBR" class="text-sky-300 font-semibold">F+N 127 V em TUGs e iluminação; aparelhos de 220 V entre fases (F+F); trifásico 3F+N em 220 V.</span>
+                            <span id="lblMetodoQuedaNBR" class="text-slate-500">ΔV = 2·ρ·L·Ib/S (monofásico) e √3·ρ·L·Ib/S (trifásico), ρ = 0,0221 Ω·mm²/m (cobre a 70 °C).</span>
+                        </span>
                     </div>
                     <span id="lblTrechoAgrupadoNBR" class="w-full text-[11px] text-slate-300"></span>
                     <span id="lblCargaFasesNBR" class="w-full text-[11px] text-slate-300"></span>
@@ -2812,7 +2849,7 @@
                                     <th class="p-2.5 font-mono">I<sub>z</sub> Tab. 36</th>
                                     <th class="p-2.5 font-mono">I<sub>z</sub> corrigida</th>
                                     <th class="p-2.5 font-mono">Maior disjuntor</th>
-                                    <th class="p-2.5">Carga máx. 127 V / 220 V</th>
+                                    <th class="p-2.5">Carga máx. <span data-rede-rotulo="fnff">127V/220V</span></th>
                                     <th class="p-2.5">PE (Tab. 58)</th>
                                     <th class="p-2.5">Uso / Circuitos deste projeto</th>
                                 </tr>
@@ -2852,6 +2889,7 @@
                             <span class="font-bold text-purple-300 block mb-1">Critério 4: Queda de Tensão Máxima</span>
                             <p class="text-slate-400 text-[11px] leading-relaxed">
                                 Item 6.2.7: Limite de 4% a partir do quadro terminal ou 5% desde o ponto de entrega da concessionária.
+                                <span id="lblGuiaMetodoQueda" class="block mt-1 text-white font-mono text-[10px]">—</span>
                             </p>
                         </div>
                         <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
@@ -3516,7 +3554,7 @@
                             <span class="font-black text-emerald-400 flex items-center gap-1.5 text-xs">
                                 <i class="fa-solid fa-plug"></i> TUG (Uso Geral)
                             </span>
-                            <span class="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono">127V/220V</span>
+                            <span data-rede-rotulo="fnff" class="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono">127V/220V</span>
                         </div>
                         <p class="text-[10px] text-slate-400 leading-tight">Tomadas para eletrodomésticos, TV, abajur, carregadores</p>
                         <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -3535,7 +3573,7 @@
                             <span class="font-black text-blue-400 flex items-center gap-1.5 text-xs">
                                 <i class="fa-solid fa-bolt"></i> TUE (Específica)
                             </span>
-                            <span class="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-mono">220V</span>
+                            <span data-rede-rotulo="tue" class="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-mono">220V</span>
                         </div>
                         <p class="text-[10px] text-slate-400 leading-tight">Cargas dedicadas exclusivas: Ar-condicionado, chuveiro, forno</p>
                         <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -3572,7 +3610,7 @@
                             <span class="font-black text-amber-400 flex items-center gap-1.5 text-xs">
                                 <i class="fa-solid fa-lightbulb"></i> Lâmpada (Teto)
                             </span>
-                            <span class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-mono">127V</span>
+                            <span data-rede-rotulo="fn" class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-mono">127V</span>
                         </div>
                         <p class="text-[10px] text-slate-400 leading-tight">Ponto de iluminação central ou adicional no forro</p>
                         <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -4426,6 +4464,7 @@
     <script src="js/app/15-unifilar-desenho.js"></script>
     <script src="js/app/16-mao-de-obra.js"></script>
     <script src="js/app/17-automacao.js"></script>
+    <script src="js/app/18-pendencias.js"></script>
 
     <!-- ========================================== -->
     <!-- MODAL 1: NOVO PROJETO (EM BRANCO OU MODELOS) -->
@@ -4455,6 +4494,21 @@
                     <input id="txtNovoProjetoNome" type="text" value="Residência Unifamiliar NBR 5410" class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl p-3 outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-semibold">
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block min-w-0">
+                        <span class="block font-bold text-slate-300 mb-1.5">Distribuidora de energia:</span>
+                        <select id="selNovoProjetoConcessionaria" onchange="aoTrocarConcessionariaNovoProjeto()" class="w-full max-w-full truncate bg-slate-950 border border-slate-700 text-white rounded-xl p-3 outline-none focus:ring-1 focus:ring-emerald-400"></select>
+                    </label>
+                    <label class="block min-w-0">
+                        <span class="block font-bold text-slate-300 mb-1.5">Tensão da rede:</span>
+                        <select id="selNovoProjetoRede" onchange="atualizarDicaRedeNovoProjeto()" class="w-full max-w-full bg-slate-950 border border-slate-700 text-white rounded-xl p-3 outline-none focus:ring-1 focus:ring-emerald-400">
+                            <option value="127/220">127/220 V (Sudeste, Centro-Oeste…)</option>
+                            <option value="220/380">220/380 V (Nordeste, parte do Sul…)</option>
+                        </select>
+                    </label>
+                    <p id="lblDicaRedeNovoProjeto" class="sm:col-span-2 text-[11px] text-slate-400"></p>
+                </div>
+
                 <div>
                     <span class="block font-bold text-slate-300 mb-2">Escolha o Ponto de Partida:</span>
                     <div id="gradeModelosNovoProjeto" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[52vh] overflow-y-auto pr-1">
@@ -4476,6 +4530,23 @@
                     <i class="fa-solid fa-check"></i> Criar & Iniciar Projeto
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- PAINEL DE PENDÊNCIAS DO PROJETO (js/app/18-pendencias.js) -->
+    <div id="modalPendencias" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharPainelPendencias()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[90vh]" role="dialog" aria-modal="true" aria-labelledby="tituloModalPendencias">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-list-check"></i></span>
+                    <div class="min-w-0">
+                        <h3 id="tituloModalPendencias" class="text-sm font-black text-white">Pendências do projeto</h3>
+                        <p class="text-slate-400 text-[11px]">Circuitos, alimentador, padrão de entrada, rede e automação — com atalho para a aba de cada item</p>
+                    </div>
+                </div>
+                <button type="button" onclick="fecharPainelPendencias()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="listaPendenciasProjeto" class="p-4 space-y-2 overflow-y-auto text-xs"></div>
         </div>
     </div>
 

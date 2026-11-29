@@ -2,6 +2,14 @@
    Quantitativo de materiais, tabela de preços de referência, orçamento e exportação Excel.
    Script clássico (escopo global compartilhado): os módulos de js/app/ são
    carregados em ordem numérica pelo index.html e dependem dessa ordem. */
+        /** Cabo dos circuitos conforme a isolação das premissas (PVC 70 °C 750 V ou EPR/XLPE 90 °C 0,6/1 kV). */
+        function descricaoCaboIsolacao() {
+            const iso = NBR5410.obterIsolacao(obterParametrosNBR().isolacao);
+            return iso.id === 'epr'
+                ? { nome: 'Cabo Flexível de Cobre 0,6/1 kV', plural: 'Cabos Flexíveis de Cobre 0,6/1 kV (NBR 7286 / NBR 5410)', norma: 'NBR 7286 / NBR 5410', isolacao: 'HEPR/XLPE 90°C Anti-chamas', isolacaoCurta: 'HEPR/XLPE 90°C' }
+                : { nome: 'Cabo Flexível de Cobre 750V', plural: 'Cabos Flexíveis de Cobre 750V (NBR NM 247-3 / NBR 5410)', norma: 'NBR NM 247-3 / NBR 5410', isolacao: 'PVC 70°C Anti-chamas BWF-B', isolacaoCurta: 'PVC 70°C BWF-B' };
+        }
+
         // =========================================================================
         // MOTOR DE QUANTITATIVO AVANÇADO DE MATERIAIS & ORÇAMENTO NBR 5410
         // =========================================================================
@@ -85,6 +93,17 @@
                 '16.0': { metro: 18.00, rolo100: 1800.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 17.50, medio: 19.90, max: 23.50, roloMedio: 1990.00, fonte: 'SINAPI / Loja Elétrica', url: 'https://www.lojaeletrica.com.br/' } },
                 '25.0': { metro: 28.00, rolo100: 2800.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 27.00, medio: 31.50, max: 37.00, roloMedio: 3150.00, fonte: 'SINAPI / Loja Elétrica', url: 'https://www.lojaeletrica.com.br/' } }
             },
+            // Cabo flexível 0,6/1 kV com isolação EPR/XLPE (HEPR 90 °C), usado quando a isolação das premissas é
+            // EPR/XLPE: custa cerca de 1,4 a 1,6 vez o 750 V PVC. Estimativa — confirme com a pesquisa de preços.
+            cabosEpr: {
+                '1.5': { metro: 2.80, rolo100: 280.00, customizado: false, fonte: 'Tabela de referência (estimativa)', refInternet: { min: 2.52, medio: 2.94, max: 3.50, roloMedio: 294.00, fonte: 'Estimativa: cabo 0,6/1 kV ≈ 1,5 × o 750 V — confirme na pesquisa de preços', url: '' } },
+                '2.5': { metro: 4.30, rolo100: 430.00, customizado: false, fonte: 'Tabela de referência (estimativa)', refInternet: { min: 3.87, medio: 4.51, max: 5.38, roloMedio: 451.00, fonte: 'Estimativa: cabo 0,6/1 kV ≈ 1,5 × o 750 V — confirme na pesquisa de preços', url: '' } },
+                '4.0': { metro: 6.90, rolo100: 690.00, customizado: false, fonte: 'Tabela de referência (estimativa)', refInternet: { min: 6.21, medio: 7.25, max: 8.62, roloMedio: 725.00, fonte: 'Estimativa: cabo 0,6/1 kV ≈ 1,5 × o 750 V — confirme na pesquisa de preços', url: '' } },
+                '6.0': { metro: 10.30, rolo100: 1030.00, customizado: false, fonte: 'Tabela de referência (estimativa)', refInternet: { min: 9.27, medio: 10.82, max: 12.88, roloMedio: 1082.00, fonte: 'Estimativa: cabo 0,6/1 kV ≈ 1,5 × o 750 V — confirme na pesquisa de preços', url: '' } },
+                '10.0': { metro: 17.20, rolo100: 1720.00, customizado: false, fonte: 'Tabela de referência (estimativa)', refInternet: { min: 15.48, medio: 18.06, max: 21.50, roloMedio: 1806.00, fonte: 'Estimativa: cabo 0,6/1 kV ≈ 1,5 × o 750 V — confirme na pesquisa de preços', url: '' } },
+                '16.0': { metro: 27.00, rolo100: 2700.00, customizado: false, fonte: 'Tabela de referência (estimativa)', refInternet: { min: 24.30, medio: 28.35, max: 33.75, roloMedio: 2835.00, fonte: 'Estimativa: cabo 0,6/1 kV ≈ 1,5 × o 750 V — confirme na pesquisa de preços', url: '' } },
+                '25.0': { metro: 42.00, rolo100: 4200.00, customizado: false, fonte: 'Tabela de referência (estimativa)', refInternet: { min: 37.80, medio: 44.10, max: 52.50, roloMedio: 4410.00, fonte: 'Estimativa: cabo 0,6/1 kV ≈ 1,5 × o 750 V — confirme na pesquisa de preços', url: '' } }
+            },
             eletrodutos: {
                 '20': { metro: 2.30, rolo50: 115.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 2.10, medio: 2.45, max: 2.90, roloMedio: 122.50, fonte: 'SINAPI / Telhanorte', url: 'https://www.telhanorte.com.br/eletrica' } },
                 '25': { metro: 3.10, rolo50: 155.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 2.85, medio: 3.35, max: 3.95, roloMedio: 167.50, fonte: 'SINAPI / Telhanorte', url: 'https://www.telhanorte.com.br/eletrica' } },
@@ -151,6 +170,24 @@
                 state.tabelaPrecos = JSON.parse(JSON.stringify(PRECOS_PADRAO_MATERIAIS));
                 state.tabelaPrecos.fonteAtual = 'Tabela de referência do app';
             }
+            // projetos salvos antes da tabela do cabo 0,6/1 kV
+            if (!state.tabelaPrecos.cabosEpr) state.tabelaPrecos.cabosEpr = JSON.parse(JSON.stringify(PRECOS_PADRAO_MATERIAIS.cabosEpr));
+        }
+
+        /** Isolação EPR/XLPE nas premissas: os cabos dos circuitos são 0,6/1 kV (tabela de preço própria). */
+        function cabosEmEpr() {
+            return typeof obterParametrosNBR === 'function' && NBR5410.obterIsolacao(obterParametrosNBR().isolacao).id === 'epr';
+        }
+
+        /** Tabela de preços dos cabos dos circuitos (750 V PVC ou 0,6/1 kV EPR/XLPE, conforme as premissas). */
+        function tabelaCabosAtiva() {
+            inicializarTabelaPrecos();
+            return cabosEmEpr() ? state.tabelaPrecos.cabosEpr : state.tabelaPrecos.cabos;
+        }
+
+        /** Preços de referência (padrão) dos cabos dos circuitos, conforme a isolação. */
+        function precosPadraoCabosAtivos() {
+            return cabosEmEpr() ? PRECOS_PADRAO_MATERIAIS.cabosEpr : PRECOS_PADRAO_MATERIAIS.cabos;
         }
 
         // Chave da tabela de preços: "6 mm²", "6,0" e "6.0" → "6.0"
@@ -162,15 +199,16 @@
         function obterPrecoCaboMetro(bitolaStr) {
             inicializarTabelaPrecos();
             const s = normalizarChaveBitola(bitolaStr);
-            if (state.tabelaPrecos.cabos && state.tabelaPrecos.cabos[s]) {
-                return Number(state.tabelaPrecos.cabos[s].metro) || 2.85;
+            const tabela = tabelaCabosAtiva(), padrao = precosPadraoCabosAtivos();
+            if (tabela && tabela[s]) {
+                return Number(tabela[s].metro) || padrao['2.5'].metro;
             }
-            if (PRECOS_PADRAO_MATERIAIS.cabos[s]) return PRECOS_PADRAO_MATERIAIS.cabos[s].metro;
+            if (padrao[s]) return padrao[s].metro;
             // Seções acima da tabela (35 mm² ou mais): estimativa proporcional à seção,
             // a partir do preço do 25 mm² (revise com cotação real do fornecedor)
             const n = parseFloat(s);
             if (n > 25) {
-                const ref = (state.tabelaPrecos.cabos && Number(state.tabelaPrecos.cabos['25.0']?.metro)) || PRECOS_PADRAO_MATERIAIS.cabos['25.0'].metro;
+                const ref = (tabela && Number(tabela['25.0']?.metro)) || padrao['25.0'].metro;
                 return Math.round(ref * (n / 25) * 100) / 100;
             }
             return 2.85;
@@ -179,8 +217,9 @@
         function obterPrecoCaboRolo(bitolaStr) {
             inicializarTabelaPrecos();
             const s = normalizarChaveBitola(bitolaStr);
-            if (state.tabelaPrecos.cabos && state.tabelaPrecos.cabos[s]) {
-                return Number(state.tabelaPrecos.cabos[s].rolo100) || (obterPrecoCaboMetro(s) * 100);
+            const tabela = tabelaCabosAtiva();
+            if (tabela && tabela[s]) {
+                return Number(tabela[s].rolo100) || (obterPrecoCaboMetro(s) * 100);
             }
             return obterPrecoCaboMetro(s) * 100;
         }
@@ -270,7 +309,7 @@
             const grupos = state.quantitativoCabosAgrupadosPorBitola || [];
 
             bitolas.forEach(b => {
-                const precoInfo = state.tabelaPrecos.cabos[b] || { metro: 2.85, rolo100: 285.00 };
+                const precoInfo = tabelaCabosAtiva()[b] || precosPadraoCabosAtivos()[b] || { metro: 2.85, rolo100: 285.00 };
                 const grupo = grupos.find(g => parseFloat(g.secao) === parseFloat(b));
                 const metrosProj = grupo ? grupo.metrosTotal : 0;
                 const rolosProj = grupo ? grupo.rolos100Total : 0;
@@ -327,7 +366,7 @@
             if (campoAlterado === 'metro') {
                 const rolo = v * 100;
                 if (inputRolo) inputRolo.value = rolo.toFixed(2);
-                state.tabelaPrecos.cabos[bitola] = {
+                tabelaCabosAtiva()[bitola] = {
                     metro: v,
                     rolo100: rolo,
                     customizado: true,
@@ -336,7 +375,7 @@
             } else {
                 const metro = v / 100;
                 if (inputMetro) inputMetro.value = metro.toFixed(2);
-                state.tabelaPrecos.cabos[bitola] = {
+                tabelaCabosAtiva()[bitola] = {
                     metro: metro,
                     rolo100: v,
                     customizado: true,
@@ -347,7 +386,7 @@
             const grupos = state.quantitativoCabosAgrupadosPorBitola || [];
             const grupo = grupos.find(g => parseFloat(g.secao) === parseFloat(bitola));
             const metrosProj = grupo ? grupo.metrosTotal : 0;
-            const precoM = state.tabelaPrecos.cabos[bitola].metro;
+            const precoM = tabelaCabosAtiva()[bitola].metro;
             if (lblSub) lblSub.textContent = `R$ ${(metrosProj * precoM).toFixed(2).replace('.', ',')}`;
 
             atualizarTotalGeralModalPrecos();
@@ -711,7 +750,7 @@
                 corpoCabos.innerHTML = '';
                 const bitolas = ['1.5', '2.5', '4.0', '6.0', '10.0', '16.0', '25.0'];
                 bitolas.forEach(b => {
-                    const info = PRECOS_PADRAO_MATERIAIS.cabos[b]?.refInternet;
+                    const info = precosPadraoCabosAtivos()[b]?.refInternet;
                     if (!info) return;
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-slate-900/70 transition border-b border-slate-850';
@@ -790,9 +829,9 @@
             inicializarTabelaPrecos();
             const bitolas = ['1.5', '2.5', '4.0', '6.0', '10.0', '16.0', '25.0'];
             bitolas.forEach(b => {
-                const ref = PRECOS_PADRAO_MATERIAIS.cabos[b]?.refInternet;
+                const ref = precosPadraoCabosAtivos()[b]?.refInternet;
                 if (ref) {
-                    state.tabelaPrecos.cabos[b] = {
+                    tabelaCabosAtiva()[b] = {
                         metro: ref.medio,
                         rolo100: ref.roloMedio,
                         customizado: true,
@@ -878,8 +917,8 @@
 
                 let mediaRef = _itemEmEdicaoRapida.precoAtual;
                 const matchSecao = itemNome.match(/(\d+(?:\.\d+)?)\s*mm²/);
-                if (matchSecao && PRECOS_PADRAO_MATERIAIS.cabos[matchSecao[1]]) {
-                    mediaRef = PRECOS_PADRAO_MATERIAIS.cabos[matchSecao[1]].refInternet.medio;
+                if (matchSecao && precosPadraoCabosAtivos()[matchSecao[1]]) {
+                    mediaRef = precosPadraoCabosAtivos()[matchSecao[1]].refInternet.medio;
                 }
                 if (lblMedia) lblMedia.textContent = `R$ ${Number(mediaRef).toFixed(2)}/m (${ehCabo ? 'R$ ' + (mediaRef * 100).toFixed(2) + '/rolo' : 'R$ ' + (mediaRef * 50).toFixed(2) + '/rolo'})`;
                 _itemEmEdicaoRapida.mediaRef = mediaRef;
@@ -903,7 +942,7 @@
         function editarPrecoBitolaRapido(secao) {
             const secaoLimpa = (secao || '2.5').toString().replace(' mm²', '').trim();
             const precoM = obterPrecoCaboMetro(secaoLimpa);
-            editarPrecoRapidoMaterial(`Cabo Flexível de Cobre 750V ${secaoLimpa} mm²`, precoM, 'condutores', 'm');
+            editarPrecoRapidoMaterial(`${descricaoCaboIsolacao().nome} ${secaoLimpa} mm²`, precoM, 'condutores', 'm');
         }
 
         function fecharModalEdicaoRapidaPreco() {
@@ -957,7 +996,7 @@
                 if (_itemEmEdicaoRapida.categoria === 'condutores') {
                     const matchSecao = _itemEmEdicaoRapida.itemNome.match(/(\d+(?:\.\d+)?)\s*mm²/);
                     const b = matchSecao ? matchSecao[1] : '2.5';
-                    state.tabelaPrecos.cabos[b] = {
+                    tabelaCabosAtiva()[b] = {
                         metro: novoPreco,
                         rolo100: novoPreco * 100,
                         customizado: true,
@@ -1012,8 +1051,9 @@
             const disjGeral = catAtend.disj || '50 A';
             const tuboGeral = catAtend.tubo || 'DN 32 mm (1")';
 
-            let sistemaUsado = (state.alimentacaoExterna && state.alimentacaoExterna.sistema) ? state.alimentacaoExterna.sistema : 'bifasico';
-            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema) {
+            // padrão de entrada pela categoria da distribuidora (pode ter migrado de bi para trifásico)
+            let sistemaUsado = (calculoDemanda && calculoDemanda.sistemaCategoria) || ((state.alimentacaoExterna && state.alimentacaoExterna.sistema) ? state.alimentacaoExterna.sistema : 'bifasico');
+            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema && !(calculoDemanda && calculoDemanda.migrouSistema)) {
                 sistemaUsado = imovelAtivo.sistema;
             }
 
@@ -1123,7 +1163,7 @@
                 }
             }
 
-            // Preços de referência de cabos 750V por bitola (R$/m)
+            // Preços de referência dos cabos por bitola (R$/m): 750 V PVC ou 0,6/1 kV EPR/XLPE (premissas)
             const precosCabos = {
                 '1.5': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('1.5') : 1.85),
                 '2.5': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('2.5') : 2.85),
@@ -1169,8 +1209,8 @@
                 } else if (circ.tipo === 'TUG') {
                     if (circ.polos === '2P') {
                         // 220V Bifásico
-                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, 'Fase 1 dos circuitos bifásicos de tomadas 220V');
-                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, 'Fase 2 dos circuitos bifásicos de tomadas 220V');
+                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, `Fase 1 dos circuitos bifásicos de tomadas ${redeAtivaProjeto().ff}V`);
+                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, `Fase 2 dos circuitos bifásicos de tomadas ${redeAtivaProjeto().ff}V`);
                         registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Pino central de terra das tomadas NBR 14136');
                     } else {
                         // 127V Monofásico
@@ -1181,18 +1221,18 @@
                 } else if (circ.tipo === 'TUE') {
                     if (circ.polos === '3P') {
                         // Cargas trifásicas 3F+N 220 V (carregador veicular trifásico)
-                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, 'Fase 1 dos circuitos trifásicos 220V');
-                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, 'Fase 2 dos circuitos trifásicos 220V');
-                        registrarCaboCor(bitola, 'Condutor Fase 3 (T)', 'Branco / Cinza', '#94a3b8', rota, ref, prc, 'Fase 3 dos circuitos trifásicos 220V');
+                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, `Fase 1 dos circuitos trifásicos ${redeAtivaProjeto().ff}V`);
+                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, `Fase 2 dos circuitos trifásicos ${redeAtivaProjeto().ff}V`);
+                        registrarCaboCor(bitola, 'Condutor Fase 3 (T)', 'Branco / Cinza', '#94a3b8', rota, ref, prc, `Fase 3 dos circuitos trifásicos ${redeAtivaProjeto().ff}V`);
                         registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, 'Neutro do circuito trifásico (eletrônica do aparelho)');
                         registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Aterramento obrigatório da carcaça do aparelho TUE');
                     } else if (circ.polos === '2P') {
                         // Cargas 220V bifásicas (Chuveiro, Torneira, Ar, Forno)
-                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, 'Fase 1 para aparelhos de alta potência 220V');
-                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, 'Fase 2 para aparelhos de alta potência 220V');
+                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, `Fase 1 para aparelhos de alta potência ${redeAtivaProjeto().ff}V`);
+                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, `Fase 2 para aparelhos de alta potência ${redeAtivaProjeto().ff}V`);
                         registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Aterramento obrigatório da carcaça do aparelho TUE');
                         if (NBR5410.tueComNeutro(circ.nome)) {
-                            registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, 'Neutro para placa eletrônica/comando 127V do aparelho');
+                            registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, `Neutro para placa eletrônica/comando ${redeAtivaProjeto().fn}V do aparelho`);
                         }
                     } else {
                         // 127V Monofásico TUE
@@ -1318,8 +1358,8 @@
             cabosOrdenadosAgrupados.forEach(c => {
                 addItem(
                     'Condutores Elétricos', 'condutores',
-                    `Cabo Flexível de Cobre 750V ${c.secao} - Cor: ${c.cor} (${c.funcao})`,
-                    `${c.norma}, Cobre Classe 5, PVC 70°C Anti-chamas BWF-B`,
+                    `${descricaoCaboIsolacao().nome} ${c.secao} - Cor: ${c.cor} (${c.funcao})`,
+                    `${descricaoCaboIsolacao().norma}, Cobre Classe 5, ${descricaoCaboIsolacao().isolacao}`,
                     c.metrosProjeto, 'm', c.precoUnit,
                     `${c.aplicacao} - Circuitos: ${c.circuitosStr}`,
                     reservaCabos, c.secao.replace(' mm²', '').trim()
@@ -1449,7 +1489,7 @@
                 curva: 'Curva C (5 a 10×In)',
                 correnteStr: disjGeral,
                 correnteA: parseInt(disjGeral) || 50,
-                tensao: sistemaUsado === 'monofasico' ? '127V / 230V' : '220V / 400V',
+                tensao: sistemaUsado === 'monofasico' ? `${redeAtivaProjeto().fn}V / 230V` : `${redeAtivaProjeto().ff}V / 400V`,
                 icn: '3 kA / 5 kA a 230/400V (NBR IEC 60898)',
                 qtdProjeto: numQdts,
                 reserva: 0,
@@ -1475,14 +1515,14 @@
                         curva: 'Curva C (5 a 10×In)',
                         correnteStr: ampStr,
                         correnteA: parseInt(ampStr) || 20,
-                        tensao: (tri || bi) ? '220V / 400V' : '127V / 230V',
+                        tensao: (tri || bi) ? `${redeAtivaProjeto().ff}V / 400V` : `${redeAtivaProjeto().fn}V / 230V`,
                         icn: '3 kA (NBR IEC 60898)',
                         qtdProjeto: 0,
                         reserva: 0,
                         qtdTotal: 0,
                         precoUnit: (typeof obterPrecoMaterial === 'function') ? obterPrecoMaterial('protecao', chavePreco[0], chavePreco[1]) : chavePreco[1],
                         circuitos: [],
-                        funcao: tri ? 'Proteção individual de circuitos trifásicos 220V (3F+N)' : (bi ? 'Proteção individual de circuitos bifásicos 220V' : 'Proteção individual de circuitos terminais 127V')
+                        funcao: tri ? `Proteção individual de circuitos trifásicos ${redeAtivaProjeto().ff}V (3F+N)` : (bi ? `Proteção individual de circuitos bifásicos ${redeAtivaProjeto().ff}V` : `Proteção individual de circuitos terminais ${redeAtivaProjeto().fn}V`)
                     };
                 }
                 mapDisjuntores[key].qtdProjeto += 1;
@@ -2010,7 +2050,7 @@
                                             <i class="fa-solid fa-bolt"></i> BITOLA ${gb.secao}
                                         </span>
                                         <span class="text-white text-xs font-bold">
-                                            Cabos Flexíveis de Cobre 750V (NBR NM 247-3 / NBR 5410)
+                                            ${descricaoCaboIsolacao().plural}
                                         </span>
                                         <span class="text-[11px] text-amber-300/80 font-mono font-medium">
                                             — ${gb.cores.length} ${gb.cores.length === 1 ? 'cor normativa' : 'cores normativas'}
@@ -2069,7 +2109,7 @@
                                     <span class="text-[10px] text-slate-400 block mt-0.5">${c.norma}</span>
                                 </td>
                                 <td class="p-3 align-top text-slate-400 text-[11px] font-mono leading-snug">
-                                    NBR NM 247-3 / NBR 5410<br><span class="text-slate-500">PVC 70°C BWF-B</span>
+                                    ${descricaoCaboIsolacao().norma}<br><span class="text-slate-500">${descricaoCaboIsolacao().isolacaoCurta}</span>
                                 </td>
                                 <td class="p-3 align-top text-right font-mono text-slate-300 text-xs">
                                     ${c.metrosProjeto} m
@@ -2117,7 +2157,7 @@
                                 <span class="text-[10px] text-slate-400 block mt-0.5">${c.norma}</span>
                             </td>
                             <td class="p-3 align-top text-slate-400 text-[11px] font-mono leading-snug">
-                                NBR NM 247-3 / NBR 5410<br><span class="text-slate-500">PVC 70°C BWF-B</span>
+                                ${descricaoCaboIsolacao().norma}<br><span class="text-slate-500">${descricaoCaboIsolacao().isolacaoCurta}</span>
                             </td>
                             <td class="p-3 align-top text-right font-mono text-slate-300 text-xs">
                                 ${c.metrosProjeto} m

@@ -34,6 +34,7 @@ const STATIC_ASSETS = [
   './js/app/16-mao-de-obra.js',
   './js/automacao.js',
   './js/app/17-automacao.js',
+  './js/app/18-pendencias.js',
   './js/pesquisa-precos.js',
   './libs/fontawesome/css/all.min.css',
   './libs/fontawesome/webfonts/fa-solid-900.woff2',
