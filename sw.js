@@ -10,6 +10,7 @@ const STATIC_ASSETS = [
   './libs/OrbitControls.js',
   './js/nbr5410.js',
   './js/importador-dxf.js',
+  './js/armazenamento.js',
   './css/tailwind.css',
   './css/app.css',
   './js/pwa.js',

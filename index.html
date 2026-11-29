@@ -48,6 +48,8 @@
     <script src="js/modelos-projeto.js"></script>
     <!-- Automação residencial: tecnologias, levantamento, alcance, painel, nobreak e orçamento -->
     <script src="js/automacao.js"></script>
+    <!-- Armazenamento dos projetos no navegador (IndexedDB, gravação confirmada, migração do localStorage) -->
+    <script src="js/armazenamento.js"></script>
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-aba="planta" class="theme-woca-dark bg-slate-950 text-slate-100 font-sans antialiased min-h-screen">
@@ -4653,6 +4655,7 @@
                         <i class="fa-solid fa-floppy-disk"></i> Salvar Projeto Atual
                     </button>
                 </div>
+                <p id="lblUsoArmazenamento" class="text-[11px] text-slate-400"></p>
                 <div id="listaProjetosLocalStorageContainer" class="space-y-3">
                     <!-- Injetado via renderizarListaProjetosSalvos() -->
                 </div>

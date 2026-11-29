@@ -30,11 +30,12 @@ function carregarPlaywright() {
 }
 
 /**
- * Abre o app e devolve { navegador, pagina, erros }. `extra`: opções do contexto (ex.: deviceScaleFactor).
+ * Abre o app e devolve { navegador, pagina, erros }. `extra`: opções do contexto (ex.: deviceScaleFactor);
+ * `preparo.localStorageInicial`: chaves gravadas no localStorage antes do primeiro carregamento.
  * `erros` acumula exceções da página, console.error e requisições locais que falharam
  * (as externas, bloqueadas de propósito, não contam).
  */
-async function abrirApp(extra) {
+async function abrirApp(extra, preparo) {
     const { chromium } = carregarPlaywright();
     const opcoes = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
     const navegador = await chromium.launch(opcoes);
@@ -42,6 +43,14 @@ async function abrirApp(extra) {
     // rastro do Playwright (E2E_RASTRO=1, ligado no CI): gravado em trechos, salvo só quando um teste falha
     const rastro = process.env.E2E_RASTRO === '1';
     if (rastro) await contexto.tracing.start({ screenshots: true, snapshots: true });
+    // dados no localStorage antes do app abrir (ex.: projetos no formato antigo, para testar a migração)
+    if (preparo && preparo.localStorageInicial) {
+        await contexto.addInitScript(dados => {
+            if (sessionStorage.getItem('__lsInicial')) return;
+            sessionStorage.setItem('__lsInicial', '1');
+            Object.entries(dados).forEach(([k, v]) => localStorage.setItem(k, v));
+        }, preparo.localStorageInicial);
+    }
     const pagina = await contexto.newPage();
     const erros = [];
     const externo = url => !String(url || '').startsWith(ORIGEM);
@@ -73,7 +82,8 @@ async function abrirApp(extra) {
 
     await pagina.goto(`${ORIGEM}/index.html`, { waitUntil: 'load' });
     // `state` é declarado com let no escopo global dos scripts (não vira propriedade de window)
-    await pagina.waitForFunction("typeof confirmarIniciarNovoProjeto === 'function' && typeof state === 'object'", null, { timeout: 15000 });
+    // o app abre o armazenamento (IndexedDB) e restaura a sessão de forma assíncrona: espera o sinal
+    await pagina.waitForFunction("typeof confirmarIniciarNovoProjeto === 'function' && typeof state === 'object' && window.appPronto === true", null, { timeout: 15000 });
     return { navegador, contexto, pagina, erros, rastro };
 }
 

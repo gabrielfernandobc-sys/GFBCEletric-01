@@ -406,7 +406,8 @@ teste('rede: volta exata para 127/220 V e TUG de 220 V com circuito próprio', a
 
 teste('pendências: o painel junta os avisos do projeto e as ações resolvem', async () => {
     const r = await app.pagina.evaluate(() => {
-        const resumo = () => (state.pendenciasProjeto || []).map(p => `${p.nivel}:${p.titulo}`);
+        // só erros e avisos (as informações, como o lembrete de cópia de segurança, não contam no botão)
+        const resumo = () => (state.pendenciasProjeto || []).filter(p => p.nivel !== 'info').map(p => `${p.nivel}:${p.titulo}`);
         selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
         const limpo = { lista: resumo(), botao: document.getElementById('btnPendenciasProjeto').textContent.trim() };
         selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
@@ -460,6 +461,159 @@ teste('Neoenergia na rede 220/380 V: categorias oficiais (DIS-NOR-030) em todos 
         }
     } finally {
         await app.pagina.evaluate(() => { state.concessionariaId = 'cpfl'; alterarRedeTensao('127/220'); });
+        errosNovos();
+    }
+});
+
+teste('salvamento: projeto grande com 30 pontos de restauração fica todo gravado e o "salvo" é verdadeiro', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        selecionarTemplateNovoProjeto('sobrado_3suites'); confirmarIniciarNovoProjeto();
+        const c0 = JSON.parse(JSON.stringify(state.comodos)), p0 = JSON.parse(JSON.stringify(state.pontosEletricos));
+        for (let k = 1; k <= 3; k++) {
+            const dx = k * 16 * state.escala;
+            c0.forEach(c => state.comodos.push(Object.assign({}, c, { id: c.id * 10 + k, x: c.x + dx, nome: c.nome + ' ' + k })));
+            p0.forEach(pt => state.pontosEletricos.push(Object.assign({}, pt, { id: pt.id + '_' + k, x: pt.x + dx, comodoId: pt.comodoId * 10 + k })));
+        }
+        atualizarTudo();
+        await ArmazenamentoProjetos.aguardarGravacoes();          // gravações dos testes anteriores
+        const toasts = [];
+        const original = window.mostrarNotificacaoToast;
+        window.mostrarNotificacaoToast = (m, t) => { if (/Teste \d+|NÃO foi salvo/.test(m)) toasts.push(t); };
+        const gravacoes = [];
+        for (let i = 0; i < 30; i++) { state.pontosEletricos[0].x += 1; gravacoes.push(salvarPontoRapido('Teste ' + i)); }
+        const resultados = await Promise.allSettled(gravacoes);
+        state.projetoAtual.nome = 'Projeto grande gravado';
+        await salvarProjetoSilencioso();
+        await ArmazenamentoProjetos.aguardarGravacoes();
+        window.mostrarNotificacaoToast = original;
+        // relê do IndexedDB (não da cópia em memória)
+        const db = await new Promise((res, rej) => { const q = indexedDB.open('proeletrica', 1); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+        const ler = chave => new Promise(res => { const q = db.transaction('chaves').objectStore('chaves').get(chave); q.onsuccess = () => res(q.result); });
+        const ck = JSON.parse(await ler('proeletrica_checkpoints_' + state.projetoAtual.id) || '[]');
+        const estados = await Promise.all(ck.map(c => ler('proeletrica_checkpoint_estado_' + c.id)));
+        const ativo = JSON.parse(await ler('proeletrica_projeto_ativo') || '{}');
+        db.close();
+        return {
+            ok: resultados.filter(x => x.status === 'fulfilled').length, gravadosNoBanco: ck.length, nomes: ck.slice(0, 2).map(c => c.nome),
+            estadosGravados: estados.filter(Boolean).length, indiceKB: Math.round(JSON.stringify(ck).length / 1024),
+            sucesso: toasts.filter(t => t === 'sucesso').length, erro: toasts.filter(t => t === 'erro').length,
+            ativoNome: ativo.nome, indicador: document.getElementById('txtStatusSalvamento').textContent, backend: ArmazenamentoProjetos.estado().backend,
+            localStorageMB: (JSON.stringify(Object.assign({}, localStorage)).length / 1048576)
+        };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.equal(r.backend, 'indexeddb');
+    assert.equal(r.ok, 30);
+    assert.equal(r.gravadosNoBanco, 30);
+    assert.equal(r.estadosGravados, 30);
+    assert.ok(r.indiceKB < 20, `índice de ${r.indiceKB} KB`);          // o índice não carrega os 30 estados
+    assert.deepEqual(r.nomes, ['Teste 29', 'Teste 28']);
+    assert.equal(r.sucesso, 30);
+    assert.equal(r.erro, 0);
+    assert.equal(r.ativoNome, 'Projeto grande gravado');
+    assert.match(r.indicador, /^Salvo às/);
+    assert.ok(r.localStorageMB < 0.1, `localStorage com ${r.localStorageMB} MB`);   // projetos não vão mais para o localStorage
+});
+
+teste('salvamento: falha de gravação aparece no aviso, no topo e nas pendências — e some quando volta a gravar', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+        await ArmazenamentoProjetos.aguardarGravacoes();
+        await new Promise(r => setTimeout(r, 50));
+        const toasts = [];
+        const original = window.mostrarNotificacaoToast;
+        window.mostrarNotificacaoToast = (m, t) => toasts.push(`${t}: ${m}`);
+        const bom = ArmazenamentoProjetos._backend();
+        ArmazenamentoProjetos._trocarBackend({ nome: 'indexeddb', carregarTudo: async () => new Map(), remover: async () => {},
+            gravar: async () => { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } });
+        const ck = await salvarPontoRapido('Vai falhar').then(() => 'ok', () => 'falhou');
+        const auto = await salvarProjetoSilencioso().then(() => 'ok', () => 'falhou');
+        await salvarProjetoSilencioso().catch(() => {});           // segunda falha seguida: sem novo aviso
+        renderizarPendencias();
+        const durante = {
+            ck, auto, indicador: document.getElementById('txtStatusSalvamento').textContent,
+            pendencia: (state.pendenciasProjeto || []).find(p => p.nivel === 'erro' && /não está sendo salvo/.test(p.titulo)),
+            botao: document.getElementById('btnPendenciasProjeto').textContent.trim(),
+            listaSemOPonto: !listaCheckpointsProjeto().some(c => c.nome === 'Vai falhar'),
+            avisos: toasts.filter(t => /^erro: .*NÃO foi salvo/.test(t)).length
+        };
+        ArmazenamentoProjetos._trocarBackend(bom);
+        await salvarProjetoSilencioso();
+        await ArmazenamentoProjetos.aguardarGravacoes();
+        renderizarPendencias();
+        window.mostrarNotificacaoToast = original;
+        return { durante, depois: { indicador: document.getElementById('txtStatusSalvamento').textContent, falha: ArmazenamentoProjetos.estado().falha,
+            pendencia: (state.pendenciasProjeto || []).some(p => /não está sendo salvo/.test(p.titulo)) } };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.equal(r.durante.ck, 'falhou');
+    assert.equal(r.durante.auto, 'falhou');
+    assert.match(r.durante.indicador, /^Não salvo: Armazenamento do navegador cheio/);
+    assert.ok(r.durante.pendencia, 'pendência de erro ausente');
+    assert.equal(r.durante.pendencia.acao.chamada, 'exportarArquivoProjeto()');
+    assert.match(r.durante.botao, /pendência/);
+    assert.ok(r.durante.listaSemOPonto, 'ponto que não foi gravado continua na lista');
+    assert.equal(r.durante.avisos, 2);                                 // ponto de restauração + 1º salvamento automático
+    assert.match(r.depois.indicador, /^Salvo às/);
+    assert.equal(r.depois.falha, null);
+    assert.equal(r.depois.pendencia, false);
+});
+
+test('salvamento: projetos do formato antigo (localStorage) migram para o IndexedDB na abertura', async () => {
+    // um projeto de verdade no formato antigo, montado no app aberto
+    const legado = await app.pagina.evaluate(() => {
+        selecionarTemplateNovoProjeto('apartamento_2q'); confirmarIniciarNovoProjeto();
+        state.projetoAtual.nome = 'Apartamento do formato antigo';
+        const estado = exportarSnapshotEstado();
+        const id = state.projetoAtual.id;
+        const ckpts = [{ id: 'ckpt_1', projetoId: id, nome: 'Antes da reforma', dataHora: '01/11/2026 10:00:00', timestamp: 1, resumo: { pavimentos: 1, comodos: estado.comodos.length, pontos: estado.pontosEletricos.length, potenciaKva: '1.00' }, estado }];
+        return {
+            id,
+            dados: {
+                proeletrica_projeto_ativo: JSON.stringify({ id, nome: 'Apartamento do formato antigo', timestamp: Date.now(), estado }),
+                proeletrica_projetos: JSON.stringify([{ id, nome: 'Apartamento do formato antigo', template: 'apartamento_2q', dataCriacao: '2026-11-01T10:00:00Z', ultimaModificacao: '2026-11-01T10:00:00Z', resumo: { pavimentos: 1, comodos: 9, pontos: 50, potenciaKva: '1.00' }, estado }]),
+                ['proeletrica_checkpoints_' + id]: JSON.stringify(ckpts),
+                proeletrica_checkpoints_recente: JSON.stringify(ckpts),
+                proeletrica_tema: 'dark'
+            }
+        };
+    });
+    const outro = await abrirApp(undefined, { localStorageInicial: legado.dados });
+    try {
+        const r = await outro.pagina.evaluate(async (id) => {
+            await ArmazenamentoProjetos.aguardarGravacoes();
+            const indice = JSON.parse(ArmazenamentoProjetos.getItem('proeletrica_projetos'));
+            return {
+                nome: state.projetoAtual.nome, comodos: state.comodos.length,
+                migradas: ArmazenamentoProjetos.estado().migradas,
+                checkpoints: listaCheckpointsProjeto().map(c => c.nome),
+                indiceSemEstado: indice.every(p => !p.estado),
+                estadoSeparado: !!ArmazenamentoProjetos.getItem('proeletrica_projeto_estado_' + id),
+                recenteRemovido: ArmazenamentoProjetos.getItem('proeletrica_checkpoints_recente') === null,
+                localStorage: Object.keys(localStorage).filter(k => k.startsWith('proeletrica_')).sort()
+            };
+        }, legado.id);
+        assert.deepEqual(outro.erros, []);
+        assert.equal(r.nome, 'Apartamento do formato antigo');
+        assert.ok(r.comodos > 0);
+        assert.equal(r.migradas, 4);
+        assert.deepEqual(r.checkpoints, ['Antes da reforma']);
+        assert.ok(r.estadoSeparado);
+        assert.ok(r.recenteRemovido);
+        assert.deepEqual(r.localStorage, ['proeletrica_tema']);       // só a preferência ficou no localStorage
+        // o projeto salvo abre a partir do estado separado
+        const aberto = await outro.pagina.evaluate((id) => {
+            renderizarListaProjetosSalvos();
+            const original = window.confirm; window.confirm = () => true;
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            carregarProjetoSalvo(id);
+            window.confirm = original;
+            return state.projetoAtual.nome;
+        }, legado.id);
+        assert.equal(aberto, 'Apartamento do formato antigo');
+        assert.deepEqual(outro.erros, []);
+    } finally {
+        await outro.navegador.close();
         errosNovos();
     }
 });
