@@ -98,6 +98,7 @@
                 <section class="space-y-1">
                     <p class="text-white text-sm font-black">${escHtml(Produto.NOME)}</p>
                     <p class="text-slate-300 text-[11px]">Versão <strong class="font-mono text-amber-300">${escHtml(Produto.VERSAO_APP)}</strong> de ${dataBR(Produto.DATA_VERSAO)}</p>
+                    <p class="text-slate-400 text-[11px]">${escHtml(Produto.COPYRIGHT)} Software proprietário: uso sujeito ao <button type="button" onclick="fecharSobre(); abrirTermosUso(false)" class="text-sky-300 underline">contrato de licença de uso</button>; proibido copiar, redistribuir, descompilar ou revender.</p>
                     ${typeof textoSituacaoLicenca === 'function' ? `<p class="text-slate-300 text-[11px]">Licença: ${escHtml(textoSituacaoLicenca())} <button type="button" onclick="fecharSobre(); abrirLicenca()" class="text-sky-300 underline">gerenciar</button></p>` : ''}
                 </section>
                 <section class="space-y-1">

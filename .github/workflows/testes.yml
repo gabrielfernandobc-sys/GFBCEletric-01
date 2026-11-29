@@ -24,6 +24,9 @@ jobs:
           cache: npm
       - name: Instalar dependências
         run: npm ci
+      # Nenhuma chave privada (.pem/.key ou cabeçalho de chave) pode estar versionada
+      - name: Segredos fora do repositório
+        run: npm run verificar:segredos
       - name: npm test
         run: npm test
       - name: Testes do servidor local (Python)
@@ -38,7 +41,7 @@ jobs:
   ponta-a-ponta:
     name: Testes das abas no navegador (Chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,13 +60,20 @@ jobs:
         run: npm run test:e2e
         env:
           E2E_RASTRO: '1'           # rastro do Playwright de cada teste que falhar
-      # O mesmo roteiro no pacote de distribuição (scripts juntos e minificados, sem arquivos de desenvolvimento)
-      - name: Montar o pacote de distribuição (npm run build:dist)
+      # O mesmo roteiro no pacote de distribuição: o padrão (minificado e ofuscado) e o só minificado
+      - name: Montar o pacote de distribuição ofuscado (npm run build:dist)
         run: npm run build:dist
-      - name: npm run test:e2e no pacote (dist/)
+      - name: npm run test:e2e no pacote ofuscado (dist/)
         run: npm run test:e2e
         env:
           E2E_RAIZ: dist
+          E2E_RASTRO: '1'
+      - name: Montar o pacote só minificado (build:dist -- --sem-ofuscar)
+        run: npm run build:dist -- --sem-ofuscar --saida dist-minificado
+      - name: npm run test:e2e no pacote só minificado (dist-minificado/)
+        run: npm run test:e2e
+        env:
+          E2E_RAIZ: dist-minificado
           E2E_RASTRO: '1'
       # Na falha: capturas de tela (.png) e rastros (.zip, abra com "npx playwright show-trace")
       - name: Publicar capturas e rastros das falhas

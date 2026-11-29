@@ -204,9 +204,12 @@
             const documentoResp = assinado && resp.documento ? textoSeguro(resp.documento) : '';
             const temAutomacaoPrancha = !!((typeof obterResultadoAutomacao === 'function') && obterResultadoAutomacao());
             const totalFolhas = temAutomacaoPrancha ? 7 : 6;
+            // licença conferida de novo nesta saída (js/app/25-licenca.js): marca d'água e "Licenciado para"
+            const licencaPranchas = (typeof conferirLicencaParaSaida === 'function') ? conferirLicencaParaSaida() : { rodape: '', marcaDagua: '' };
             const marcaPreliminar = (assinado ? '' : '<div class="marca-estudo-preliminar" aria-hidden="true"><span>ESTUDO PRELIMINAR<br>SEM RESPONSÁVEL TÉCNICO</span></div>')
-                + ((typeof marcaVersaoGratuitaHtml === 'function') ? marcaVersaoGratuitaHtml() : '');   // plano gratuito (js/app/25-licenca.js)
-            const avisoPrancha = (typeof Termos !== 'undefined') ? `<p class="aviso-prancha">${escHtml(Termos.AVISO_PRANCHA)}</p>` : '';
+                + ((typeof marcaVersaoGratuitaHtml === 'function') ? marcaVersaoGratuitaHtml(licencaPranchas) : '');
+            const avisoPrancha = (typeof Termos !== 'undefined')
+                ? `<p class="aviso-prancha">${escHtml(Termos.AVISO_PRANCHA)}${licencaPranchas.rodape ? ` <strong class="licenciado-para">${escHtml(licencaPranchas.rodape)}.</strong>` : ''}</p>` : '';
             // Identidade do escritório (js/app/21-escritorio-proposta.js): logotipo e nome no título das folhas
             const cabEscritorio = (typeof cabecalhoEscritorioHtml === 'function') ? cabecalhoEscritorioHtml({ alturaLogo: 40, tamanhoNome: '13pt' }) : null;
             const tituloPrancha = cabEscritorio || '<h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>';

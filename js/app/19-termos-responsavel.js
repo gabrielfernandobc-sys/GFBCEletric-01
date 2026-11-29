@@ -73,7 +73,7 @@
                     ${s.paragrafos.map(p => `<p class="text-slate-300 text-[11px] leading-relaxed">${escHtml(p)}</p>`).join('')}
                 </section>`).join('');
             const versao = document.getElementById('lblVersaoTermos');
-            if (versao) versao.textContent = `Versão dos termos: ${Termos.VERSAO_TERMOS.split('-').reverse().join('/')}`;
+            if (versao) versao.textContent = `Versão dos termos: ${Termos.rotuloVersao()}`;
         }
 
         /** Abre os termos; `exigirAceite` = primeira abertura ou termos novos (sem botão de fechar). */

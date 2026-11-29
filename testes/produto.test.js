@@ -70,7 +70,17 @@ test('novidades: a versão atual abre o registro de mudanças e a comparação d
     assert.equal(P.compararVersoes('4.2', '4.2.0'), 0);
     assert.ok(P.compararVersoes('4.1.0', '4.2.0') < 0);
     assert.deepEqual(P.novidadesDesde(P.NOVIDADES[1].versao).map(n => n.versao), [P.VERSAO_APP]);
-    assert.deepEqual(P.novidadesDesde('4.1.0').map(n => n.versao), ['4.3.0', '4.2.0']);
+    assert.deepEqual(P.novidadesDesde('4.1.0').map(n => n.versao), P.NOVIDADES.map(n => n.versao).filter(v => P.compararVersoes(v, '4.1.0') > 0));
     assert.equal(P.novidadesDesde(null).length, P.NOVIDADES.length);
     assert.deepEqual(P.novidadesDesde(P.VERSAO_APP), []);
+});
+
+test('direitos autorais: LICENSE proprietária com o mesmo titular do app e sem licença de código aberto', () => {
+    const licenca = fs.readFileSync(path.join(raiz, 'LICENSE'), 'utf8');
+    assert.ok(licenca.includes(P.COPYRIGHT), 'a linha de copyright de LICENSE é a mesma de js/produto.js');
+    assert.match(licenca, /Todos os direitos reservados/);
+    assert.match(licenca, /Lei nº 9\.609\/1998/);
+    assert.doesNotMatch(licenca, /MIT License|Apache License|GNU General Public|Mozilla Public/);
+    assert.equal(require('../package.json').license, 'UNLICENSED');
+    assert.ok(Array.isArray(P.ORIGENS_AUTORIZADAS));
 });

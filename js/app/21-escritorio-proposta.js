@@ -370,6 +370,8 @@
             const container = document.getElementById('containerPropostaImpressao');
             if (!container) return null;
             const pr = obterPropostaProjeto();
+            // licença conferida de novo nesta saída (js/app/25-licenca.js)
+            const licencaProposta = (typeof conferirLicencaParaSaida === 'function') ? conferirLicencaParaSaida() : { rodape: '', marcaDagua: '' };
             const resumo = resumoProjetoParaProposta();
             const t = totaisProposta(pr, resumo);
             const v = Proposta.valoresParaCliente(t);
@@ -390,7 +392,7 @@
             let n = 0;
             container.innerHTML = `
                 <div class="folha-proposta" style="position: relative; background: #fff; color: #0f172a; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; line-height: 1.45;">
-                    ${(typeof marcaVersaoGratuitaHtml === 'function') ? marcaVersaoGratuitaHtml() : ''}
+                    ${(typeof marcaVersaoGratuitaHtml === 'function') ? marcaVersaoGratuitaHtml(licencaProposta) : ''}
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 10px; border-bottom: 3px solid #0f172a;">
                         ${cab}
                         <div style="text-align: right; white-space: nowrap;">
@@ -444,6 +446,7 @@
                             ${escHtml(c.nome || 'Cliente')}<br><span style="color: #475569;">De acordo — data: ____/____/______</span>
                         </div>
                     </div>
+                    ${licencaProposta.rodape ? `<p class="licenciado-para" style="margin: 14px 0 0; font-size: 6.5pt; color: #64748b; text-align: right;">${escHtml(licencaProposta.rodape)}</p>` : ''}
 
                     ${pr.detalharMateriais && t.incluirMaterial && materiais.length ? `<div style="page-break-before: always; break-before: page;"></div>
                     ${secao('Anexo', 'Lista de materiais (quantidades)')}

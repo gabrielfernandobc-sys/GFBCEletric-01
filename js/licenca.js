@@ -26,6 +26,13 @@
     const CHAVE_PUBLICA_JSON = 'PROELETRICA_CHAVE_PUBLICA_NAO_CONFIGURADA';
     const PREFIXO = 'PROEL1';
 
+    // Licenças revogadas (número da licença): atualize a cada versão com `npm run licenca -- revogar --id N`.
+    // Uma chave vazada ou estornada deixa de valer nas cópias atualizadas do app.
+    const LICENCAS_REVOGADAS = Object.freeze([]);
+
+    // Dias de tolerância depois da validade (relógio do computador errado).
+    const TOLERANCIA_DIAS = 7;
+
     const PLANOS = Object.freeze({
         gratuito: Object.freeze({ nome: 'Gratuito', marcaDagua: true }),
         profissional: Object.freeze({ nome: 'Profissional', marcaDagua: false }),
@@ -156,6 +163,42 @@
      * Confere a chave. opcoes: { chavePublica (JWK), hoje ('AAAA-MM-DD'), subtle }.
      * Devolve { valida, motivo, licenca: { id, titular, documento, plano, nomePlano, emissao, validade } }.
      */
+    const somarDias = (iso, dias) => { const d = new Date(String(iso) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); };
+
+    /** Regras depois da assinatura: versão, plano, revogação e validade (com tolerância). */
+    function avaliarDados(dados, op) {
+        const d = dados || {};
+        const plano = PLANOS[d.p] && d.p !== 'gratuito' ? d.p : null;
+        if (d.v !== 1 || !plano) return { valida: false, motivo: 'Chave de uma versão ou plano que este app não reconhece.' };
+        const licenca = { id: String(d.id || ''), titular: String(d.t || ''), documento: String(d.d || ''), plano, nomePlano: PLANOS[plano].nome, emissao: d.e || null, validade: d.x || null };
+        const revogadas = op.revogadas || LICENCAS_REVOGADAS;
+        if (!licenca.id || revogadas.includes(licenca.id)) {
+            return { valida: false, motivo: licenca.id ? `A licença nº ${licenca.id} foi revogada. Fale com o suporte.` : 'Chave sem número de licença.', licenca };
+        }
+        const hoje = op.hoje || new Date().toISOString().slice(0, 10);
+        if (licenca.validade && somarDias(licenca.validade, TOLERANCIA_DIAS) < hoje) {
+            return { valida: false, motivo: `Licença vencida em ${licenca.validade.split('-').reverse().join('/')}.`, licenca };
+        }
+        const emTolerancia = !!(licenca.validade && licenca.validade < hoje);
+        return { valida: true, motivo: emTolerancia ? `Licença vencida em ${licenca.validade.split('-').reverse().join('/')}: renove em até ${TOLERANCIA_DIAS} dias.` : null, licenca, emTolerancia };
+    }
+
+    /**
+     * Conferência síncrona (JavaScript puro, sem Web Crypto): usada a cada saída (pranchas, proposta,
+     * memorial, DXF), sem depender do resultado guardado na abertura.
+     */
+    function verificarSincrono(texto, opcoes) {
+        const op = opcoes || {};
+        const jwk = op.chavePublica || chavePublicaPadrao();
+        if (!jwk) return { valida: false, motivo: 'O licenciamento ainda não foi configurado nesta cópia do app.' };
+        const dec = decodificar(texto);
+        if (dec.erro) return { valida: false, motivo: dec.erro };
+        let ok = false;
+        try { ok = verificarSemWebCrypto(jwk, utf8(dec.assinado), dec.assinatura); } catch (e) { ok = false; }
+        if (!ok) return { valida: false, motivo: 'Assinatura inválida: a chave não foi emitida para este app ou foi alterada.' };
+        return avaliarDados(dec.dados, op);
+    }
+
     async function verificar(texto, opcoes) {
         const op = opcoes || {};
         const jwk = op.chavePublica || chavePublicaPadrao();
@@ -174,13 +217,39 @@
             }
         } catch (e) { ok = false; }
         if (!ok) return { valida: false, motivo: 'Assinatura inválida: a chave não foi emitida para este app ou foi alterada.' };
-        const d = dec.dados || {};
-        const plano = PLANOS[d.p] && d.p !== 'gratuito' ? d.p : null;
-        if (d.v !== 1 || !plano) return { valida: false, motivo: 'Chave de uma versão ou plano que este app não reconhece.' };
-        const licenca = { id: String(d.id || ''), titular: String(d.t || ''), documento: String(d.d || ''), plano, nomePlano: PLANOS[plano].nome, emissao: d.e || null, validade: d.x || null };
-        const hoje = op.hoje || new Date().toISOString().slice(0, 10);
-        if (licenca.validade && licenca.validade < hoje) return { valida: false, motivo: `Licença vencida em ${licenca.validade.split('-').reverse().join('/')}.`, licenca };
-        return { valida: true, motivo: null, licenca };
+        return avaliarDados(dec.dados, op);
+    }
+
+    // ---------------------------------------------------------------------
+    // Origem autorizada (versão publicada em site)
+    // ---------------------------------------------------------------------
+    /** IP de rede local (IPv4 privado, link-local ou IPv6 local). */
+    function ipLocal(host) {
+        const h = String(host || '').replace(/^\[|\]$/g, '').toLowerCase();
+        const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+        if (m) {
+            const [a, b] = [Number(m[1]), Number(m[2])];
+            return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
+        }
+        return h === '::1' || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe[89ab][0-9a-f]:/.test(h);
+    }
+
+    /**
+     * O app está rodando num endereço autorizado? `local`: { hostname, protocolo, instalado (PWA) }.
+     * Lista vazia = verificação desligada. Sempre aceitos: arquivo local, app instalado, localhost,
+     * 127.0.0.1, IPs da rede local (servidor com PIN) e nomes .local; e os domínios da lista com
+     * seus subdomínios.
+     */
+    function origemAutorizada(local, autorizados) {
+        const lista = (autorizados || []).map(d => String(d).trim().toLowerCase().replace(/^\*?\./, '')).filter(Boolean);
+        if (!lista.length) return { autorizada: true, motivo: 'verificação desligada' };
+        const l = local || {};
+        const host = String(l.hostname || '').toLowerCase();
+        if (l.protocolo === 'file:') return { autorizada: true, motivo: 'arquivo local' };
+        if (l.instalado) return { autorizada: true, motivo: 'app instalado' };
+        if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || ipLocal(host)) return { autorizada: true, motivo: 'rede local' };
+        if (lista.some(d => host === d || host.endsWith('.' + d))) return { autorizada: true, motivo: 'domínio autorizado' };
+        return { autorizada: false, motivo: `Endereço não autorizado: ${host || 'desconhecido'}` };
     }
 
     /** Dados que vão dentro da chave (usado pelo emissor, scripts/licenca.js). */
@@ -189,7 +258,10 @@
         if (!op.titular || !String(op.titular).trim()) throw new Error('Informe o titular da licença.');
         if (!PLANOS[op.plano] || op.plano === 'gratuito') throw new Error('Plano inválido: use profissional ou escritorio.');
         if (op.validade && !/^\d{4}-\d{2}-\d{2}$/.test(op.validade)) throw new Error('Validade no formato AAAA-MM-DD.');
-        const dados = { v: 1, id: String(op.id || ''), t: String(op.titular).trim().slice(0, 120), p: op.plano, e: op.emissao || new Date().toISOString().slice(0, 10), x: op.validade || null };
+        // número da licença: obrigatório (rastreia vazamentos e permite revogar)
+        const id = String(op.id || '').trim() || `${(op.emissao || new Date().toISOString().slice(0, 10)).replace(/-/g, '')}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+        if (!/^[A-Za-z0-9._-]{1,40}$/.test(id)) throw new Error('Número da licença: use só letras, números, ponto, hífen ou sublinhado (até 40).');
+        const dados = { v: 1, id, t: String(op.titular).trim().slice(0, 120), p: op.plano, e: op.emissao || new Date().toISOString().slice(0, 10), x: op.validade || null };
         if (op.documento) dados.d = String(op.documento).trim().slice(0, 30);
         return dados;
     }
@@ -204,6 +276,7 @@
         return `${assinado}.${bytesParaB64url(assinaturaBytes)}`;
     }
 
-    return Object.freeze({ PREFIXO, PLANOS, chavePublicaPadrao, chavePublicaConfigurada: () => !!chavePublicaPadrao(), decodificar, verificar, sha256, verificarSemWebCrypto,
+    return Object.freeze({ PREFIXO, PLANOS, LICENCAS_REVOGADAS, TOLERANCIA_DIAS, chavePublicaPadrao, chavePublicaConfigurada: () => !!chavePublicaPadrao(), decodificar, verificar, verificarSincrono,
+        origemAutorizada, ipLocal, sha256, verificarSemWebCrypto,
         montarDados, textoParaAssinar, montarChave, bytesParaB64url, b64urlParaBytes });
 });

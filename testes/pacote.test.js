@@ -5,13 +5,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const vm = require('vm');
-const { construir, verificar, minificarHtml, PROIBIDOS } = require('../scripts/construir-pacote.js');
+const { construir, verificar, minificarHtml, nomesGlobaisChamadosNoHtml, cabecalhoCopyright, PROIBIDOS } = require('../scripts/construir-pacote.js');
+const Produto = require('../js/produto.js');
 
 const raiz = path.join(__dirname, '..');
 const saida = fs.mkdtempSync(path.join(os.tmpdir(), 'proeletrica-pacote-'));
+const saidaOfuscada = fs.mkdtempSync(path.join(os.tmpdir(), 'proeletrica-ofuscado-'));
 let r;
 test.before(() => { r = construir(saida); });
-test.after(() => fs.rmSync(saida, { recursive: true, force: true }));
+test.after(() => { fs.rmSync(saida, { recursive: true, force: true }); fs.rmSync(saidaOfuscada, { recursive: true, force: true }); });
 
 const ler = rel => fs.readFileSync(path.join(saida, rel), 'utf8');
 const escapar = s => s.replace(/[$]/g, '\\$');
@@ -30,20 +32,40 @@ test('pacote: só arquivos do app, scripts em 3 pacotes e nenhum arquivo de dese
     assert.match(ler('iniciar_servidor.bat'), /\r\n/);
 });
 
-test('pacote: pacotes de scripts válidos e com todas as funções que o HTML chama em onclick', () => {
-    const codigo = ['js/nucleo.min.js', 'js/app.min.js', 'js/pwa.min.js'].map(f => { const c = ler(f); new vm.Script(c, { filename: f }); return c; }).join('\n');
-    new vm.Script(ler('sw.js'), { filename: 'sw.js' });
-    // funções globais (de topo) dos scripts clássicos: js/app/*.js e js/pwa.js (os módulos de js/*.js só exportam objetos)
-    const fontes = [...fs.readdirSync(path.join(raiz, 'js', 'app')).filter(f => f.endsWith('.js')).map(f => path.join(raiz, 'js', 'app', f)), path.join(raiz, 'js', 'pwa.js')]
-        .map(f => fs.readFileSync(f, 'utf8')).join('\n');
-    const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
-    const nomes = new Set();
-    for (const m of html.matchAll(/\son[a-z]+="([^"]*)"/g)) for (const c of m[1].matchAll(/(^|[^.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) nomes.add(c[2]);
-    const declarado = (texto, n) => new RegExp(`function\\s+${escapar(n)}\\s*\\(|(?:const|let|var)\\s+${escapar(n)}\\s*=|[\\s,;{(]${escapar(n)}=|window\\.${escapar(n)}\\s*=`).test(texto);
-    const deTopo = n => new RegExp(`^ {0,8}(?:async\\s+)?function\\s+${escapar(n)}\\s*\\(|^ {0,8}(?:const|let|var)\\s+${escapar(n)}\\s*=|window\\.${escapar(n)}\\s*=`, 'm').test(fontes);
-    const doApp = [...nomes].filter(deTopo);
-    assert.ok(doApp.length > 150, `só ${doApp.length} funções encontradas nos onclick`);
-    assert.deepEqual(doApp.filter(n => !declarado(codigo, n)), [], 'funções renomeadas ou perdidas na minificação');
+/** Confere os pacotes de scripts de uma pasta: sintaxe, copyright no topo e as funções dos onclick. */
+function conferirPacotesDeScripts(pasta) {
+    const lerDe = rel => fs.readFileSync(path.join(pasta, rel), 'utf8');
+    const codigo = ['js/nucleo.min.js', 'js/app.min.js', 'js/pwa.min.js'].map(f => {
+        const c = lerDe(f);
+        new vm.Script(c, { filename: f });
+        assert.ok(c.startsWith(cabecalhoCopyright()), `${f}: sem a linha de copyright no topo`);
+        assert.ok(c.includes(Produto.COPYRIGHT));
+        return c;
+    }).join('\n');
+    new vm.Script(lerDe('sw.js'), { filename: 'sw.js' });
+    // a mesma lista usada pelo build para preservar os nomes na ofuscação
+    const nomes = nomesGlobaisChamadosNoHtml();
+    assert.ok(nomes.length > 150, `só ${nomes.length} funções encontradas nos onclick`);
+    const declarado = n => new RegExp(`function\\s+${escapar(n)}\\s*\\(|(?:const|let|var)\\s+${escapar(n)}\\s*=|[\\s,;{(]${escapar(n)}=|window\\.${escapar(n)}\\s*=`).test(codigo);
+    assert.deepEqual(nomes.filter(n => !declarado(n)), [], 'funções renomeadas ou perdidas no pacote');
+    return codigo;
+}
+
+test('pacote: pacotes de scripts válidos, com copyright e com todas as funções que o HTML chama em onclick', () => {
+    conferirPacotesDeScripts(saida);
+});
+
+test('pacote ofuscado: app e núcleo ofuscados, nomes globais preservados, sem source map e sem chave privada', () => {
+    const ro = construir(saidaOfuscada, { ofuscar: true });
+    assert.equal(ro.ofuscado, true);
+    const codigo = conferirPacotesDeScripts(saidaOfuscada);
+    const app = fs.readFileSync(path.join(saidaOfuscada, 'js', 'app.min.js'), 'utf8');
+    assert.match(app, /_a\$[A-Za-z0-9]+/, 'auxiliares do ofuscador com o prefixo do app');
+    assert.doesNotMatch(app, /function gerarPranchasImpressao\(\)\{const [a-z]+=document\.getElementById\("modalImpressaoPDF"\)/, 'textos do app deveriam ir para a tabela de strings');
+    assert.doesNotMatch(codigo, /sourceMappingURL/);
+    assert.equal(fs.existsSync(path.join(saidaOfuscada, 'js', 'app.min.js.map')), false);
+    assert.doesNotMatch(codigo, /BEGIN (EC )?PRIVATE KEY/);
+    assert.ok(fs.readFileSync(path.join(saidaOfuscada, 'LICENCA.txt'), 'utf8').includes(Produto.COPYRIGHT));
 });
 
 test('pacote: o service worker guarda os arquivos do pacote (e não os de desenvolvimento)', () => {

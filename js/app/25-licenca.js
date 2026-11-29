@@ -30,18 +30,62 @@
             return Object.assign({}, _estadoLicenca, { plano: !_estadoLicenca.configurado ? 'sem-licenciamento' : (_estadoLicenca.valida ? _estadoLicenca.licenca.plano : 'gratuito') });
         }
 
-        /** Plano gratuito: as saídas levam a marca "versão gratuita". */
-        function versaoGratuita() {
-            return _estadoLicenca.configurado && !_estadoLicenca.valida;
-        }
-
         const TEXTO_VERSAO_GRATUITA = 'Gerado com a versão gratuita do PRO-ELÉTRICA CAD';
+        const TEXTO_COPIA_NAO_AUTORIZADA = 'Cópia não autorizada do PRO-ELÉTRICA CAD';
 
-        /** Marca d'água das pranchas e da proposta (vazia com licença ativa). */
-        function marcaVersaoGratuitaHtml() {
-            if (!versaoGratuita()) return '';
-            return `<div class="marca-versao-gratuita" aria-hidden="true">VERSÃO GRATUITA</div><p class="aviso-versao-gratuita">${TEXTO_VERSAO_GRATUITA} — ative a licença para remover esta marca.</p>`;
+        function appInstalado() {
+            try { return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true); } catch (e) { return false; }
         }
+
+        /** Endereço em que o app roda é autorizado? (Produto.ORIGENS_AUTORIZADAS vazio = sem verificação) */
+        function conferirOrigem() {
+            return Licenca.origemAutorizada({ hostname: location.hostname, protocolo: location.protocol, instalado: appInstalado() }, Produto.ORIGENS_AUTORIZADAS);
+        }
+
+        /**
+         * Conferência feita a cada saída (pranchas, proposta, memorial e DXF): lê a chave guardada e confere
+         * a assinatura na hora (js/licenca.js, síncrono), sem depender do resultado da abertura. Devolve a
+         * marca d'água e o rodapé "Licenciado para" daquela saída.
+         */
+        function conferirLicencaParaSaida() {
+            const origem = conferirOrigem();
+            const configurado = Licenca.chavePublicaConfigurada();
+            const r = configurado ? Licenca.verificarSincrono(lerChaveLicencaArmazenada()) : { valida: false };
+            const licenca = configurado && r.valida ? r.licenca : null;
+            const gratuita = configurado && !licenca;
+            const marcas = [];
+            if (!origem.autorizada) marcas.push(TEXTO_COPIA_NAO_AUTORIZADA);
+            if (gratuita) marcas.push(TEXTO_VERSAO_GRATUITA);
+            return {
+                configurado, gratuita, licenca, origemAutorizada: origem.autorizada, marcas,
+                rodape: licenca ? `Licenciado para: ${licenca.titular} — licença nº ${licenca.id}` : '',
+                marcaDagua: !origem.autorizada ? 'CÓPIA NÃO AUTORIZADA' : (gratuita ? 'VERSÃO GRATUITA' : '')
+            };
+        }
+
+        /** Plano gratuito (sem licença válida neste momento). */
+        function versaoGratuita() {
+            return conferirLicencaParaSaida().gratuita;
+        }
+
+        /** Marca d'água das pranchas e da proposta, a partir da conferência daquela saída (vazia com licença ativa). */
+        function marcaVersaoGratuitaHtml(conferencia) {
+            const c = conferencia || conferirLicencaParaSaida();
+            if (!c.marcaDagua) return '';
+            const aviso = c.marcas.join(' • ') + (c.gratuita ? ' — ative a licença para remover esta marca.' : '.');
+            return `<div class="marca-versao-gratuita" aria-hidden="true">${escHtml(c.marcaDagua)}</div><p class="aviso-versao-gratuita">${escHtml(aviso)}</p>`;
+        }
+
+        // aviso fixo (sem bloquear o uso) quando o app roda fora dos endereços autorizados
+        document.addEventListener('proeletrica:pronto', () => {
+            const origem = conferirOrigem();
+            if (origem.autorizada) return;
+            const barra = document.createElement('div');
+            barra.id = 'avisoOrigemNaoAutorizada';
+            barra.className = 'no-print fixed bottom-0 inset-x-0 z-[60] bg-red-700 text-white text-[11px] font-bold text-center px-3 py-1.5';
+            barra.textContent = `${TEXTO_COPIA_NAO_AUTORIZADA}: este endereço (${location.hostname}) não é um endereço autorizado. Os documentos gerados levam essa marca.`;
+            document.body.appendChild(barra);
+        });
 
         async function ativarLicenca(texto) {
             const r = await Licenca.verificar(texto);
@@ -75,6 +119,7 @@
         /** Resumo de uma linha (Sobre e menu). */
         function textoSituacaoLicenca() {
             const e = estadoLicenca();
+            if (!conferirOrigem().autorizada) return `${TEXTO_COPIA_NAO_AUTORIZADA} (endereço ${location.hostname}).`;
             if (e.plano === 'sem-licenciamento') return 'Licenciamento não configurado nesta cópia.';
             if (!e.valida) return 'Versão gratuita (saídas com marca d\'água).';
             const l = e.licenca;

@@ -8,7 +8,7 @@
    montado em js/app/22-exportacoes.js).
 
    Documento:
-     { titulo, autor, rodape, data (ISO, opcional), blocos: [
+     { titulo, autor, rodape, descricao (metadados), data (ISO, opcional), blocos: [
          { tipo: 'titulo', nivel: 0 (título do documento) | 1 | 2 | 3, texto },
          { tipo: 'paragrafo', texto | partes: [{ texto, negrito, italico }], alinhar: 'centro' | 'direita' | 'justificado', pequeno },
          { tipo: 'lista', itens: [texto | partes] },
@@ -272,7 +272,7 @@
         const core = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
             '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" ' +
             'xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
-            `<dc:title>${xml(d.titulo || '')}</dc:title><dc:creator>${xml(d.autor || '')}</dc:creator><dc:language>pt-BR</dc:language>` +
+            `<dc:title>${xml(d.titulo || '')}</dc:title><dc:creator>${xml(d.autor || '')}</dc:creator>${d.descricao ? `<dc:description>${xml(d.descricao)}</dc:description>` : ''}<dc:language>pt-BR</dc:language>` +
             `<dcterms:created xsi:type="dcterms:W3CDTF">${iso}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${iso}</dcterms:modified>` +
             '</cp:coreProperties>';
         return criarZip([

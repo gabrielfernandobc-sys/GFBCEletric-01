@@ -1,12 +1,14 @@
 /* =============================================================================
-   PACOTE DE DISTRIBUIÇÃO — npm run build:dist  [-- --saida <pasta>]
+   PACOTE DE DISTRIBUIÇÃO — npm run build:dist  [-- --saida <pasta>] [--sem-ofuscar]
    -----------------------------------------------------------------------------
    Monta em dist/ (ou na pasta indicada) só o que o app precisa para rodar,
    sem testes, scripts de desenvolvimento, package.json, configurações, a suíte
    Python nem node_modules:
      - js/nucleo.min.js: os módulos do <head> (cálculo NBR 5410, armazenamento,
        termos, produto...) juntos e minificados, na mesma ordem do index.html;
-     - js/app.min.js:    js/app/01..20 juntos e minificados, na mesma ordem;
+     - js/app.min.js:    js/app/01..25 juntos e minificados, na mesma ordem;
+     - app e núcleo ofuscados (javascript-obfuscator, padrão; --sem-ofuscar desliga),
+       com a linha de copyright no topo de cada pacote e LICENCA.txt no pacote;
      - js/pwa.min.js, css/app.css minificado, index.html sem indentação e sem
        comentários;
      - libs/ (three.js, OrbitControls, SheetJS, Font Awesome) e licenças de terceiros;
@@ -35,7 +37,7 @@ const COPIADOS = ['manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', '
     'servidor_local.py', 'iniciar_servidor.bat', 'iniciar_servidor_rede.bat'];
 
 /** Fora do cache do service worker (não são usados pelo navegador). */
-const FORA_DO_CACHE = /\.(py|bat)$|^LEIA-ME\.txt$/;
+const FORA_DO_CACHE = /\.(py|bat)$|^LEIA-ME\.txt$|^LICENCA\.txt$/;
 
 function lerTexto(rel) { return fs.readFileSync(path.join(RAIZ, rel), 'utf8'); }
 
@@ -58,11 +60,58 @@ function listarArquivos(pasta, base = pasta) {
     }).sort();
 }
 
-/** Junta os scripts (cada um termina com ";\n", como se fossem tags separadas) e minifica. */
-function juntarEMinificar(arquivos, rotulo) {
-    const fonte = arquivos.map(rel => `/* ${rel} */\n${lerTexto(rel)}\n;\n`).join('');
-    const r = esbuild.transformSync(fonte, { minify: true, charset: 'utf8', legalComments: 'none', target: 'es2020', sourcefile: rotulo });
-    return `/* ${Produto.NOME} ${Produto.VERSAO_APP} — ${rotulo}: ${arquivos.length} arquivo(s) de ${arquivos.join(', ')} */\n${r.code}`;
+/** Linha de direitos autorais no topo de cada pacote de scripts. */
+function cabecalhoCopyright() {
+    return `/*! ${Produto.NOME} ${Produto.VERSAO_APP} — ${Produto.COPYRIGHT} Uso sujeito ao contrato de licença (EULA). */\n`;
+}
+
+/**
+ * Funções globais chamadas em onclick="..." (no index.html e no HTML montado pelos scripts de
+ * js/app/) e declaradas no topo dos scripts clássicos: não podem ser renomeadas. A mesma lista é
+ * conferida pelo teste do pacote.
+ */
+function nomesGlobaisChamadosNoHtml() {
+    const pastaApp = path.join(RAIZ, 'js', 'app');
+    const scriptsApp = fs.readdirSync(pastaApp).filter(f => f.endsWith('.js')).map(f => path.join(pastaApp, f));
+    const fontesTopo = [...scriptsApp, path.join(RAIZ, 'js', 'pwa.js')].map(f => fs.readFileSync(f, 'utf8')).join('\n');
+    const nomes = new Set();
+    [path.join(RAIZ, 'index.html'), ...scriptsApp].forEach(f => {
+        for (const m of fs.readFileSync(f, 'utf8').matchAll(/\son[a-z]+="([^"]*)"/g)) {
+            for (const c of m[1].matchAll(/(^|[^.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) nomes.add(c[2]);
+        }
+    });
+    const escapar = n => n.replace(/[$]/g, '\\$');
+    const deTopo = n => new RegExp(`^ {0,8}(?:async\\s+)?function\\s+${escapar(n)}\\s*\\(|^ {0,8}(?:const|let|var)\\s+${escapar(n)}\\s*=|window\\.${escapar(n)}\\s*=`, 'm').test(fontesTopo);
+    return [...nomes].filter(deTopo).sort();
+}
+
+/**
+ * Ofuscação (javascript-obfuscator) sem truques que pesam no navegador do cliente: sem controle de
+ * fluxo achatado, código morto, autodefesa ou bloqueio do depurador; sem source maps. Os nomes globais
+ * ficam (renameGlobals: false) e os do HTML vão também como reservados; `prefixo` evita colisão entre
+ * os auxiliares de núcleo e app, que dividem o escopo global.
+ */
+function ofuscar(codigo, prefixo, reservados) {
+    const Ofuscador = require('javascript-obfuscator');
+    return Ofuscador.obfuscate(codigo, {
+        target: 'browser', compact: true, seed: 5410, sourceMap: false,
+        renameGlobals: false, identifiersPrefix: prefixo, identifierNamesGenerator: 'mangled',
+        reservedNames: (reservados || []).map(n => `^${n.replace(/[$]/g, '\\$')}$`),
+        stringArray: true, stringArrayThreshold: 0.75, stringArrayEncoding: [], stringArrayRotate: true, stringArrayShuffle: true,
+        stringArrayIndexShift: true, stringArrayWrappersCount: 1, stringArrayWrappersType: 'variable', stringArrayCallsTransform: false,
+        splitStrings: false, controlFlowFlattening: false, deadCodeInjection: false, numbersToExpressions: false, simplify: true,
+        transformObjectKeys: false, renameProperties: false, unicodeEscapeSequence: false,
+        selfDefending: false, debugProtection: false, disableConsoleOutput: false, log: false
+    }).getObfuscatedCode();
+}
+
+/** Junta os scripts (cada um termina com ";\n", como se fossem tags separadas), minifica e, se pedido, ofusca. */
+function juntarEMinificar(arquivos, rotulo, opcoes) {
+    const fonte = arquivos.map(rel => `${lerTexto(rel)}\n;\n`).join('');
+    let codigo = esbuild.transformSync(fonte, { minify: true, charset: 'utf8', legalComments: 'none', target: 'es2020', sourcefile: rotulo }).code;
+    const op = opcoes || {};
+    if (op.ofuscar && op.prefixo) codigo = ofuscar(codigo, op.prefixo, op.reservados);
+    return cabecalhoCopyright() + codigo;
 }
 
 /** Remove comentários HTML, indentação e linhas vazias (o espaço entre as tags continua: o navegador o reduz a um). */
@@ -92,7 +141,12 @@ function trocarScripts(html, grupo) {
     return { html: novo, usados };
 }
 
-function construir(saida) {
+/** Pacotes ofuscados com `--ofuscar` (o pwa.min.js é pequeno e fica só minificado). */
+const PREFIXOS_OFUSCACAO = { 'js/nucleo.min.js': '_n$', 'js/app.min.js': '_a$' };
+
+function construir(saida, opcoes) {
+    const op = opcoes || {};
+    const reservados = op.ofuscar ? nomesGlobaisChamadosNoHtml() : [];
     fs.rmSync(saida, { recursive: true, force: true });
     fs.mkdirSync(saida, { recursive: true });
 
@@ -114,13 +168,15 @@ function construir(saida) {
     gravar(saida, 'index.html', minificarHtml(html));
 
     // 2) pacotes de scripts e CSS
-    Object.entries(usados).forEach(([pacote, arquivos]) => gravar(saida, pacote, juntarEMinificar(arquivos, pacote)));
+    Object.entries(usados).forEach(([pacote, arquivos]) => gravar(saida, pacote,
+        juntarEMinificar(arquivos, pacote, { ofuscar: !!op.ofuscar, prefixo: PREFIXOS_OFUSCACAO[pacote], reservados })));
     gravar(saida, 'css/app.css', esbuild.transformSync(lerTexto('css/app.css'), { loader: 'css', minify: true, charset: 'utf8' }).code);
 
     // 3) arquivos copiados como estão
     const fontesFA = fs.readdirSync(path.join(RAIZ, 'libs', 'fontawesome', 'webfonts')).filter(f => f.endsWith('.woff2')).map(f => `libs/fontawesome/webfonts/${f}`);
     [...new Set([...COPIADOS, ...fontesLocais(), ...fontesFA])].forEach(rel => copiar(saida, rel));
     gravar(saida, 'LEIA-ME.txt', textoLeiaMe());
+    gravar(saida, 'LICENCA.txt', lerTexto('LICENSE').replace(/\r?\n/g, '\r\n'));
 
     // 4) service worker com os arquivos do pacote
     const arquivos = listarArquivos(saida);
@@ -131,7 +187,7 @@ function construir(saida) {
     gravar(saida, 'sw.js', sw.replace(listaSw, `const STATIC_ASSETS = [\n${cache.map(f => `  '${f}'`).join(',\n')}\n];`));
 
     const verificacao = verificar(saida);
-    return Object.assign({ saida, pacotes: usados }, verificacao);
+    return Object.assign({ saida, pacotes: usados, ofuscado: !!op.ofuscar, reservados }, verificacao);
 }
 
 /** Confere o pacote: arquivos citados existem, nada de desenvolvimento entrou. Lança erro na falha. */
@@ -151,6 +207,7 @@ function verificar(saida) {
     fontesLocais().forEach(f => { if (!existe(f)) problemas.push(`biblioteca sob demanda ausente: ${f}`); });
     Produto.LICENCAS.forEach(l => { if (!existe(l.arquivo)) problemas.push(`licença ausente: ${l.arquivo}`); });
     PROIBIDOS.forEach(p => { if (arquivos.some(f => f === p || f.startsWith(p + '/'))) problemas.push(`arquivo de desenvolvimento no pacote: ${p}`); });
+    arquivos.filter(f => /\.(pem|key|p12|pfx|jks)$/i.test(f)).forEach(f => problemas.push(`arquivo de chave no pacote: ${f}`));
     if (problemas.length) throw new Error(`pacote inválido:\n- ${problemas.join('\n- ')}`);
     const tamanho = arquivos.reduce((s, f) => s + fs.statSync(path.join(saida, f)).size, 0);
     return { arquivos, tamanho };
@@ -159,6 +216,14 @@ function verificar(saida) {
 function textoLeiaMe() {
     const linhas = [
         `${Produto.NOME} — versão ${Produto.VERSAO_APP} (${Produto.DATA_VERSAO.split('-').reverse().join('/')})`,
+        Produto.COPYRIGHT,
+        'Software proprietário: uso sujeito ao contrato de licença (EULA) aceito no app e ao arquivo',
+        'LICENCA.txt. É proibido copiar, redistribuir, descompilar ou revender.',
+        '',
+        'LICENÇA',
+        '  Arquivo > Licença do app: cole a chave recebida na compra. Sem licença, tudo funciona,',
+        '  mas as pranchas, a proposta, o memorial e o DXF saem com a marca "versão gratuita".',
+        '  Com licença, os documentos trazem "Licenciado para: titular — licença nº".',
         '',
         'COMO ABRIR',
         '  Windows: dê dois cliques em iniciar_servidor.bat (precisa do Python 3 instalado) e',
@@ -184,7 +249,7 @@ function textoLeiaMe() {
         ...(Produto.CONTATO_SUPORTE.email ? [`  E-mail: ${Produto.CONTATO_SUPORTE.email}`] : []),
         ...(Produto.CONTATO_SUPORTE.site ? [`  Site: ${Produto.CONTATO_SUPORTE.site}`] : []),
         '',
-        'LICENÇAS DE TERCEIROS',
+        'LICENÇAS DE TERCEIROS (componentes de código aberto usados pelo app)',
         '  libs/LICENCAS-TERCEIROS.txt, libs/LICENSE-three.txt, libs/LICENSE-sheetjs.txt e',
         '  libs/fontawesome/LICENSE.txt.',
         ''
@@ -195,12 +260,17 @@ function textoLeiaMe() {
 if (require.main === module) {
     const i = process.argv.indexOf('--saida');
     const saida = path.resolve(RAIZ, i > 0 ? process.argv[i + 1] : 'dist');
-    const r = construir(saida);
+    const inicio = Date.now();
+    // ofuscação ligada por padrão (impacto medido de 6 a 10% na carga e nas operações, abaixo do limite de 20%);
+    // --sem-ofuscar gera o pacote só minificado (--ofuscar continua aceito)
+    const r = construir(saida, { ofuscar: !process.argv.includes('--sem-ofuscar') });
     const kb = b => `${(b / 1024).toFixed(0)} KB`;
     const tam = rel => kb(fs.statSync(path.join(saida, rel)).size);
     console.log(`Pacote ${Produto.VERSAO_APP} em ${path.relative(RAIZ, saida) || '.'}: ${r.arquivos.length} arquivos, ${kb(r.tamanho)}`);
     Object.entries(r.pacotes).forEach(([p, l]) => console.log(`  ${p}: ${l.length} scripts → ${tam(p)}`));
     console.log(`  index.html: ${tam('index.html')} (original ${kb(fs.statSync(path.join(RAIZ, 'index.html')).size)})`);
+    console.log(r.ofuscado ? `  ofuscado (app e núcleo), ${r.reservados.length} nomes globais preservados, em ${((Date.now() - inicio) / 1000).toFixed(1)} s` : '  sem ofuscação (--sem-ofuscar)');
+    if (/preencher/.test(Produto.TITULAR_DIREITOS)) console.warn('  AVISO: preencha o titular dos direitos em js/produto.js (TITULAR_DIREITOS) e em LICENSE.');
 }
 
-module.exports = { construir, verificar, minificarHtml, PROIBIDOS };
+module.exports = { construir, verificar, minificarHtml, nomesGlobaisChamadosNoHtml, cabecalhoCopyright, PROIBIDOS };
