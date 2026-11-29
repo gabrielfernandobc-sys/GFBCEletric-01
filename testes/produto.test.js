@@ -62,3 +62,14 @@ test('relatório: sem o projeto por padrão; com ele só quando pedido', () => {
     assert.match(resumo, /falhou \(a\.js:1:1\)/);
     assert.match(resumo, /Travou ao imprimir/);
 });
+
+test('novidades: a versão atual abre o registro de mudanças e a comparação de versões é numérica', () => {
+    assert.equal(P.NOVIDADES[0].versao, P.VERSAO_APP, 'registre as novidades da versão nova em Produto.NOVIDADES');
+    P.NOVIDADES.forEach(n => { assert.match(n.versao, /^\d+\.\d+\.\d+$/); assert.ok(n.itens.length > 0); });
+    assert.ok(P.compararVersoes('4.10.0', '4.9.9') > 0);
+    assert.equal(P.compararVersoes('4.2', '4.2.0'), 0);
+    assert.ok(P.compararVersoes('4.1.0', '4.2.0') < 0);
+    assert.deepEqual(P.novidadesDesde('4.1.0').map(n => n.versao), ['4.2.0']);
+    assert.equal(P.novidadesDesde(null).length, P.NOVIDADES.length);
+    assert.deepEqual(P.novidadesDesde(P.VERSAO_APP), []);
+});

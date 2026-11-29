@@ -101,6 +101,14 @@
                     <p class="text-slate-300 text-[11px]">Versão <strong class="font-mono text-amber-300">${escHtml(Produto.VERSAO_APP)}</strong> de ${dataBR(Produto.DATA_VERSAO)}</p>
                 </section>
                 <section class="space-y-1">
+                    <h4 class="text-white font-bold text-xs">Novidades desta versão</h4>
+                    <ul class="list-disc pl-4 text-[11px] text-slate-300 space-y-0.5">${((Produto.NOVIDADES[0] && Produto.NOVIDADES[0].itens) || []).map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>
+                    <div class="flex flex-wrap gap-3 pt-0.5">
+                        <button type="button" onclick="fecharSobre(); abrirNovidades(true)" class="text-sky-300 underline text-[11px]">Todas as versões</button>
+                        <button type="button" onclick="fecharSobre(); iniciarTour()" class="text-sky-300 underline text-[11px]">Tour de primeiros passos</button>
+                    </div>
+                </section>
+                <section class="space-y-1">
                     <h4 class="text-white font-bold text-xs">Base técnica</h4>
                     <ul class="list-disc pl-4 text-[11px] text-slate-300 space-y-0.5">
                         <li>ABNT NBR 5410 (instalações elétricas de baixa tensão): Tabelas 35 a 37, 40, 42, 47 e 58.</li>

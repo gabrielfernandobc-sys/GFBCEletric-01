@@ -600,7 +600,7 @@ test('salvamento: projetos do formato antigo (localStorage) migram para o Indexe
         assert.deepEqual(r.checkpoints, ['Antes da reforma']);
         assert.ok(r.estadoSeparado);
         assert.ok(r.recenteRemovido);
-        assert.deepEqual(r.localStorage, ['proeletrica_aceite_termos', 'proeletrica_tema']);   // só preferências ficam no localStorage
+        assert.deepEqual(r.localStorage, ['proeletrica_aceite_termos', 'proeletrica_tema', 'proeletrica_tour_visto', 'proeletrica_versao_vista']);   // só preferências ficam no localStorage
         // o projeto salvo abre a partir do estado separado
         const aberto = await outro.pagina.evaluate((id) => {
             renderizarListaProjetosSalvos();
@@ -852,5 +852,224 @@ teste('carga inicial: three.js e SheetJS só quando usados (pranchas com a maque
         assert.deepEqual(novo.erros, []);
     } finally {
         await novo.navegador.close();
+    }
+});
+
+/** Lê as entradas de um ZIP "armazenado" (o .docx do app): { nome: Buffer }. */
+function lerZipArmazenado(bytes) {
+    const b = Buffer.from(bytes);
+    const fim = b.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    const total = b.readUInt16LE(fim + 10);
+    let pos = b.readUInt32LE(fim + 16);
+    const arquivos = {};
+    for (let i = 0; i < total; i++) {
+        const tam = b.readUInt32LE(pos + 24), nl = b.readUInt16LE(pos + 28), off = b.readUInt32LE(pos + 42);
+        const nome = b.toString('utf8', pos + 46, pos + 46 + nl);
+        const ini = off + 30 + b.readUInt16LE(off + 26);
+        arquivos[nome] = b.subarray(ini, ini + tam);
+        pos += 46 + nl;
+    }
+    return arquivos;
+}
+
+teste('escritório: logotipo, empresa e CNPJ nas pranchas, na planilha e no memorial em Word', async () => {
+    const fs = require('fs');
+    const p = app.pagina;
+    // logotipo PNG de 300×100 gerado no próprio navegador
+    const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 100; const x = c.getContext('2d'); x.fillStyle = '#b91c1c'; x.fillRect(0, 0, 300, 100); x.fillStyle = '#fff'; x.fillText('SILVA', 20, 60); return c.toDataURL('image/png').split(',')[1]; });
+    await p.evaluate(async () => {
+        selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
+        await ArmazenamentoProjetos.removeItem('proeletrica_perfil_escritorio');
+        abrirDadosEscritorio();
+    });
+    const [escolha] = await Promise.all([p.waitForEvent('filechooser'), p.click('label:has(#inputLogoEscritorio)')]);
+    await escolha.setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await p.waitForSelector('#imgLogoEscritorio');
+    const r = await p.evaluate(async () => {
+        alterarCampoEscritorio('nomeEmpresa', 'Silva Instalações Elétricas');
+        alterarCampoEscritorio('documento', '11222333000181');
+        alterarCampoEscritorio('telefone', '(31) 99999-0000');
+        alterarResponsavelPadrao('nome', 'Ana Souza');
+        alterarResponsavelPadrao('registro', 'CREA-MG 123456');
+        await ArmazenamentoProjetos.aguardarGravacoes();
+        renderizarDadosEscritorio();
+        const validacao = document.getElementById('lblValidacaoDocumentoEscritorio').textContent;
+        fecharDadosEscritorio();
+        gerarPranchasImpressao();
+        const folhas = document.querySelectorAll('#containerPranchasImpressaoCompleta .folha-prancha-abnt');
+        const perfil = obterPerfilEscritorio();
+        return { perfil: { nome: perfil.nomeEmpresa, doc: perfil.documento, larg: perfil.logoLargura, alt: perfil.logoAltura, logo: (perfil.logo || '').slice(0, 22) }, validacao,
+            logosNasFolhas: [...folhas].filter(f => f.querySelector('img[src^="data:image/png"]') && /Silva Instalações Elétricas/.test(f.textContent)).length, folhas: folhas.length,
+            carimbo: folhas[0].querySelector('.carimbo-tecnico').textContent.replace(/\s+/g, ' '), marcas: document.querySelectorAll('.marca-estudo-preliminar').length };
+    });
+    assert.deepEqual(r.perfil, { nome: 'Silva Instalações Elétricas', doc: '11.222.333/0001-81', larg: 300, alt: 100, logo: 'data:image/png;base64,' });
+    assert.match(r.validacao, /CNPJ válido/);
+    assert.equal(r.logosNasFolhas, r.folhas);
+    assert.match(r.carimbo, /RESP\. TÉCNICO: Ana Souza — CREA-MG 123456\s*EMPRESA: Silva Instalações Elétricas — 11\.222\.333\/0001-81 — \(31\) 99999-0000/);
+    assert.equal(r.marcas, 0);
+
+    // memorial em Word
+    const [baixado] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exportarMemorialDocx())]);
+    assert.match(baixado.suggestedFilename(), /^Memorial_Casa_terrea_3_quartos.*\.docx$/);
+    const zip = lerZipArmazenado(fs.readFileSync(await baixado.path()));
+    assert.ok(zip['word/media/imagem1.png'], 'logotipo no memorial');
+    const doc = zip['word/document.xml'].toString('utf8');
+    const texto = doc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    for (const trecho of ['MEMORIAL DESCRITIVO E DE CÁLCULO', 'Silva Instalações Elétricas', 'Ana Souza — CREA-MG 123456', '6. Quadro de circuitos', '7. Quantitativo de materiais', 'Parcela', 'NR-10']) assert.ok(texto.includes(trecho), trecho);
+    const circuitos = await p.evaluate(() => state.circuitosCalculados.length);
+    const tabelaCircuitos = doc.split('6. Quadro de circuitos')[1].split('</w:tbl>')[0];
+    assert.equal((tabelaCircuitos.match(/<w:tr>/g) || []).length, circuitos + 1, 'uma linha por circuito + cabeçalho');
+
+    // planilha: empresa no resumo
+    const [xlsx] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exportarParaExcel())]);
+    const resumo = await p.evaluate(b64 => { const wb = XLSX.read(b64, { type: 'base64' }); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }).slice(0, 4); }, fs.readFileSync(await xlsx.path()).toString('base64'));
+    assert.match(String(resumo[0][0]), /^Silva Instalações Elétricas - MEMORIAL/);
+    assert.deepEqual(resumo[1].slice(0, 1), ['Empresa:']);
+    assert.match(String(resumo[1][1]), /Silva Instalações Elétricas • CNPJ 11\.222\.333\/0001-81/);
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('proposta comercial: escopo, totais com BDI e desconto, extenso, numeração e impressão só da proposta', async () => {
+    const p = app.pagina;
+    const r = await p.evaluate(async () => {
+        selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
+        alterarMaoDeObra('bdiPct', 10);
+        abrirProposta();
+        const numero = state.projetoAtual.proposta.numero;
+        alterarCampoProposta('cliente.nome', 'João <img src=x onerror=alert(1)> Pereira');
+        alterarCampoProposta('cliente.documento', '52998224725');
+        alterarCampoProposta('cliente.endereco', 'Rua das Flores, 100 — Belo Horizonte/MG');
+        alterarCampoProposta('descontoPct', '5');
+        alterarCampoProposta('detalharMateriais', true);
+        const t = state.orcamentoMaoDeObra.totais;
+        const esperado = Proposta.calcularTotais({ material: t.material, maoDeObra: t.maoDeObra, bdiPct: 10, descontoPct: 5 });
+        const tela = { total: document.getElementById('lblTotalProposta').textContent, extenso: document.getElementById('lblExtensoProposta').textContent };
+        // impressão: só a proposta
+        const imprimirOriginal = window.print;
+        let classeNaImpressao = null;
+        window.print = () => { classeNaImpressao = document.body.classList.contains('imprimindo-proposta'); };
+        imprimirProposta();
+        await new Promise(res => setTimeout(res, 400));
+        window.print = imprimirOriginal;
+        window.dispatchEvent(new Event('afterprint'));            // o navegador avisa o fim da impressão
+        const folha = document.getElementById('containerPropostaImpressao');
+        const textoFolha = folha.textContent.replace(/\s+/g, ' ');
+        const salvo = exportarSnapshotEstado().projetoAtual.proposta;
+        // próximo projeto: próximo número
+        selecionarTemplateNovoProjeto('apartamento_2q'); confirmarIniciarNovoProjeto();
+        const proximo = obterPropostaProjeto().numero;
+        alterarMaoDeObra('bdiPct', 0);
+        return { numero, proximo, esperado, tela, classeNaImpressao, classeDepois: document.body.classList.contains('imprimindo-proposta'), textoFolha,
+            imagens: folha.querySelectorAll('img:not([src^="data:image"])').length, salvoCliente: salvo.cliente.nome, salvoDesconto: salvo.descontoPct,
+            anexo: /Lista de materiais \(quantidades\)/.test(textoFolha) };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.match(r.numero, /^\d{4}-\d{3}$/);
+    assert.equal(Number(r.proximo.slice(5)), Number(r.numero.slice(5)) + 1);
+    assert.equal(r.tela.total, Proposta_reais(r.esperado.total));
+    assert.equal(r.esperado.bdiPct, 10);
+    assert.ok(r.esperado.desconto > 0);
+    assert.equal(r.classeNaImpressao, true);
+    assert.equal(r.classeDepois, false);
+    for (const trecho of ['PROPOSTA COMERCIAL', `Nº ${r.numero}`, 'CPF 529.982.247-25', 'Rua das Flores, 100', 'Escopo dos serviços', 'Montagem do quadro de distribuição',
+        Proposta_reais(r.esperado.total), r.tela.extenso.replace(/^\(|\)$/g, ''), 'De acordo', 'Silva Instalações Elétricas']) assert.ok(r.textoFolha.includes(trecho), trecho);
+    assert.ok(r.anexo, 'anexo com a lista de materiais');
+    assert.equal(r.imagens, 0, 'o nome do cliente não pode injetar HTML');
+    assert.match(r.salvoCliente, /^João ‹img/);
+    assert.equal(r.salvoDesconto, 5);
+});
+
+/** Moeda no formato do app (o mesmo de js/proposta.js), para comparar com a tela. */
+function Proposta_reais(v) { return require('../../js/proposta.js').reais(v); }
+
+teste('DXF: a planta exportada (camadas, pavimentos lado a lado) é lida de volta pelo importador do app', async () => {
+    const fs = require('fs');
+    const p = app.pagina;
+    for (const modelo of ['casa_3q_suite', 'sobrado_3suites']) {
+        await p.evaluate(m => { selecionarTemplateNovoProjeto(m); confirmarIniciarNovoProjeto(); }, modelo);
+        const [baixado] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { exportarPlantaDXF(); })]);
+        assert.match(baixado.suggestedFilename(), /^Planta_.*\.dxf$/);
+        const texto = fs.readFileSync(await baixado.path()).toString('latin1');
+        const r = await p.evaluate(t => {
+            const lido = ImportadorDXF.analisar(t);
+            const nomes = lido.comodos.map(c => c.nome.toLowerCase());
+            const pavs = state.pavimentos.filter(pv => state.comodos.some(c => c.pavimentoId === pv.id)).map(pv => pv.nome.toUpperCase());
+            return { unidade: lido.unidade, total: state.comodos.length, achados: state.comodos.filter(c => nomes.includes(String(c.nome).toLowerCase())).length, pavs };
+        }, texto);
+        assert.equal(r.unidade, 'metros', modelo);
+        assert.ok(r.achados >= r.total - 1, `${modelo}: ${r.achados} de ${r.total} cômodos reconhecidos`);
+        for (const camada of ['PAREDES', 'TEXTO-AMBIENTES', 'PONTOS-TUG', 'PONTOS-ILUMINACAO', 'QUADRO', 'ELETRODUTOS-TETO', 'LOTE']) assert.ok(texto.includes(`\r\n  8\r\n${camada}\r\n`), `${modelo}: camada ${camada}`);
+        r.pavs.forEach(nome => assert.ok(texto.includes(nome.normalize('NFC')) || texto.includes(Buffer.from(nome, 'latin1').toString('latin1')), `${modelo}: título ${nome}`));
+    }
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('primeiros passos: tour depois do aceite dos termos (computador e celular) e novidades depois de atualizar', async () => {
+    const novo = await abrirApp({ viewport: { width: 1440, height: 900 } }, { semAceiteTermos: true, comTour: true });
+    try {
+        const p = novo.pagina;
+        const inicio = await p.evaluate(() => ({ tour: !document.getElementById('camadaTour').classList.contains('hidden'), termos: !document.getElementById('modalTermosUso').classList.contains('hidden') }));
+        assert.deepEqual(inicio, { tour: false, termos: true }, 'o tour espera o aceite dos termos');
+        await p.evaluate(() => { document.getElementById('chkAceiteTermos').checked = true; aceitarTermosUso(); });
+        await p.waitForFunction(() => !document.getElementById('camadaTour').classList.contains('hidden'));
+        const passos = await p.evaluate(async () => {
+            const lista = [];
+            const esperarAnimacao = () => new Promise(res => setTimeout(res, 260));   // o destaque desliza em 200 ms
+            for (let i = 0; i < PASSOS_TOUR.length; i++) {
+                await esperarAnimacao();
+                const d = document.getElementById('destaqueTour').getBoundingClientRect();
+                const c = document.getElementById('cartaoTour').getBoundingClientRect();
+                lista.push({ titulo: document.querySelector('#cartaoTour h4').textContent, largura: Math.round(d.width), cartaoNaTela: c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight });
+                if (i < PASSOS_TOUR.length - 1) avancarTour(1);
+            }
+            const alvo = document.getElementById('btnMenuArquivo').getBoundingClientRect();
+            avancarTour(-4);
+            await esperarAnimacao();
+            const d2 = document.getElementById('destaqueTour').getBoundingClientRect();
+            const destacaArquivo = Math.abs(d2.left - (alvo.left - 6)) < 2 && Math.abs(d2.width - (alvo.width + 12)) < 2;
+            avancarTour(4); avancarTour(1);            // concluir
+            return { lista, destacaArquivo, aberto: !document.getElementById('camadaTour').classList.contains('hidden'),
+                visto: localStorage.getItem('proeletrica_tour_visto'), versao: localStorage.getItem('proeletrica_versao_vista') };
+        });
+        assert.equal(passos.lista.length, 6);
+        assert.equal(passos.lista[0].largura, 0, 'boas-vindas no centro');
+        assert.ok(passos.lista.slice(1, 5).every(x => x.largura > 0), 'passos 2 a 5 destacam um elemento');
+        assert.ok(passos.lista.every(x => x.cartaoNaTela), 'cartão dentro da tela');
+        assert.ok(passos.destacaArquivo);
+        assert.deepEqual([passos.aberto, passos.visto], [false, '1']);
+        assert.equal(passos.versao, require('../../js/produto.js').VERSAO_APP);
+
+        // reabertura: sem tour; depois de "atualizar" da 4.1.0, a janela de novidades só com o que mudou
+        await p.evaluate(() => localStorage.setItem('proeletrica_versao_vista', '4.1.0'));
+        await p.reload({ waitUntil: 'load' });
+        await p.waitForFunction(() => window.appPronto === true);
+        const nov = await p.evaluate(() => ({ tour: !document.getElementById('camadaTour').classList.contains('hidden'),
+            novidades: !document.getElementById('modalNovidades').classList.contains('hidden'),
+            versoes: [...document.querySelectorAll('#corpoNovidades h4 .font-mono')].map(e => e.textContent) }));
+        assert.deepEqual(nov, { tour: false, novidades: true, versoes: [require('../../js/produto.js').VERSAO_APP] });
+        const depois = await p.evaluate(() => { fecharNovidades(); return localStorage.getItem('proeletrica_versao_vista'); });
+        assert.equal(depois, require('../../js/produto.js').VERSAO_APP);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+    // celular: as abas ficam na barra inferior
+    const cel = await abrirApp({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }, { comTour: true });
+    try {
+        const r = await cel.pagina.evaluate(async () => {
+            await new Promise(res => setTimeout(res, 600));
+            const aberto = !document.getElementById('camadaTour').classList.contains('hidden');
+            avancarTour(1); avancarTour(1);
+            await new Promise(res => setTimeout(res, 260));
+            const d = document.getElementById('destaqueTour').getBoundingClientRect();
+            const nav = document.querySelector('.mobile-bottom-nav').getBoundingClientRect();
+            const c = document.getElementById('cartaoTour').getBoundingClientRect();
+            encerrarTour();
+            return { aberto, naBarra: Math.abs(d.top - (nav.top - 6)) < 2, cartaoNaTela: c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight };
+        });
+        assert.deepEqual(r, { aberto: true, naBarra: true, cartaoNaTela: true });
+        assert.deepEqual(cel.erros, []);
+    } finally {
+        await cel.navegador.close();
     }
 });
