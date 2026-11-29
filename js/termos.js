@@ -19,7 +19,7 @@
     'use strict';
 
     // data da versão e, se houver mais de uma no mesmo dia, a revisão (AAAA-MM-DD.N)
-    const VERSAO_TERMOS = '2026-11-29.2';
+    const VERSAO_TERMOS = '2026-11-29.3';
     const CHAVE_ACEITE = 'proeletrica_aceite_termos';
 
     const SECOES = Object.freeze([
@@ -58,7 +58,8 @@
                 'A pesquisa de preços consulta lojas na internet apenas quando você pede, enviando somente o nome do material pesquisado.',
                 'O registro de erros fica no seu navegador. Um relatório de erro só sai do seu computador se você mesmo o baixar ou enviar ao suporte, e você escolhe se o arquivo do projeto vai junto.',
                 'Para apagar seus dados, exclua os projetos em Arquivo → Meus projetos ou limpe os dados do site no navegador. Guarde cópias .proeletrica dos projetos importantes.',
-                'A chave de licença (com o nome do titular e o número da licença) fica salva no seu navegador e é impressa nos documentos gerados, como prevê o contrato de uso; ela não é enviada a terceiros.'
+                'A chave de licença (com o nome do titular e o número da licença) fica salva no seu navegador e é impressa nos documentos gerados, como prevê o contrato de uso; ela não é enviada a terceiros.',
+                'Se a sua cópia usa a ativação online, ao ativar (e depois, ao renovar, a cada poucas semanas) o app envia ao servidor de ativação do fornecedor só a chave de licença, um identificador aleatório criado para este computador e o nome do computador que aparece na janela "Licença". Isso serve para contar os computadores da licença. O servidor guarda o número da licença, o titular, o plano e, de cada computador, esse identificador, o nome e as datas de ativação e renovação; não guarda seus projetos, o seu endereço IP nem a chave.'
             ]
         },
         {
@@ -67,6 +68,7 @@
                 'O PRO-ELÉTRICA CAD é protegido pela Lei nº 9.609/1998 (Lei do Software) e pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pertence ao titular indicado em "Sobre". Este contrato concede a você uma licença de uso não exclusiva e intransferível, para o titular da licença (a pessoa ou o escritório indicado na chave), nos limites do plano contratado. Nenhum direito de propriedade é transferido.',
                 'Sem autorização por escrito do titular, é proibido: copiar ou redistribuir o app ou a chave de licença; publicar o app em outro endereço; modificar, descompilar, desofuscar ou fazer engenharia reversa do código; contornar ou desativar a verificação da licença ou as marcas d\'água; revender, alugar, sublicenciar ou ceder o uso a terceiros; e remover avisos de direitos autorais ou de licença.',
                 'Os documentos gerados com licença (pranchas, proposta, memorial e DXF) trazem o nome do titular e o número da licença, para identificar cópias não autorizadas. Sem licença, as saídas levam a marca "versão gratuita".',
+                'Cada licença vale para o número de computadores do plano contratado (indicado na janela "Licença"). Com a ativação online, cada computador é ativado uma vez com internet e funciona sem internet entre as renovações automáticas. Trocar de computador é permitido pela lista de computadores da licença, com o limite de trocas informado no app; um computador sem uso por mais de 37 dias libera a vaga sozinho. Copiar a ativação de um computador para outro é proibido.',
                 'Em caso de violação, a licença pode ser revogada, sem prejuízo das medidas legais cabíveis. Os documentos e projetos que você criou continuam seus.'
             ]
         },

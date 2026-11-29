@@ -7,10 +7,16 @@
       e grava a chave pública em js/licenca.js. Guarde a chave privada com
       cuidado (cópia em local seguro): sem ela não dá para emitir licenças, e
       quem a tiver emite licenças em seu nome. Depois faça o commit de js/licenca.js.
+      Ativação online com limite de computadores (opcional, servidor_ativacao/):
+        npm run licenca -- criar-chaves-ativacao [--chave-privada-ativacao <arquivo>]
+      Cria a chave privada do SERVIDOR de ativação (ativacao-chave-privada.pem, fora do
+      controle de versão; vai só para o servidor) e grava a chave pública em js/licenca.js.
    2) A cada venda:
         npm run licenca -- emitir --titular "Fulano de Tal" [--documento 000.000.000-00]
                                   [--plano profissional|escritorio] [--validade 2027-12-31] [--id 123]
-      Mostra a chave para enviar ao cliente (sem --validade, a licença não vence).
+                                  [--computadores 3]
+      Mostra a chave para enviar ao cliente (sem --validade, a licença não vence; sem
+      --computadores, vale o padrão do plano: Profissional 2, Escritório 5).
    3) Para conferir uma chave:
         npm run licenca -- conferir PROEL1.xxxx.yyyy
    4) Chave vazada ou venda estornada (vale nas próximas versões do app):
@@ -30,6 +36,7 @@ const Licenca = require('../js/licenca.js');
 const RAIZ = path.join(__dirname, '..');
 const ARQUIVO_LICENCA_JS = path.join(RAIZ, 'js', 'licenca.js');
 const CHAVE_PRIVADA_PADRAO = path.join(RAIZ, 'licenca-chave-privada.pem');
+const CHAVE_PRIVADA_ATIVACAO_PADRAO = path.join(RAIZ, 'ativacao-chave-privada.pem');
 
 /** Par de chaves P-256: { privadaPem, publicaJwk } com o JWK em ordem fixa (kty, crv, x, y). */
 function criarParDeChaves() {
@@ -43,6 +50,13 @@ function gravarChavePublicaNoCodigo(codigo, jwk) {
     const re = /const CHAVE_PUBLICA_JSON = '[^']*';/;
     if (!re.test(codigo)) throw new Error('js/licenca.js: linha CHAVE_PUBLICA_JSON não encontrada.');
     return codigo.replace(re, `const CHAVE_PUBLICA_JSON = '${JSON.stringify({ kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y })}';`);
+}
+
+/** Texto de js/licenca.js com a chave pública da ativação online trocada. */
+function gravarChaveAtivacaoNoCodigo(codigo, jwk) {
+    const re = /const CHAVE_PUBLICA_ATIVACAO_JSON = '[^']*';/;
+    if (!re.test(codigo)) throw new Error('js/licenca.js: linha CHAVE_PUBLICA_ATIVACAO_JSON não encontrada.');
+    return codigo.replace(re, `const CHAVE_PUBLICA_ATIVACAO_JSON = '${JSON.stringify({ kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y })}';`);
 }
 
 /** O arquivo ficaria versionado pelo git? (dentro de um repositório e não ignorado) */
@@ -106,9 +120,27 @@ async function principal(argv) {
         console.log('Chave pública gravada em js/licenca.js: faça o commit dela e gere o pacote (npm run build:dist).');
         return;
     }
+    if (comando === 'criar-chaves-ativacao') {
+        const arquivo = path.resolve(op['chave-privada-ativacao'] && op['chave-privada-ativacao'] !== true ? op['chave-privada-ativacao'] : CHAVE_PRIVADA_ATIVACAO_PADRAO);
+        if (fs.existsSync(arquivo) && !op.substituir) {
+            throw new Error(`${arquivo} já existe. Para trocar (todos os computadores precisam ativar de novo), use --substituir.`);
+        }
+        if (arquivoVersionavel(arquivo)) {
+            throw new Error(`${arquivo} ficaria dentro do repositório sem estar no .gitignore. Use --chave-privada-ativacao com um caminho fora do repositório.`);
+        }
+        const par = criarParDeChaves();
+        fs.writeFileSync(arquivo, par.privadaPem, { mode: 0o600 });
+        fs.writeFileSync(ARQUIVO_LICENCA_JS, gravarChaveAtivacaoNoCodigo(fs.readFileSync(ARQUIVO_LICENCA_JS, 'utf8'), par.publicaJwk));
+        console.log(`Chave privada do servidor de ativação: ${arquivo}`);
+        console.log('  Ela vai SÓ para o servidor (variável CHAVE_PRIVADA_ATIVACAO_ARQUIVO ou CHAVE_PRIVADA_ATIVACAO; veja servidor_ativacao/LEIA-ME.md).');
+        console.log('  Nunca a envie por e-mail, chat ou commit: quem a tiver ativa computadores sem limite.');
+        console.log('Chave pública gravada em js/licenca.js. Configure também SERVIDOR_ATIVACAO em js/produto.js,');
+        console.log('faça o commit e gere o pacote (npm run build:dist).');
+        return;
+    }
     if (comando === 'emitir') {
         if (!fs.existsSync(arquivoPrivada)) throw new Error(`Chave privada não encontrada (${arquivoPrivada}). Rode antes: npm run licenca -- criar-chaves`);
-        const chave = emitir(fs.readFileSync(arquivoPrivada, 'utf8'), { titular: op.titular, documento: op.documento, plano: op.plano || 'profissional', validade: op.validade, id: op.id });
+        const chave = emitir(fs.readFileSync(arquivoPrivada, 'utf8'), { titular: op.titular, documento: op.documento, plano: op.plano || 'profissional', validade: op.validade, id: op.id, computadores: op.computadores });
         const conferida = await Licenca.verificar(chave);
         if (!conferida.valida) throw new Error(`A chave emitida não confere com a chave pública de js/licenca.js (${conferida.motivo}). A chave privada é a mesma que gerou a pública?`);
         console.log(chave);
@@ -126,9 +158,9 @@ async function principal(argv) {
         if (!r.valida) process.exitCode = 1;
         return;
     }
-    console.log('Comandos: criar-chaves | emitir --titular "Nome" [--documento X] [--plano profissional|escritorio] [--validade AAAA-MM-DD] [--id N] | conferir <chave> | revogar --id N');
+    console.log('Comandos: criar-chaves | criar-chaves-ativacao | emitir --titular "Nome" [--documento X] [--plano profissional|escritorio] [--validade AAAA-MM-DD] [--id N] [--computadores N] | conferir <chave> | revogar --id N');
 }
 
 if (require.main === module) principal(process.argv.slice(2)).catch(e => { console.error('Erro:', e.message); process.exitCode = 1; });
 
-module.exports = { criarParDeChaves, gravarChavePublicaNoCodigo, emitir, revogarNoCodigo, arquivoVersionavel };
+module.exports = { criarParDeChaves, gravarChavePublicaNoCodigo, gravarChaveAtivacaoNoCodigo, emitir, revogarNoCodigo, arquivoVersionavel };

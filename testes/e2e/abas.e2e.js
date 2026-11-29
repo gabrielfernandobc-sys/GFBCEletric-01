@@ -1243,6 +1243,120 @@ teste('licença: versão gratuita com marca nas saídas; a chave assinada ativa 
     assert.deepEqual(r, { plano: 'sem-licenciamento', gratuita: false, marca: '' });
 });
 
+teste('ativação online: limite de computadores, vaga trocada, uso sem internet e comprovante vencido', async () => {
+    const { criarParDeChaves, emitir } = require('../../scripts/licenca.js');
+    const { criarServico, referencia } = require('../../servidor_ativacao/regras.js');
+    const { armazenamentoNaMemoria } = require('../../servidor_ativacao/armazenamento.js');
+    const { criarAplicacao } = require('../../servidor_ativacao/servidor.js');
+    const parLicenca = criarParDeChaves();
+    const parAtivacao = criarParDeChaves();
+    const SERVIDOR = 'http://ativacao.pro-eletrica.teste';
+    const novoServico = agora => criarServico({ armazenamento: armazenamentoNaMemoria(), chavePrivadaAtivacao: parAtivacao.privadaPem, chavePublicaLicenca: parLicenca.publicaJwk, agora });
+    const servico = novoServico();
+    const aplicacao = criarAplicacao({ servico, limitePorMinuto: 1000 });
+    let semInternet = false;
+    let pedidos = 0;
+    // o servidor de ativação roda neste processo; o navegador chega a ele por page.route
+    const rotaAtivacao = async rota => {
+        if (semInternet) return rota.abort('internetdisconnected');
+        pedidos++;
+        const req = rota.request();
+        const u = new URL(req.url());
+        const r = await aplicacao.responder({ metodo: req.method(), caminho: u.pathname, cabecalhos: await req.allHeaders(), corpo: req.postData() || '', ip: 'e2e' });
+        return rota.fulfill({ status: r.status, headers: r.cabecalhos, body: r.corpo });
+    };
+    // chaves públicas e endereço do servidor trocados no código servido (no script solto ou no pacote minificado/ofuscado)
+    const sentinela = (texto, nome, valor) => texto.split(`'${nome}'`).join(`'${valor}'`).split(`"${nome}"`).join(`'${valor}'`);
+    const transformarJs = t => sentinela(sentinela(sentinela(t, 'PROELETRICA_CHAVE_PUBLICA_NAO_CONFIGURADA', JSON.stringify(parLicenca.publicaJwk)),
+        'PROELETRICA_CHAVE_ATIVACAO_NAO_CONFIGURADA', JSON.stringify(parAtivacao.publicaJwk)), 'PROELETRICA_SERVIDOR_ATIVACAO_NAO_CONFIGURADO', SERVIDOR);
+    const preparo = { transformarJs, rotas: [[`${SERVIDOR}/**`, rotaAtivacao]] };
+    const chave = emitir(parLicenca.privadaPem, { titular: 'Silva Instalações Elétricas', plano: 'profissional', id: '20261129-AAAAA' });
+    const saidas = p => p.evaluate(() => {
+        if (!state.comodos.length) { selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto(); }
+        gerarPranchasImpressao();
+        const marcas = [...document.querySelectorAll('#containerPranchasImpressaoCompleta .marca-versao-gratuita')].map(m => m.textContent);
+        return { marcas: [...new Set(marcas)], rodape: /Licenciado para: Silva Instalações Elétricas — licença nº 20261129-AAAAA/.test(document.getElementById('containerPranchasImpressaoCompleta').textContent),
+            dxf: JSON.stringify(modeloDxfProjeto()).includes('LICENÇA NÃO ATIVADA'), ativo: estadoLicenca().ativo, situacao: textoSituacaoLicenca() };
+    });
+    const ativarComChave = (p, k) => p.evaluate(async k => {
+        abrirLicenca();
+        const r = await ativarLicenca(k);
+        return { valida: r.valida, status: r.ativacao && r.ativacao.status, usados: r.ativacao && r.ativacao.corpo.usados, erro: r.ativacao && r.ativacao.corpo.erro,
+            janela: document.getElementById('corpoLicenca').textContent.replace(/\s+/g, ' '), id: dispositivoAtual().id };
+    }, k);
+    const computadorA = await abrirApp({}, preparo);
+    const computadorB = await abrirApp({}, preparo);
+    const computadorC = await abrirApp({}, preparo);
+    try {
+        const A = computadorA.pagina, B = computadorB.pagina, C = computadorC.pagina;
+        // A: a chave ativa a licença e o computador (1 de 2), sem marca nas saídas
+        const a1 = await ativarComChave(A, chave);
+        assert.deepEqual([a1.valida, a1.status, a1.usados], [true, 200, 1]);
+        assert.match(a1.janela, /Licença Profissional ativa.*até 2 computadores.*Este computador está ativado.*Funciona sem internet até/);
+        assert.match(a1.janela, /Computadores desta licença: 1 de 2/);
+        const a1Saidas = await saidas(A);
+        assert.deepEqual([a1Saidas.marcas, a1Saidas.rodape, a1Saidas.dxf, a1Saidas.ativo], [[], true, false, true]);
+        assert.match(a1Saidas.situacao, /^Profissional — Silva Instalações Elétricas, sem vencimento\. Computador ativado \(funciona sem internet até \d{2}\/\d{2}\/\d{4}\)\.$/);
+        // sem internet, A continua licenciado (o comprovante vale 30 dias), inclusive depois de reabrir
+        semInternet = true;
+        await A.reload({ waitUntil: 'load' });
+        await A.waitForFunction(() => window.appPronto === true);
+        const offline = await A.evaluate(async () => { await conferirLicencaArmazenada(); await sincronizarAtivacao(); return estadoLicenca().ativo; });
+        assert.equal(offline, true);
+        assert.deepEqual((await saidas(A)).marcas, []);
+        semInternet = false;
+        // B: 2 de 2
+        const b1 = await ativarComChave(B, chave);
+        assert.deepEqual([b1.status, b1.usados], [200, 2]);
+        // C: limite atingido → saídas com "licença não ativada" e a lista para escolher qual computador dá a vaga
+        const c1 = await ativarComChave(C, chave);
+        assert.deepEqual([c1.valida, c1.status, c1.erro], [true, 409, 'limite']);
+        assert.match(c1.janela, /Este computador não está ativado.*Computadores desta licença: 2 de 2.*Usar a vaga deste.*Usar a vaga deste/);
+        const c1Saidas = await saidas(C);
+        assert.deepEqual([c1Saidas.marcas, c1Saidas.rodape, c1Saidas.dxf, c1Saidas.ativo], [['LICENÇA NÃO ATIVADA'], false, true, false]);
+        assert.match(c1Saidas.situacao, /este computador não está ativado/);
+        const c2 = await C.evaluate(async ref => {
+            const botao = [...document.querySelectorAll('#corpoLicenca button')].find(b => (b.getAttribute('onclick') || '').includes(ref));
+            botao.click();
+            for (let i = 0; i < 50 && !estadoLicenca().ativo; i++) await new Promise(r => setTimeout(r, 100));
+            return { ativo: estadoLicenca().ativo, janela: document.getElementById('corpoLicenca').textContent.replace(/\s+/g, ' ') };
+        }, referencia('20261129-AAAAA', a1.id));
+        assert.equal(c2.ativo, true);
+        assert.match(c2.janela, /Este computador está ativado.*2 de 2/);
+        assert.deepEqual((await saidas(C)).marcas, []);
+        // A perdeu a vaga: na renovação, o app sabe que foi desativado e volta a marcar as saídas
+        const a2 = await A.evaluate(async () => {
+            const r = await ativarComputador({ silenciosa: true, renovacao: true });
+            const antes = estadoLicenca().ativo;
+            await sincronizarAtivacao();   // não volta a pedir a vaga sozinho
+            abrirLicenca();
+            return { status: r.status, antes, depois: estadoLicenca().ativo, janela: document.getElementById('corpoLicenca').textContent.replace(/\s+/g, ' ') };
+        });
+        assert.deepEqual([a2.status, a2.antes, a2.depois], [404, false, false]);
+        assert.match(a2.janela, /Este computador não está ativado.*foi desativado da licença/);
+        assert.deepEqual((await saidas(A)).marcas, ['LICENÇA NÃO ATIVADA']);
+        // B com comprovante vencido (emitido há 40 dias) e sem internet: marca; com internet, renova sozinho
+        const antigo = novoServico(() => new Date(Date.now() - 40 * 86400000));
+        const vencido = await antigo.ativar({ chave, dispositivo: { id: b1.id } });
+        semInternet = true;
+        const b2 = await B.evaluate(async t => { gravarAtivacao({ token: t }); const r = await sincronizarAtivacao(); return { status: r && r.status, ativo: estadoLicenca().ativo, motivo: estadoLicenca().ativacao.motivo }; }, vencido.corpo.token);
+        assert.deepEqual([b2.status, b2.ativo], [0, false]);
+        assert.match(b2.motivo, /venceu em .*conecte-se à internet para renovar/);
+        assert.deepEqual((await saidas(B)).marcas, ['LICENÇA NÃO ATIVADA']);
+        semInternet = false;
+        const b3 = await B.evaluate(async () => { const r = await sincronizarAtivacao(); return { status: r && r.status, ativo: estadoLicenca().ativo }; });
+        assert.deepEqual(b3, { status: 200, ativo: true });
+        // C remove a licença: a vaga é liberada no servidor
+        await C.evaluate(async () => { await removerLicenca(); });
+        const situacao = await servico.situacao({ chave });
+        assert.deepEqual([situacao.corpo.usados, situacao.corpo.dispositivos.map(d => d.nome)], [1, [situacao.corpo.dispositivos[0].nome]]);
+        assert.ok(pedidos >= 7, `pedidos ao servidor: ${pedidos}`);
+        for (const c of [computadorA, computadorB, computadorC]) assert.deepEqual(c.erros, []);
+    } finally {
+        await Promise.all([computadorA, computadorB, computadorC].map(c => c.navegador.close()));
+    }
+});
+
 teste('origem autorizada: fora dos endereços da lista, aviso fixo e marca "cópia não autorizada" nas saídas', async () => {
     // a lista é trocada no js/produto.js servido (só no modo repositório; nos pacotes o código está minificado)
     if (process.env.E2E_RAIZ) return;

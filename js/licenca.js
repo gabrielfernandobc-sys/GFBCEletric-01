@@ -26,6 +26,16 @@
     const CHAVE_PUBLICA_JSON = 'PROELETRICA_CHAVE_PUBLICA_NAO_CONFIGURADA';
     const PREFIXO = 'PROEL1';
 
+    // Ativação online (servidor_ativacao/): chave pública que confere os comprovantes de ativação de cada
+    // computador. `npm run licenca -- criar-chaves-ativacao` grava aqui; não edite à mão.
+    const CHAVE_PUBLICA_ATIVACAO_JSON = 'PROELETRICA_CHAVE_ATIVACAO_NAO_CONFIGURADA';
+    const PREFIXO_ATIVACAO = 'PROAT1';
+    // Comprovante de ativação: vale 30 dias sem internet (o servidor pode mudar); passada a metade do prazo,
+    // o app renova sozinho quando houver conexão
+    const VALIDADE_ATIVACAO_DIAS = 30;
+    // Computadores por licença quando a chave não traz o limite
+    const COMPUTADORES_PADRAO = Object.freeze({ profissional: 2, escritorio: 5 });
+
     // Licenças revogadas (número da licença): atualize a cada versão com `npm run licenca -- revogar --id N`.
     // Uma chave vazada ou estornada deixa de valer nas cópias atualizadas do app.
     const LICENCAS_REVOGADAS = Object.freeze([]);
@@ -41,6 +51,10 @@
 
     function chavePublicaPadrao() {
         return CHAVE_PUBLICA_JSON.charAt(0) === '{' ? JSON.parse(CHAVE_PUBLICA_JSON) : null;
+    }
+
+    function chaveAtivacaoPadrao() {
+        return CHAVE_PUBLICA_ATIVACAO_JSON.charAt(0) === '{' ? JSON.parse(CHAVE_PUBLICA_ATIVACAO_JSON) : null;
     }
 
     function bytesParaB64url(bytes) {
@@ -147,12 +161,13 @@
         return !!x && mod(x[0], N) === r;
     }
 
-    /** Separa a chave em partes e lê os dados (sem conferir a assinatura). */
-    function decodificar(texto) {
+    /** Separa a chave (ou o comprovante de ativação) em partes e lê os dados, sem conferir a assinatura. */
+    function decodificar(texto, prefixo) {
+        const pre = prefixo || PREFIXO;
         const limpo = String(texto || '').replace(/\s+/g, '');
         const partes = limpo.split('.');
-        if (partes.length !== 3 || partes[0] !== PREFIXO || !/^[A-Za-z0-9_-]+$/.test(partes[1]) || !/^[A-Za-z0-9_-]+$/.test(partes[2])) {
-            return { erro: 'Formato de chave inválido: copie a chave inteira, começando por PROEL1.' };
+        if (partes.length !== 3 || partes[0] !== pre || !/^[A-Za-z0-9_-]+$/.test(partes[1]) || !/^[A-Za-z0-9_-]+$/.test(partes[2])) {
+            return { erro: pre === PREFIXO ? 'Formato de chave inválido: copie a chave inteira, começando por PROEL1.' : 'Comprovante de ativação inválido.' };
         }
         let dados;
         try { dados = JSON.parse(deUtf8(b64urlParaBytes(partes[1]))); } catch (e) { return { erro: 'Chave corrompida.' }; }
@@ -170,7 +185,8 @@
         const d = dados || {};
         const plano = PLANOS[d.p] && d.p !== 'gratuito' ? d.p : null;
         if (d.v !== 1 || !plano) return { valida: false, motivo: 'Chave de uma versão ou plano que este app não reconhece.' };
-        const licenca = { id: String(d.id || ''), titular: String(d.t || ''), documento: String(d.d || ''), plano, nomePlano: PLANOS[plano].nome, emissao: d.e || null, validade: d.x || null };
+        const computadores = Number.isInteger(d.m) && d.m > 0 ? d.m : COMPUTADORES_PADRAO[plano];
+        const licenca = { id: String(d.id || ''), titular: String(d.t || ''), documento: String(d.d || ''), plano, nomePlano: PLANOS[plano].nome, emissao: d.e || null, validade: d.x || null, computadores };
         const revogadas = op.revogadas || LICENCAS_REVOGADAS;
         if (!licenca.id || revogadas.includes(licenca.id)) {
             return { valida: false, motivo: licenca.id ? `A licença nº ${licenca.id} foi revogada. Fale com o suporte.` : 'Chave sem número de licença.', licenca };
@@ -263,7 +279,53 @@
         if (!/^[A-Za-z0-9._-]{1,40}$/.test(id)) throw new Error('Número da licença: use só letras, números, ponto, hífen ou sublinhado (até 40).');
         const dados = { v: 1, id, t: String(op.titular).trim().slice(0, 120), p: op.plano, e: op.emissao || new Date().toISOString().slice(0, 10), x: op.validade || null };
         if (op.documento) dados.d = String(op.documento).trim().slice(0, 30);
+        if (op.computadores !== undefined && op.computadores !== null && op.computadores !== '') {
+            const m = Number(op.computadores);
+            if (!Number.isInteger(m) || m < 1 || m > 100) throw new Error('Computadores: um número inteiro de 1 a 100.');
+            dados.m = m;
+        }
         return dados;
+    }
+
+    // ---------------------------------------------------------------------
+    // Comprovante de ativação de um computador (emitido pelo servidor_ativacao)
+    // ---------------------------------------------------------------------
+    /** Dados do comprovante: licença, computador, emissão e validade (dias). */
+    function montarDadosAtivacao(p) {
+        const op = p || {};
+        if (!/^[A-Za-z0-9._-]{1,40}$/.test(String(op.licencaId || ''))) throw new Error('Número da licença inválido.');
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(String(op.dispositivoId || ''))) throw new Error('Identificador do computador inválido.');
+        const emissao = op.emissao || new Date().toISOString().slice(0, 10);
+        return { v: 1, l: String(op.licencaId), d: String(op.dispositivoId), e: emissao, x: somarDias(emissao, op.validadeDias || VALIDADE_ATIVACAO_DIAS) };
+    }
+
+    function textoAtivacaoParaAssinar(dados) {
+        return `${PREFIXO_ATIVACAO}.${bytesParaB64url(utf8(JSON.stringify(dados)))}`;
+    }
+
+    /**
+     * Confere o comprovante deste computador (síncrono, JavaScript puro): assinatura do servidor de
+     * ativação, licença e computador certos e validade (com a mesma tolerância da licença).
+     * opcoes: { chavePublicaAtivacao, licencaId, dispositivoId, hoje }.
+     */
+    function verificarAtivacaoSincrona(token, opcoes) {
+        const op = opcoes || {};
+        const jwk = op.chavePublicaAtivacao || chaveAtivacaoPadrao();
+        if (!jwk) return { valida: false, motivo: 'A ativação online não foi configurada nesta cópia do app.' };
+        if (!token) return { valida: false, motivo: 'Este computador ainda não foi ativado.' };
+        const dec = decodificar(token, PREFIXO_ATIVACAO);
+        if (dec.erro) return { valida: false, motivo: dec.erro };
+        let ok = false;
+        try { ok = verificarSemWebCrypto(jwk, utf8(dec.assinado), dec.assinatura); } catch (e) { ok = false; }
+        if (!ok) return { valida: false, motivo: 'Comprovante de ativação com assinatura inválida.' };
+        const d = dec.dados || {};
+        if (d.v !== 1 || d.l !== op.licencaId) return { valida: false, motivo: 'O comprovante de ativação é de outra licença.' };
+        if (d.d !== op.dispositivoId) return { valida: false, motivo: 'O comprovante de ativação é de outro computador.' };
+        const hoje = op.hoje || new Date().toISOString().slice(0, 10);
+        const prazo = Math.max(1, Math.round((Date.parse(d.x + 'T00:00:00Z') - Date.parse(d.e + 'T00:00:00Z')) / 86400000)) || VALIDADE_ATIVACAO_DIAS;
+        const ativacao = { licenca: d.l, dispositivo: d.d, emissao: d.e, expira: d.x, renovarEm: somarDias(d.e, Math.ceil(prazo / 2)) };
+        if (somarDias(d.x, TOLERANCIA_DIAS) < hoje) return { valida: false, motivo: `A ativação deste computador venceu em ${String(d.x).split('-').reverse().join('/')}: conecte-se à internet para renovar.`, ativacao };
+        return { valida: true, motivo: d.x < hoje ? 'Ativação vencida: conecte-se à internet para renovar.' : null, ativacao, renovar: hoje >= ativacao.renovarEm };
     }
 
     /** "PROEL1.<dados>" — o texto que é assinado. */
@@ -276,7 +338,9 @@
         return `${assinado}.${bytesParaB64url(assinaturaBytes)}`;
     }
 
-    return Object.freeze({ PREFIXO, PLANOS, LICENCAS_REVOGADAS, TOLERANCIA_DIAS, chavePublicaPadrao, chavePublicaConfigurada: () => !!chavePublicaPadrao(), decodificar, verificar, verificarSincrono,
+    return Object.freeze({ PREFIXO, PREFIXO_ATIVACAO, PLANOS, LICENCAS_REVOGADAS, TOLERANCIA_DIAS, VALIDADE_ATIVACAO_DIAS, COMPUTADORES_PADRAO,
+        chavePublicaPadrao, chavePublicaConfigurada: () => !!chavePublicaPadrao(), chaveAtivacaoPadrao, ativacaoConfigurada: () => !!chaveAtivacaoPadrao(),
+        decodificar, verificar, verificarSincrono, montarDadosAtivacao, textoAtivacaoParaAssinar, verificarAtivacaoSincrona, somarDias,
         origemAutorizada, ipLocal, sha256, verificarSemWebCrypto,
         montarDados, textoParaAssinar, montarChave, bytesParaB64url, b64urlParaBytes });
 });

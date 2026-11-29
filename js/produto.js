@@ -31,7 +31,7 @@
      * Sempre aceitos: arquivo local, app instalado, localhost, 127.0.0.1, IPs da rede local e nomes .local.
      */
     const ORIGENS_AUTORIZADAS = Object.freeze([]);
-    const VERSAO_APP = '4.4.0';
+    const VERSAO_APP = '4.5.0';
     const DATA_VERSAO = '2026-11-29';
 
     /**
@@ -43,6 +43,15 @@
     /** Página de compra da licença (Hotmart, Kiwify, Mercado Pago...): aparece na janela "Licença". */
     const LINK_COMPRA = null;
 
+    /**
+     * Endereço do servidor de ativação online (servidor_ativacao/), ex.: 'https://ativacao.suaempresa.com.br'.
+     * Com ele e a chave pública da ativação em js/licenca.js (npm run licenca -- criar-chaves-ativacao), cada
+     * computador precisa ser ativado uma vez com internet e a licença respeita o limite de computadores.
+     * Enquanto não for configurado, a licença funciona só com a chave (sem limite de computadores).
+     */
+    const SERVIDOR_ATIVACAO = 'PROELETRICA_SERVIDOR_ATIVACAO_NAO_CONFIGURADO';
+    const servidorAtivacao = () => (/^https?:\/\/[^\s/]+/.test(SERVIDOR_ATIVACAO) ? SERVIDOR_ATIVACAO.replace(/\/+$/, '') : null);
+
     /** Bibliotecas de terceiros distribuídas com o app e suas licenças (textos em libs/). */
     const LICENCAS = Object.freeze([
         { nome: 'three.js (r128) e OrbitControls', uso: 'Maquete 3D', licenca: 'MIT', arquivo: 'libs/LICENSE-three.txt', site: 'https://threejs.org' },
@@ -53,6 +62,13 @@
 
     /** Registro de mudanças (a mais nova primeiro): janela "Novidades" e seção do "Sobre". */
     const NOVIDADES = Object.freeze([
+        Object.freeze({ versao: '4.5.0', data: '2026-11-29', itens: Object.freeze([
+            'Ativação online (quando a sua cópia usa): cada licença vale para um número de computadores (Profissional 2, Escritório 5, ou o da sua chave).',
+            'Ative o computador uma vez com internet; depois o app funciona sem internet e renova a ativação sozinho quando houver conexão.',
+            'Janela Licença: lista dos computadores da licença, nome deste computador, desativar um computador e usar a vaga de outro.',
+            'Computador sem ativação válida: as saídas levam a marca "licença não ativada".',
+            'Termos de uso: privacidade da ativação e limite de computadores no contrato de licença; o app pede um novo aceite.'
+        ]) }),
         Object.freeze({ versao: '4.4.0', data: '2026-11-29', itens: Object.freeze([
             'Contrato de licença de uso (EULA) nos termos de uso: o app pede um novo aceite.',
             'A licença é conferida de novo a cada saída (pranchas, proposta, memorial e DXF).',
@@ -161,5 +177,5 @@
         return linhas.join('\n');
     }
 
-    return Object.freeze({ NOME, TITULAR_DIREITOS, COPYRIGHT, ORIGENS_AUTORIZADAS, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LINK_COMPRA, LICENCAS, NOVIDADES, MAX_ERROS, compararVersoes, novidadesDesde, registrarErro, montarRelatorio, resumoRelatorio });
+    return Object.freeze({ NOME, TITULAR_DIREITOS, COPYRIGHT, ORIGENS_AUTORIZADAS, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LINK_COMPRA, SERVIDOR_ATIVACAO, servidorAtivacao, LICENCAS, NOVIDADES, MAX_ERROS, compararVersoes, novidadesDesde, registrarErro, montarRelatorio, resumoRelatorio });
 });

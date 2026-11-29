@@ -141,7 +141,7 @@
                     `DATA: ${new Date().toLocaleDateString('pt-BR')} — UNIDADES: METROS — ESCALA 1:1`,
                     'Gerado pelo PRO-ELÉTRICA CAD. Confira as medidas e a norma vigente.',
                     licencaDxf.rodape ? licencaDxf.rodape.toUpperCase() : '',
-                    ...(licencaDxf.marcas || []).map(m => `${m === TEXTO_VERSAO_GRATUITA ? 'VERSÃO GRATUITA' : 'CÓPIA NÃO AUTORIZADA'} — ${m}`)
+                    ...(licencaDxf.marcas || []).map(m => `${rotuloMarcaLicenca(m)} — ${m}`)
                 ].filter(Boolean);
                 linhas.forEach((texto, i) => entidades.push({ tipo: 'texto', camada: 'CARIMBO', x: primeiro.x, y: primeiro.y - 0.8 - i * 0.4, altura: 0.22, texto }));
             }
@@ -203,7 +203,7 @@
             if (!assinado) blocos.push({ tipo: 'paragrafo', alinhar: 'centro', partes: [{ texto: 'ESTUDO PRELIMINAR — sem responsável técnico informado', negrito: true }] });
             // licença conferida de novo nesta saída (js/app/25-licenca.js)
             const licencaMemorial = (typeof conferirLicencaParaSaida === 'function') ? conferirLicencaParaSaida() : { rodape: '', marcas: [] };
-            (licencaMemorial.marcas || []).forEach(m => blocos.push({ tipo: 'paragrafo', alinhar: 'centro', partes: [{ texto: `${m === TEXTO_VERSAO_GRATUITA ? 'VERSÃO GRATUITA' : 'CÓPIA NÃO AUTORIZADA'} — ${m}`, negrito: true }] }));
+            (licencaMemorial.marcas || []).forEach(m => blocos.push({ tipo: 'paragrafo', alinhar: 'centro', partes: [{ texto: `${rotuloMarcaLicenca(m)} — ${m}`, negrito: true }] }));
 
             blocos.push({ tipo: 'titulo', nivel: 1, texto: '1. Identificação' });
             blocos.push({ tipo: 'tabela', larguras: [1.2, 3], linhas: [

@@ -12,7 +12,7 @@ test('licença: chave emitida com a chave privada é aceita e traz titular, plan
     const chave = emitir(par.privadaPem, { titular: 'Silva Instalações Elétricas', documento: '11.222.333/0001-81', plano: 'escritorio', validade: '2027-11-30', id: '42', emissao: '2026-11-29' });
     assert.match(chave, /^PROEL1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{86}$/);
     const r = await Licenca.verificar(chave, op);
-    assert.deepEqual(r, { valida: true, motivo: null, emTolerancia: false, licenca: { id: '42', titular: 'Silva Instalações Elétricas', documento: '11.222.333/0001-81', plano: 'escritorio', nomePlano: 'Escritório', emissao: '2026-11-29', validade: '2027-11-30' } });
+    assert.deepEqual(r, { valida: true, motivo: null, emTolerancia: false, licenca: { id: '42', titular: 'Silva Instalações Elétricas', documento: '11.222.333/0001-81', plano: 'escritorio', nomePlano: 'Escritório', emissao: '2026-11-29', validade: '2027-11-30', computadores: 5 } });
     // a conferência síncrona (usada a cada saída) dá o mesmo resultado
     assert.deepEqual(Licenca.verificarSincrono(chave, op), r);
     // espaços e quebras de linha do e-mail não atrapalham

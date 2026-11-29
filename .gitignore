@@ -22,3 +22,7 @@ licenca-chave-privada.pem
 *.pfx
 dist-ofuscado/
 dist-minificado/
+
+# Chave privada do servidor de ativação online e dados das ativações (servidor_ativacao/)
+ativacao-chave-privada.pem
+servidor_ativacao/dados/

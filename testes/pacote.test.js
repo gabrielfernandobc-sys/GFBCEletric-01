@@ -87,3 +87,18 @@ test('pacote: a verificação recusa arquivo de desenvolvimento e referência qu
 test('pacote: minificação do HTML tira comentários e indentação, sem juntar palavras', () => {
     assert.equal(minificarHtml('<div>\n    <!-- nota -->\n    <b>a</b>\n    <i>b</i>   \n\n\n</div>'), '<div>\n<b>a</b>\n<i>b</i>\n</div>');
 });
+
+test('pacote: sem o servidor de ativação e com aviso quando a ativação online está configurada pela metade', () => {
+    const { avisoAtivacao } = require('../scripts/construir-pacote.js');
+    assert.ok(PROIBIDOS.includes('servidor_ativacao'));
+    assert.ok(!r.arquivos.some(f => f.startsWith('servidor_ativacao/')));
+    const L = (ativacao, licenca) => ({ ativacaoConfigurada: () => ativacao, chavePublicaConfigurada: () => licenca });
+    const P = url => ({ servidorAtivacao: () => url });
+    assert.equal(avisoAtivacao(L(false, true), P(null)), null, 'sem ativação online: nada a avisar');
+    assert.equal(avisoAtivacao(L(true, true), P('https://ativacao.exemplo.com.br')), null);
+    assert.match(avisoAtivacao(L(true, true), P(null)), /falta SERVIDOR_ATIVACAO/);
+    assert.match(avisoAtivacao(L(false, true), P('https://ativacao.exemplo.com.br')), /criar-chaves-ativacao/);
+    assert.match(avisoAtivacao(L(true, true), P('http://ativacao.exemplo.com.br')), /HTTPS/);
+    assert.equal(avisoAtivacao(L(true, true), P('http://localhost:8787')), null);
+    assert.match(avisoAtivacao(L(true, false), P('https://ativacao.exemplo.com.br')), /chave pública das licenças/);
+});

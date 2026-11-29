@@ -421,11 +421,11 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
 
         # Arquivos estáticos: bloqueia pastas/arquivos ocultos (.git, .env), a pasta
         # de projetos (acessível apenas pela API), as pastas de desenvolvimento
-        # (node_modules, scripts, testes) e extensões fora da lista permitida.
+        # (node_modules, scripts, testes, servidor_ativacao) e extensões fora da lista permitida.
         partes = [p for p in caminho.split('/') if p]
         ext = os.path.splitext(caminho)[1].lower()
         if (any(p.startswith('.') for p in partes)
-                or (partes and partes[0] in ('projetos', 'node_modules', 'scripts', 'testes', 'dist'))
+                or (partes and partes[0] in ('projetos', 'node_modules', 'scripts', 'testes', 'dist', 'servidor_ativacao'))
                 or (partes and partes[-1].lower() in ARQUIVOS_DESENVOLVIMENTO)
                 or ext not in EXTENSOES_ESTATICAS):
             self.send_error(404, 'Arquivo não encontrado')
