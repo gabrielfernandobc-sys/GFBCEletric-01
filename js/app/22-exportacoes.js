@@ -223,6 +223,7 @@
             blocos.push({ tipo: 'lista', itens: [
                 'ABNT NBR 5410 — Instalações elétricas de baixa tensão.',
                 conc.nome ? `${conc.nome} — ${conc.norma || 'norma de fornecimento em baixa tensão'}${d.fonteCategorias ? ' (' + d.fonteCategorias + ')' : ' (categorias de atendimento de referência: conferir na edição vigente)'}.` : 'Norma de fornecimento da distribuidora local.',
+                ...(d.fatores ? [`Fatores de demanda: ${d.fatores.resumo}.`] : []),
                 'NR-10 — Segurança em instalações e serviços em eletricidade.'
             ] });
 
@@ -237,12 +238,15 @@
                 ['Esquema de aterramento', state.esquemaAterramento || '—']
             ] });
             blocos.push({ tipo: 'titulo', nivel: 2, texto: 'Cálculo da demanda por parcelas' });
-            const parcelas = [
-                ['(a) Iluminação e tomadas de uso geral', d.parcelaA], ['(b) Aparelhos de aquecimento', d.parcelaB], ['(c) Condicionadores de ar', d.parcelaC],
-                ['(d) Outras cargas', d.parcelaD], ['(e) Recarga de veículos elétricos', d.parcelaE]
-            ].filter(([, v]) => v && v.potKW > 0);
-            blocos.push({ tipo: 'tabela', cabecalho: ['Parcela', 'Potência instalada', 'Demanda'], larguras: [3, 1.2, 1.2],
-                linhas: parcelas.map(([nome, v]) => [nome, { texto: `${fmt(v.potKW, 2)} kW`, alinhar: 'direita' }, { texto: `${fmt(v.demKW, 2)} kW`, alinhar: 'direita' }]) });
+            // cada parcela com o fator e a fonte (norma conferida, valor conhecido ou valor de referência)
+            const linhasDemanda = [];
+            if (d.parcelaA && d.parcelaA.potKW > 0) linhasDemanda.push(['(a) Iluminação e tomadas de uso geral', d.parcelaA.potKW, d.parcelaA.demKW, d.parcelaA.demKW / d.parcelaA.potKW, d.parcelaA.fonte]);
+            (d.grupos || []).forEach(g => linhasDemanda.push([g.nome, g.potKW, g.demKW, g.fd, g.fonte]));
+            blocos.push({ tipo: 'tabela', cabecalho: ['Parcela', 'Potência instalada', 'Fator', 'Demanda', 'Fonte do fator'], larguras: [2.2, 1, 0.7, 1, 3],
+                linhas: linhasDemanda.map(([nome, pot, dem, fd, fonte]) => [nome, { texto: `${fmt(pot, 2)} kW`, alinhar: 'direita' }, { texto: `${fmt(fd * 100, 0)}%`, alinhar: 'direita' }, { texto: `${fmt(dem, 2)} kW`, alinhar: 'direita' }, fonte]) });
+            if (d.fatores && d.fatores.pendentes.length) {
+                blocos.push({ tipo: 'paragrafo', alinhar: 'justificado', texto: `Atenção: ${d.fatores.pendentes.length} fator(es) de demanda acima são valores de referência (${d.fatores.via === 'distribuidora' ? 'sem dado da distribuidora' : d.fatores.viaTexto}). Confira com a norma vigente da concessionária antes de protocolar o projeto.` });
+            }
 
             blocos.push({ tipo: 'titulo', nivel: 1, texto: '5. Critérios de dimensionamento' });
             blocos.push({ tipo: 'lista', itens: [

@@ -114,6 +114,7 @@
                     <ul class="list-disc pl-4 text-[11px] text-slate-300 space-y-0.5">
                         <li>ABNT NBR 5410 (instalações elétricas de baixa tensão): Tabelas 35 a 37, 40, 42, 47 e 58.</li>
                         <li>Distribuidoras conferidas com a norma oficial: ${Object.values(NBR5410.CONCESSIONARIAS).filter(c => c.fonteCategorias).map(c => `${escHtml(c.nome)} (${escHtml(c.fonteCategorias)})`).join('; ')}. As demais usam valores de referência: confira o padrão de entrada na norma vigente.</li>
+                        <li>Fatores de demanda conferidos no PDF da norma: ${Object.values(NBR5410.PERFIS_FATORES).filter(p => p.origem === 'norma').map(p => `${escHtml(p.fonte.norma)} (${escHtml(p.fonte.revisao)}, conferida em ${escHtml(p.fonte.conferidoEm.split('-').reverse().join('/'))})`).join('; ')}. Sem PDF, vale a referência do grupo econômico ou da região (norma &gt; conhecido &gt; referência), sempre marcada como "valor de referência".</li>
                         <li>Tabela de preços de referência: ${escHtml(typeof DATA_TABELA_PRECOS_REFERENCIA !== 'undefined' ? DATA_TABELA_PRECOS_REFERENCIA : '—')}.</li>
                     </ul>
                 </section>

@@ -190,13 +190,13 @@ test('distribuirFases: 1P na fase menos carregada, 2P no melhor par', () => {
     assert.deepEqual(N.distribuirFases([], 'trifasico').fases, []);
 });
 
-test('calcularDemanda (CPFL): parcela a por faixas', () => {
+test('calcularDemanda (tabela genérica, referência nacional): parcela a por faixas', () => {
     // 3 kW de iluminação + TUG: 1×0,86 + 1×0,75 + 1×0,65 = 2,26 kW
-    const d = N.calcularDemanda(1000, 2000, [], 'monofasico', 'cpfl');
+    const d = N.calcularDemanda(1000, 2000, [], 'monofasico', 'prodist_nacional');
     perto(d.parcelaA.demKW, 2.26, 1e-9);
     assert.equal(d.parcelaA.memoria.length, 3);
     perto(d.demandaTotalkVA, 2.26 / 0.95, 1e-9);
-    assert.equal(d.categoriaAtend.id, 'M1');
+    assert.equal(d.categoriaAtend.id, 'M');
 });
 
 test('calcularDemanda: classifica aquecimento, ar-condicionado e outras cargas', () => {
@@ -205,7 +205,7 @@ test('calcularDemanda: classifica aquecimento, ar-condicionado e outras cargas',
         { nome: 'Torneira Elétrica', pot: 5500 },
         { nome: 'Ar (12k BTU)', pot: 1400 },
         { nome: 'Máquina de lavar roupa', pot: 1000 }
-    ], 'bifasico', 'cpfl');
+    ], 'bifasico', 'prodist_nacional');
     perto(d.parcelaB.potKW, 11);
     assert.equal(d.parcelaB.fd, 0.75);       // 2 aparelhos de aquecimento
     perto(d.parcelaC.potKW, 1.4);            // só o ar; "lavar" não é ar-condicionado
@@ -228,14 +228,7 @@ test('calcularDemanda: monofásico acima do limite migra para bifásico', () => 
 test('tabelas das concessionárias são consistentes', () => {
     for (const [id, c] of Object.entries(N.CONCESSIONARIAS)) {
         assert.equal(c.id, id);
-        // faixas da parcela a contíguas, começando em 0, com FD entre 0 e 1
-        assert.equal(c.tabelaIlumTug[0].de, 0, id);
-        c.tabelaIlumTug.forEach((f, i) => {
-            assert.ok(f.ate > f.de, `${id} faixa ${i}`);
-            assert.ok(f.fd > 0 && f.fd <= 1, `${id} fd ${i}`);
-            if (i > 0) assert.equal(f.de, c.tabelaIlumTug[i - 1].ate, `${id} faixa ${i} contígua`);
-        });
-        for (const fd of [...c.fdAquecimento, ...c.fdArCond]) assert.ok(fd > 0 && fd <= 1, id);
+        if (!c.categorias) continue;      // sem tabela própria: categorias do grupo ou da região (fatores-demanda.test.js)
         // dentro de cada tipo de ligação, as categorias crescem em kVA
         for (const tipo of ['Monofásico', 'Bifásico', 'Trifásico']) {
             const kva = c.categorias.filter(k => k.tipo === tipo).map(k => k.kvaMax);
@@ -289,7 +282,7 @@ test('trifásico: um terço da carga em cada fase e IDR tetrapolar próprio no e
 
 test('demanda: recarga de veículo elétrico entra a plena carga (fator 1)', () => {
     const tues = [{ nome: 'Carregador Veicular Wallbox 22 kW trifásico (32 A por fase)', pot: 12194 }, { nome: 'Motor de portão', pot: 1000 }];
-    const d = N.calcularDemanda(1000, 2000, tues, 'trifasico', 'cpfl');
+    const d = N.calcularDemanda(1000, 2000, tues, 'trifasico', 'prodist_nacional');
     assert.equal(d.parcelaE.qtd, 1);
     assert.ok(Math.abs(d.parcelaE.demKW - 12.194) < 1e-9);
     assert.ok(Math.abs(d.parcelaD.demKW - 0.7) < 1e-9);               // portão segue em "outras cargas"

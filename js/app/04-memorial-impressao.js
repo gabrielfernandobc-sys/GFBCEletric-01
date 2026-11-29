@@ -206,6 +206,8 @@
             const totalFolhas = temAutomacaoPrancha ? 7 : 6;
             // licença conferida de novo nesta saída (js/app/25-licenca.js): marca d'água e "Licenciado para"
             const licencaPranchas = (typeof conferirLicencaParaSaida === 'function') ? conferirLicencaParaSaida() : { rodape: '', marcaDagua: '' };
+            // demanda e fonte dos fatores (norma conferida ou valor de referência) no quadro de cargas
+            const demandaPrancha = (typeof dadosUltimaDemandaCalculada !== 'undefined' && dadosUltimaDemandaCalculada) || ((typeof calcularDemandaConcessionaria === 'function') ? calcularDemandaConcessionaria() : null);
             const marcaPreliminar = (assinado ? '' : '<div class="marca-estudo-preliminar" aria-hidden="true"><span>ESTUDO PRELIMINAR<br>SEM RESPONSÁVEL TÉCNICO</span></div>')
                 + ((typeof marcaVersaoGratuitaHtml === 'function') ? marcaVersaoGratuitaHtml(licencaPranchas) : '');
             const avisoPrancha = (typeof Termos !== 'undefined')
@@ -349,6 +351,7 @@
                             </tbody>
                         </table>
                     </div>
+                    ${demandaPrancha && demandaPrancha.fatores ? `<p class="demanda-prancha" style="font-size: 8pt; margin: 4px 0 0;"><strong>DEMANDA PROVÁVEL: ${demandaPrancha.demandaTotalkVA.toFixed(2).replace('.', ',')} kVA</strong> — ${escHtml(demandaPrancha.concessionaria.nome)}, categoria ${escHtml(demandaPrancha.categoriaAtend.id)} (${escHtml(demandaPrancha.categoriaAtend.disj)}). Fatores de demanda: ${escHtml(demandaPrancha.fatores.resumo)}.</p>` : ''}
 
                     ${carimboPrancha('04', 15)}
                 </div>

@@ -15,6 +15,52 @@
         let dadosUltimaDemandaCalculada = null;
 
         // =========================================================================
+        // ORIGEM DOS FATORES (norma > conhecido > referência) E UF DO PROJETO
+        // =========================================================================
+        /** Selo da origem de um fator de demanda. */
+        function seloOrigemFator(origem) {
+            const o = NBR5410.ORIGENS_FATOR[origem] || NBR5410.ORIGENS_FATOR.referencia;
+            const cor = { norma: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40', conhecido: 'bg-sky-500/15 text-sky-300 border-sky-500/40', referencia: 'bg-amber-500/15 text-amber-300 border-amber-500/40' }[o.id];
+            return `<span class="selo-origem-fator inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border ${cor}" data-origem="${o.id}" title="${escHtml(o.explicacao)}">${escHtml(o.rotulo)}</span>`;
+        }
+
+        /** Texto curto da origem dos fatores da distribuidora (listas e seletores). */
+        function rotuloFatoresDistribuidora(id, uf) {
+            const s = NBR5410.situacaoFatores(id, uf);
+            if (s.origemGeral === 'norma') return `fatores: norma conferida (${s.perfilNome})`;
+            if (s.origemGeral === 'conhecido') return 'fatores: valor conhecido';
+            return `fatores: referência ${s.viaTexto}${s.perfil !== 'nacional' ? ' — ' + s.perfilNome : ''}`;
+        }
+
+        /** UF do projeto (sugere a distribuidora no Novo Projeto e escolhe a referência regional). */
+        function ufDoProjeto() {
+            return state.ufProjeto && NBR5410.REGIAO_DA_UF[state.ufProjeto] ? state.ufProjeto : null;
+        }
+
+        /** Opções de UF agrupadas por região. */
+        function opcoesUfHtml(rotuloVazio) {
+            return `<option value="">${escHtml(rotuloVazio)}</option>` + NBR5410.REGIOES.map(reg =>
+                `<optgroup label="${escHtml(reg)}">${NBR5410.UFS.filter(u => NBR5410.REGIAO_DA_UF[u] === reg).map(u => `<option value="${u}">${u}</option>`).join('')}</optgroup>`).join('');
+        }
+
+        /** Opções de distribuidora: as que atendem a UF primeiro (a primeira é a sugerida); as demais por região. */
+        function opcoesDistribuidorasHtml(uf) {
+            const C = NBR5410.CONCESSIONARIAS;
+            const daUf = uf ? NBR5410.distribuidorasDaUf(uf) : [];
+            const rotulo = c => `${escHtml(c.nome)}${c.grupo ? ' (grupo ' + escHtml(c.grupo) + ')' : ''} — ${escHtml(c.ufs.join(', '))} (${escHtml(c.tensao)}) — ${escHtml(rotuloFatoresDistribuidora(c.id, uf))}`;
+            const ja = new Set(daUf);
+            const blocos = [];
+            if (daUf.length) blocos.push(`<optgroup label="Atendem ${escHtml(uf)}">${daUf.map((id, i) => `<option value="${id}">${i === 0 ? 'Sugerida: ' : ''}${rotulo(C[id])}</option>`).join('')}</optgroup>`);
+            NBR5410.REGIOES.forEach(reg => {
+                const ids = Object.values(C).filter(c => !ja.has(c.id) && c.id !== 'prodist_nacional' && NBR5410.REGIAO_DA_UF[c.ufs[0]] === reg).map(c => c.id);
+                ids.forEach(id => ja.add(id));
+                if (ids.length) blocos.push(`<optgroup label="${escHtml(reg)}">${ids.map(id => `<option value="${id}">${rotulo(C[id])}</option>`).join('')}</optgroup>`);
+            });
+            blocos.push(`<optgroup label="Sem distribuidora definida"><option value="prodist_nacional">${rotulo(C.prodist_nacional)}</option></optgroup>`);
+            return blocos.join('');
+        }
+
+        // =========================================================================
         // FUNÇÕES DO MODAL DA CONCESSIONÁRIA & CÁLCULO DE DEMANDA
         // =========================================================================
         function abrirModalConcessionaria() {
@@ -35,13 +81,36 @@
             grid.innerHTML = '';
 
             const busca = (document.getElementById('txtBuscaConcessionaria')?.value || '').toLowerCase().trim();
-            const ufFiltro = document.getElementById('selFiltroUfConcessionaria')?.value || 'todos';
+            const selUf = document.getElementById('selFiltroUfConcessionaria');
+            if (selUf && !selUf.dataset.montado) {
+                selUf.innerHTML = '<option value="todos">Todas as regiões e UFs</option>' + NBR5410.REGIOES.map(reg =>
+                    `<optgroup label="${escHtml(reg)}"><option value="regiao:${escHtml(reg)}">${escHtml(reg)} (todas)</option>${NBR5410.UFS.filter(u => NBR5410.REGIAO_DA_UF[u] === reg).map(u => `<option value="${u}">${u}</option>`).join('')}</optgroup>`).join('')
+                    + '<option value="outros">Sem distribuidora definida</option>';
+                selUf.dataset.montado = '1';
+                selUf.value = ufDoProjeto() || 'todos';
+            }
+            const ufFiltro = (selUf && selUf.value) || 'todos';
+            const regiaoFiltro = ufFiltro.startsWith('regiao:') ? ufFiltro.slice(7) : null;
+            let regiaoAtual = null;
 
-            Object.values(CONCESSIONARIAS_BR).forEach(c => {
-                const bateUf = ufFiltro === 'todos' || c.ufs.includes(ufFiltro) || (ufFiltro === 'outros' && c.ufs.includes('outros'));
-                const bateBusca = !busca || c.nome.toLowerCase().includes(busca) || c.norma.toLowerCase().includes(busca) || c.ufs.some(u => u.toLowerCase().includes(busca)) || c.descricao.toLowerCase().includes(busca);
+            const ordem = Object.values(CONCESSIONARIAS_BR).slice().sort((a, b) =>
+                (NBR5410.REGIOES.indexOf(NBR5410.REGIAO_DA_UF[a.ufs[0]]) + 1 || 99) - (NBR5410.REGIOES.indexOf(NBR5410.REGIAO_DA_UF[b.ufs[0]]) + 1 || 99));
+            ordem.forEach(c => {
+                const bateUf = ufFiltro === 'todos' || c.ufs.includes(ufFiltro) || (ufFiltro === 'outros' && c.ufs.includes('outros'))
+                    || (regiaoFiltro && c.ufs.some(u => NBR5410.REGIAO_DA_UF[u] === regiaoFiltro));
+                const bateBusca = !busca || c.nome.toLowerCase().includes(busca) || c.norma.toLowerCase().includes(busca) || c.ufs.some(u => u.toLowerCase().includes(busca)) || c.descricao.toLowerCase().includes(busca) || String(c.grupo || '').toLowerCase().includes(busca);
 
                 if (!bateUf || !bateBusca) return;
+                const regiaoC = NBR5410.REGIAO_DA_UF[c.ufs[0]] || 'Sem distribuidora definida';
+                if (ufFiltro === 'todos' && regiaoC !== regiaoAtual) {
+                    regiaoAtual = regiaoC;
+                    const cab = document.createElement('p');
+                    cab.className = 'text-[10px] font-black uppercase tracking-wider text-slate-500 pt-1';
+                    cab.textContent = regiaoC;
+                    grid.appendChild(cab);
+                }
+                const ufFatores = ufFiltro.length === 2 ? ufFiltro : ufDoProjeto();
+                const situacaoF = NBR5410.situacaoFatores(c.id, ufFatores);
 
                 const isSelected = (c.id === tempConcessionariaSelecionada);
                 const card = document.createElement('div');
@@ -64,10 +133,12 @@
                                 <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300">${c.norma}</span>
                             </div>
                             <p class="text-[11px] text-slate-400 mt-0.5">${c.descricao}</p>
+                            <p class="text-[10px] mt-0.5 ${situacaoF.origemGeral === 'norma' ? 'text-emerald-300' : 'text-amber-300'}">${seloOrigemFator(situacaoF.origemGeral)} Fatores de demanda: ${escHtml(rotuloFatoresDistribuidora(c.id, ufFatores).replace(/^fatores: /, ''))}</p>
                             ${NBR5410.situacaoNorma(c).verificada
-                                ? `<p class="text-[10px] text-emerald-300 mt-0.5"><i class="fa-solid fa-circle-check"></i> Conferida: ${escHtml(c.fonteCategorias)}</p>`
-                                : '<p class="text-[10px] text-amber-300 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i> Valores de referência: confira o padrão de entrada na norma vigente</p>'}
-                            <div class="flex items-center gap-2 mt-1 text-[10px] text-slate-400">
+                                ? `<p class="text-[10px] text-emerald-300 mt-0.5"><i class="fa-solid fa-circle-check"></i> Padrão de entrada conferido: ${escHtml(c.fonteCategorias)}</p>`
+                                : `<p class="text-[10px] text-amber-300 mt-0.5"><i class="fa-solid fa-triangle-exclamation"></i> Padrão de entrada ${c.categorias ? 'com valores de referência' : 'de referência ' + (NBR5410.resolverCategorias(c, ufFatores).via === 'grupo' ? 'do grupo' : 'da região')}: confira na norma vigente</p>`}
+                            <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-slate-400">
+                                ${c.grupo ? `<span><strong class="text-violet-300">Grupo:</strong> ${escHtml(c.grupo)}</span><span>•</span>` : ''}
                                 <span><strong class="text-sky-400">UF:</strong> ${c.ufs.join(', ')}</span>
                                 <span>•</span>
                                 <span><strong class="text-amber-400">Tensão Padrão:</strong> ${c.tensao}</span>
@@ -91,6 +162,11 @@
 
         function confirmarConcessionariaSelecionada() {
             state.concessionariaId = tempConcessionariaSelecionada;
+            // UF escolhida no filtro, se a distribuidora a atende: vira a UF do projeto (referência regional)
+            const ufFiltro = (document.getElementById('selFiltroUfConcessionaria') || {}).value || '';
+            const conc = NBR5410.CONCESSIONARIAS[state.concessionariaId];
+            if (ufFiltro.length === 2 && conc && conc.ufs.includes(ufFiltro)) state.ufProjeto = ufFiltro;
+            else if (state.ufProjeto && conc && !conc.ufs.includes(state.ufProjeto)) state.ufProjeto = null;
             fecharModalConcessionaria();
             atualizarTabelas();
             salvarProjetoSilencioso();
@@ -112,7 +188,7 @@
             }
             // Cálculo normativo em js/nbr5410.js; aqui apenas resolvemos os padrões a partir do estado
             const sistema = sistemaAlim || (state.alimentacaoExterna && state.alimentacaoExterna.sistema) || state.sistemaAlimentacao || 'bifasico';
-            return NBR5410.calcularDemanda(totIlum, totTug, tues, sistema, concessionariaId, redeAtivaProjeto());
+            return NBR5410.calcularDemanda(totIlum, totTug, tues, sistema, concessionariaId, redeAtivaProjeto(), { uf: ufDoProjeto() });
         }
 
         // =========================================================================
@@ -144,6 +220,9 @@
                         <span class="text-[10px] font-bold uppercase text-sky-400 bg-sky-500/20 px-2 py-0.5 rounded">Distribuidora Ativa</span>
                         <h4 class="text-base font-black text-white mt-1">${c.concessionaria.nome} — Norma ${c.concessionaria.norma}</h4>
                         <p class="text-xs text-slate-400">${c.concessionaria.descricao}</p>
+                        <p id="lblFonteFatoresDemanda" class="text-[11px] mt-1 ${c.fatores.pendentes.length ? 'text-amber-300' : 'text-emerald-300'}">
+                            Fatores de demanda: ${escHtml(c.fatores.resumo)}${c.fatores.via !== 'distribuidora' ? ` <span class="text-slate-400">(${escHtml(c.fatores.via === 'grupo' ? 'referência do grupo ' + c.fatores.grupo : 'referência ' + c.fatores.viaTexto)})</span>` : ''}
+                        </p>
                     </div>
                     <div class="text-right">
                         <span class="text-[10px] text-slate-400 block">Fator de Demanda Resultante:</span>
@@ -187,7 +266,7 @@
                             <span class="text-emerald-400 text-[10px]">Demanda Resultante: <strong class="font-mono text-emerald-300">${c.parcelaA.demKW.toFixed(2)} kW</strong></span>
                         </div>
                     </div>
-                    <p class="text-[11px] text-slate-400">Escalonamento progressivo decrescente conforme a Tabela da Norma ${c.concessionaria.norma}:</p>
+                    <p class="text-[11px] text-slate-400">${c.parcelaA.modo === 'total' ? 'Um só fator, o da faixa em que cai a carga total' : 'Fatores acumulados faixa a faixa'} — ${seloOrigemFator(c.parcelaA.origem)} ${escHtml(c.parcelaA.fonte)}</p>
                     <div class="overflow-x-auto rounded-lg border border-slate-800">
                         <table class="w-full text-left text-[11px]">
                             <thead class="bg-slate-900 text-slate-400">
@@ -212,77 +291,34 @@
                     </div>
                 </div>
 
-                <!-- PARCELA B: CARGAS DE AQUECIMENTO (TUES TÉRMICAS) -->
+                <!-- PARCELAS b a e: APARELHOS DE USO ESPECÍFICO POR GRUPO DA NORMA -->
                 <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
                     <div class="flex justify-between items-center border-b border-slate-850 pb-2">
                         <h5 class="font-bold text-rose-400 flex items-center gap-2">
-                            <i class="fa-solid fa-shower"></i> Parcela (b) — Aparelhos de Aquecimento / TUEs Resistivas
+                            <i class="fa-solid fa-plug"></i> Parcelas (b) a (e) — Aparelhos de uso específico, por grupo da norma
                         </h5>
-                        <div class="text-right">
-                            <span class="text-slate-400 text-[10px]">Aparelhos: <strong class="text-white font-mono">${c.parcelaB.qtd} un.</strong> (${c.parcelaB.potKW.toFixed(2)} kW)</span>
-                            <span class="mx-2 text-slate-600">•</span>
-                            <span class="text-emerald-400 text-[10px]">Demanda: <strong class="font-mono text-emerald-300">${c.parcelaB.demKW.toFixed(2)} kW</strong> (${(c.parcelaB.fd * 100).toFixed(0)}%)</span>
-                        </div>
+                        <span class="text-emerald-400 text-[10px]">Demanda: <strong class="font-mono text-emerald-300">${(c.parcelaB.demKW + c.parcelaC.demKW + c.parcelaD.demKW + c.parcelaE.demKW).toFixed(2)} kW</strong></span>
                     </div>
-                    <p class="text-[11px] text-slate-400">
-                        Chuveiros elétricos, torneiras elétricas, fornos e boilers. Fator de simultaneidade da concessionária para <strong>${c.parcelaB.qtd} aparelhos = ${(c.parcelaB.fd * 100).toFixed(0)}%</strong>.
-                    </p>
-                    ${c.parcelaB.itens.length > 0 ? `
-                        <div class="flex flex-wrap gap-2">
-                            ${c.parcelaB.itens.map(it => `
-                                <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-[11px] text-slate-300 flex items-center gap-1.5 font-mono">
-                                    <i class="fa-solid fa-bolt text-rose-400 text-[10px]"></i> ${it.nome}: <strong>${it.potKW.toFixed(2)} kW</strong>
-                                </span>
-                            `).join('')}
-                        </div>
-                    ` : '<span class="text-slate-500 text-[11px] italic">Nenhuma carga térmica cadastrada no projeto.</span>'}
+                    ${c.grupos.length ? `
+                    <div class="overflow-x-auto rounded-lg border border-slate-800">
+                        <table id="tabelaGruposDemanda" class="w-full text-left text-[11px]">
+                            <thead class="bg-slate-900 text-slate-400">
+                                <tr><th class="p-2">Grupo</th><th class="p-2">Aparelhos</th><th class="p-2">Potência</th><th class="p-2">Fd</th><th class="p-2 text-right">Demanda</th><th class="p-2">Fonte</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-850">
+                                ${c.grupos.map(g => `
+                                    <tr>
+                                        <td class="p-2 text-slate-200">${escHtml(g.nome)}</td>
+                                        <td class="p-2 text-slate-400">${g.itens.map(it => `${escHtml(it.nome)} (${it.potKW.toFixed(2)} kW)`).join('<br>')}</td>
+                                        <td class="p-2 font-mono text-white">${g.potKW.toFixed(2)} kW</td>
+                                        <td class="p-2 font-mono text-amber-300 font-bold">${(g.fd * 100).toFixed(0)}%</td>
+                                        <td class="p-2 font-mono text-emerald-400 font-bold text-right">${g.demKW.toFixed(2)} kW</td>
+                                        <td class="p-2 text-[10px] text-slate-400">${seloOrigemFator(g.origem)} ${escHtml(g.fonte)}</td>
+                                    </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>` : '<span class="text-slate-500 text-[11px] italic">Nenhum aparelho de uso específico (TUE) cadastrado no projeto.</span>'}
                 </div>
-
-                <!-- PARCELA C: AR CONDICIONADO -->
-                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
-                    <div class="flex justify-between items-center border-b border-slate-850 pb-2">
-                        <h5 class="font-bold text-sky-400 flex items-center gap-2">
-                            <i class="fa-solid fa-snowflake"></i> Parcela (c) — Condicionadores de Ar
-                        </h5>
-                        <div class="text-right">
-                            <span class="text-slate-400 text-[10px]">Aparelhos: <strong class="text-white font-mono">${c.parcelaC.qtd} un.</strong> (${c.parcelaC.potKW.toFixed(2)} kW)</span>
-                            <span class="mx-2 text-slate-600">•</span>
-                            <span class="text-emerald-400 text-[10px]">Demanda: <strong class="font-mono text-emerald-300">${c.parcelaC.demKW.toFixed(2)} kW</strong> (${(c.parcelaC.fd * 100).toFixed(0)}%)</span>
-                        </div>
-                    </div>
-                    ${c.parcelaC.itens.length > 0 ? `
-                        <div class="flex flex-wrap gap-2">
-                            ${c.parcelaC.itens.map(it => `
-                                <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-[11px] text-slate-300 flex items-center gap-1.5 font-mono">
-                                    <i class="fa-solid fa-wind text-sky-400 text-[10px]"></i> ${it.nome}: <strong>${it.potKW.toFixed(2)} kW</strong>
-                                </span>
-                            `).join('')}
-                        </div>
-                    ` : '<span class="text-slate-500 text-[11px] italic">Nenhum aparelho de ar-condicionado cadastrado.</span>'}
-                </div>
-
-                ${c.parcelaE && c.parcelaE.qtd > 0 ? `
-                <!-- PARCELA E: RECARGA DE VEÍCULOS ELÉTRICOS -->
-                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
-                    <div class="flex justify-between items-center border-b border-slate-850 pb-2">
-                        <h5 class="font-bold text-emerald-400 flex items-center gap-2">
-                            <i class="fa-solid fa-car-battery"></i> Parcela (e) — Recarga de Veículos Elétricos
-                        </h5>
-                        <div class="text-right">
-                            <span class="text-slate-400 text-[10px]">Pontos: <strong class="text-white font-mono">${c.parcelaE.qtd} un.</strong> (${c.parcelaE.potKW.toFixed(2)} kW)</span>
-                            <span class="mx-2 text-slate-600">•</span>
-                            <span class="text-emerald-400 text-[10px]">Demanda: <strong class="font-mono text-emerald-300">${c.parcelaE.demKW.toFixed(2)} kW</strong> (${(c.parcelaE.fd * 100).toFixed(0)}%)</span>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        ${c.parcelaE.itens.map(it => `
-                            <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-[11px] text-slate-300 flex items-center gap-1.5 font-mono">
-                                <i class="fa-solid fa-plug-circle-bolt text-emerald-400 text-[10px]"></i> ${it.nome}: <strong>${it.potKW.toFixed(2)} kW</strong>
-                            </span>
-                        `).join('')}
-                    </div>
-                    <p class="text-[10px] text-slate-500">Cada ponto de recarga entra a plena carga (fator 1), como pede a IEC 60364-7-722 (base da NBR 17019), a menos que haja gerenciamento de carga.</p>
-                </div>` : ''}
 
                 <!-- ENTRADA DE SERVIÇO HOMOLOGADA -->
                 <div class="bg-gradient-to-r from-emerald-950/40 via-slate-950 to-slate-950 p-4 rounded-xl border border-emerald-500/50 space-y-2">

@@ -624,26 +624,12 @@
     const CONCESSIONARIAS = {
         cpfl: {
             id: 'cpfl',
+            grupo: 'CPFL Energia',
             nome: 'CPFL Energia / RGE',
             norma: 'GED 13 / NTD 01',
             ufs: ['SP', 'RS'],
             tensao: '127/220V',
             descricao: 'CPFL Paulista, CPFL Piratininga, CPFL Santa Cruz e RGE Sul. Fornecimento em Baixa Tensão.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.66, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
-            fdArCond: [1.00, 1.00, 0.86, 0.82, 0.76, 0.70, 0.65, 0.60],
             categorias: [
                 { id: 'M1', tipo: 'Monofásico', kvaMax: 8.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'M2', tipo: 'Monofásico', kvaMax: 10.0, disj: '50 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
@@ -659,35 +645,13 @@
         },
         cemig: {
             id: 'cemig',
+            grupo: 'Cemig',
+            fatores: 'cemig_nd51',          // fatores conferidos (PERFIS_FATORES)
             nome: 'CEMIG Distribuição',
             norma: 'ND-5.1 / ND-5.2',
             ufs: ['MG'],
             tensao: '127/220V',
             descricao: 'Norma de Distribuição ND-5.1 (Fornecimento a Edificações Individuais) e ND-5.2 (Coletivas) - Minas Gerais.',
-            // Tabelas oficiais: ND-5.1 (revisão mar/2026, vigência 23/03/2026).
-            // Tabela 10 (residencial): um só fator sobre toda a carga de iluminação e tomadas, pela faixa
-            // em que ela cai (não por faixas acumuladas).
-            modoIlumTug: 'total',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.81 },
-                { de: 2.0, ate: 3.0, fd: 0.76 },
-                { de: 3.0, ate: 4.0, fd: 0.72 },
-                { de: 4.0, ate: 5.0, fd: 0.68 },
-                { de: 5.0, ate: 6.0, fd: 0.64 },
-                { de: 6.0, ate: 7.0, fd: 0.60 },
-                { de: 7.0, ate: 8.0, fd: 0.57 },
-                { de: 8.0, ate: 9.0, fd: 0.54 },
-                { de: 9.0, ate: 10.0, fd: 0.52 },
-                { de: 10.0, ate: 999, fd: 0.45 }
-            ],
-            // Tabela 13: aparelhos eletrodomésticos, de aquecimento, de refrigeração e condicionadores de ar,
-            // por grupo e pela quantidade de aparelhos (1 a 30). Fornos e fogões entram no grupo de
-            // aquecimento (a Tabela 12, específica para fornos, não é aplicada separadamente).
-            fdAquecimento: [1.00, 0.92, 0.84, 0.76, 0.70, 0.65, 0.60, 0.57, 0.54, 0.52, 0.49, 0.48, 0.46, 0.45, 0.44,
-                0.43, 0.42, 0.41, 0.40, 0.40, 0.39, 0.39, 0.39, 0.38, 0.38, 0.37, 0.37, 0.37, 0.37, 0.37],
-            fdArCond: [1.00, 0.92, 0.84, 0.76, 0.70, 0.65, 0.60, 0.57, 0.54, 0.52, 0.49, 0.48, 0.46, 0.45, 0.44,
-                0.43, 0.42, 0.41, 0.40, 0.40, 0.39, 0.39, 0.39, 0.38, 0.38, 0.37, 0.37, 0.37, 0.37, 0.37],
             fonteCategorias: 'CEMIG ND-5.1 (revisão mar/2026, vigência 23/03/2026), Tabelas 1, 2, 10 e 13',
             // Tabela 1: monofásico (A1) e bifásico (B1) pela carga instalada; Tabela 2: trifásico (C1 a C6)
             // pela demanda provável. Cabo: ramal de entrada em cobre PVC 70 °C; eletroduto: PVC (diâmetro nominal).
@@ -704,26 +668,12 @@
         },
         enel_sp: {
             id: 'enel_sp',
+            grupo: 'Enel',
             nome: 'ENEL Distribuição São Paulo',
             norma: 'NTC 8410 / CNS-OMBR-ENG-21',
             ufs: ['SP'],
             tensao: '115/230V ou 127/220V',
             descricao: 'Regulamentação Técnica para Conexão de Instalações de Consumidores em BT - Região Metropolitana de SP.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.80 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.92, 0.84, 0.76, 0.70, 0.65, 0.60, 0.56, 0.52, 0.49],
-            fdArCond: [1.00, 1.00, 0.85, 0.80, 0.75, 0.70, 0.65, 0.60],
             categorias: [
                 { id: 'M1', tipo: 'Monofásico', kvaMax: 10.0, disj: '50 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'B1', tipo: 'Bifásico', kvaMax: 16.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
@@ -737,26 +687,12 @@
         },
         copel: {
             id: 'copel',
+            grupo: 'Copel',
             nome: 'COPEL Distribuição',
             norma: 'NTC 901100 / NTC 901110',
             ufs: ['PR'],
             tensao: '127/220V',
             descricao: 'Norma Técnica Copel para Atendimento a Edificações de Baixa Tensão Individuais e Coletivas - Paraná.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.66, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
             categorias: [
                 { id: 'Cat. 1', tipo: 'Monofásico', kvaMax: 8.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'Cat. 2', tipo: 'Bifásico', kvaMax: 16.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
@@ -769,26 +705,12 @@
         },
         light: {
             id: 'light',
+            grupo: 'Light',
             nome: 'LIGHT Serviços de Eletricidade',
             norma: 'Recon-BT (Regulamento de Conexão)',
             ufs: ['RJ'],
             tensao: '127/220V',
             descricao: 'Recon BT - Regulamentação para Fornecimento de Energia Elétrica em Tensão Secundária - Rio de Janeiro.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.80, 0.72, 0.67, 0.62, 0.58, 0.54, 0.50, 0.46, 0.42],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
             categorias: [
                 { id: 'Recon M', tipo: 'Monofásico', kvaMax: 8.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'Recon B', tipo: 'Bifásico', kvaMax: 18.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
@@ -801,26 +723,13 @@
         },
         neoenergia: {
             id: 'neoenergia',
-            nome: 'NEOENERGIA (Elektro / Coelba / Celpe / Cosern / Brasília)',
+            grupo: 'Neoenergia',
+            fatores: 'neoenergia_disnor030',
+            nome: 'NEOENERGIA (Coelba / Pernambuco / Cosern / Elektro / Brasília)',
             norma: 'DIS-NOR-030 / NT-01',
-            ufs: ['SP', 'BA', 'PE', 'RN', 'DF'],
+            ufs: ['BA', 'PE', 'RN', 'SP', 'MS', 'DF'],
             tensao: '127/220V ou 220/380V',
             descricao: 'Norma Técnica de Fornecimento em Baixa Tensão do Grupo Neoenergia.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.66, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
             // Tabelas oficiais: DIS-NOR-030 rev. 04 (11/07/2023), Anexo I, Tabela 1 e Quadro 1.
             // Monofásico e bifásico pela carga instalada (kW); trifásico pela demanda (kVA), com carga até 75 kW.
             // Cabo: ramal de distribuição do cliente em cobre PVC (T2: XLPE/HEPR; o ramal de entrada é fornecido
@@ -849,26 +758,12 @@
         },
         equatorial: {
             id: 'equatorial',
+            grupo: 'Equatorial',
             nome: 'EQUATORIAL Energia',
             norma: 'NT.001 / NT-BT',
-            ufs: ['MA', 'PA', 'PI', 'AL', 'GO', 'RS'],
+            ufs: ['MA', 'PA', 'PI', 'AL', 'AP', 'GO', 'RS'],
             tensao: '127/220V ou 220/380V',
-            descricao: 'Equatorial Maranhão, Pará, Piauí, Alagoas, Goiás e CEEE-D RS.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
+            descricao: 'Equatorial Maranhão, Pará, Piauí, Alagoas, Amapá (CEA), Goiás e CEEE Equatorial (RS).',
             categorias: [
                 { id: 'M', tipo: 'Monofásico', kvaMax: 8.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'B', tipo: 'Bifásico', kvaMax: 18.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
@@ -880,26 +775,12 @@
         },
         energisa: {
             id: 'energisa',
+            grupo: 'Energisa',
             nome: 'ENERGISA',
             norma: 'NDU-001',
-            ufs: ['MT', 'MS', 'PB', 'SE', 'TO', 'RO', 'AC', 'MG', 'SP'],
+            ufs: ['MT', 'MS', 'PB', 'SE', 'TO', 'RO', 'AC', 'MG', 'RJ', 'SP', 'PR'],
             tensao: '127/220V ou 220/380V',
             descricao: 'Norma de Distribuição Unificada NDU-001 - Grupo Energisa.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
             categorias: [
                 { id: 'M', tipo: 'Monofásico', kvaMax: 8.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'B', tipo: 'Bifásico', kvaMax: 18.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
@@ -911,27 +792,13 @@
         },
         celesc: {
             id: 'celesc',
+            grupo: 'Celesc',
             nome: 'CELESC Distribuição',
             norma: 'N-120.0001',
             ufs: ['SC'],
             tensao: '220/380V',
             redeCategorias: '220/380',      // categorias abaixo cadastradas para a rede 220/380 V
             descricao: 'Norma Técnica Celesc de Fornecimento em Tensão Secundária - Santa Catarina.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
             categorias: [
                 { id: 'M', tipo: 'Monofásico', kvaMax: 10.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'B', tipo: 'Bifásico', kvaMax: 20.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
@@ -943,26 +810,12 @@
         },
         edp: {
             id: 'edp',
+            grupo: 'EDP',
             nome: 'EDP São Paulo / Espírito Santo',
             norma: 'NTU-01 (Fornecimento BT)',
             ufs: ['SP', 'ES'],
             tensao: '127/220V',
             descricao: 'Norma Técnica Unificada EDP - Vale do Paraíba, Alto Tietê e Espírito Santo.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
             categorias: [
                 { id: 'M', tipo: 'Monofásico', kvaMax: 8.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'B', tipo: 'Bifásico', kvaMax: 18.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
@@ -972,28 +825,51 @@
                 { id: 'T4', tipo: 'Trifásico', kvaMax: 65.0, disj: '100 A', cabo: '50.0 mm²', tubo: '50 mm (1.1/2")' }
             ]
         },
+        enel_rj: {
+            id: 'enel_rj',
+            grupo: 'Enel',
+            nome: 'ENEL Distribuição Rio',
+            norma: 'CNC-OMBR-MAT-18-0165-EDRJ',
+            ufs: ['RJ'],
+            tensao: '127/220V',
+            descricao: 'Fornecimento de energia elétrica em tensão secundária - Enel Rio (RJ, exceto a área da Light).'
+        },
+        enel_ce: {
+            id: 'enel_ce',
+            grupo: 'Enel',
+            nome: 'ENEL Distribuição Ceará',
+            norma: 'CNC-OMBR-MAT-18-0124-EDCE',
+            ufs: ['CE'],
+            tensao: '220/380V',
+            descricao: 'Fornecimento de energia elétrica em tensão secundária de distribuição - Enel Ceará.'
+        },
+        amazonas_energia: {
+            id: 'amazonas_energia',
+            grupo: null,
+            nome: 'AMAZONAS ENERGIA',
+            norma: 'Norma de fornecimento em baixa tensão',
+            ufs: ['AM'],
+            tensao: '127/220V',
+            descricao: 'Distribuidora do Amazonas.'
+        },
+        roraima_energia: {
+            id: 'roraima_energia',
+            grupo: null,
+            nome: 'RORAIMA ENERGIA',
+            norma: 'Norma de fornecimento em baixa tensão',
+            ufs: ['RR'],
+            tensao: '127/220V',
+            descricao: 'Distribuidora de Roraima.'
+        },
         prodist_nacional: {
             id: 'prodist_nacional',
+            grupo: null,
+            fatores: 'nacional',
             nome: 'PADRÃO NACIONAL (PRODIST ANEEL / CODI / ABNT)',
             norma: 'PRODIST Módulo 3 / NBR 5410',
             ufs: ['outros'],
             tensao: '127/220V ou 220/380V',
             descricao: 'Método Oficial de Referência Nacional Consolidado ANEEL / CODI para demais regiões.',
-            tabelaIlumTug: [
-                { de: 0, ate: 1.0, fd: 0.86 },
-                { de: 1.0, ate: 2.0, fd: 0.75 },
-                { de: 2.0, ate: 3.0, fd: 0.65 },
-                { de: 3.0, ate: 4.0, fd: 0.55 },
-                { de: 4.0, ate: 5.0, fd: 0.50 },
-                { de: 5.0, ate: 6.0, fd: 0.45 },
-                { de: 6.0, ate: 7.0, fd: 0.40 },
-                { de: 7.0, ate: 8.0, fd: 0.35 },
-                { de: 8.0, ate: 9.0, fd: 0.31 },
-                { de: 9.0, ate: 10.0, fd: 0.27 },
-                { de: 10.0, ate: 999, fd: 0.24 }
-            ],
-            fdAquecimento: [1.00, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
-            fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
             categorias: [
                 { id: 'M', tipo: 'Monofásico', kvaMax: 8.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
                 { id: 'B', tipo: 'Bifásico', kvaMax: 18.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
@@ -1004,6 +880,265 @@
             ]
         }
     };
+
+    // =========================================================================
+    // 4a. FATORES DE DEMANDA: ORIGEM, PERFIS, GRUPOS ECONÔMICOS E REGIÕES
+    // =========================================================================
+    // Cada fator tem uma origem, sempre nesta prioridade: norma > conhecido > referência.
+    //  - norma: conferido no PDF oficial (norma, revisão, tabela, página e data da conferência);
+    //  - conhecido: publicado pela distribuidora ou de uso consolidado, ainda não conferido no PDF;
+    //  - referência: sem dado da distribuidora — vem do grupo econômico ou, na falta, da região.
+    // NUNCA marque "norma" sem ter conferido o valor no PDF; ao conferir, acrescente o teste que trava
+    // os valores (testes/fatores-demanda.test.js).
+    const ORIGENS_FATOR = Object.freeze({
+        norma: Object.freeze({ id: 'norma', prioridade: 3, rotulo: 'Norma conferida', explicacao: 'conferido no PDF oficial da norma da distribuidora' }),
+        conhecido: Object.freeze({ id: 'conhecido', prioridade: 2, rotulo: 'Valor conhecido', explicacao: 'publicado pela distribuidora ou de uso consolidado, ainda não conferido no PDF' }),
+        referencia: Object.freeze({ id: 'referencia', prioridade: 1, rotulo: 'Valor de referência', explicacao: 'sem dado da distribuidora — confira com a norma da concessionária' })
+    });
+
+    const REGIAO_DA_UF = Object.freeze({
+        AC: 'Norte', AM: 'Norte', AP: 'Norte', PA: 'Norte', RO: 'Norte', RR: 'Norte', TO: 'Norte',
+        AL: 'Nordeste', BA: 'Nordeste', CE: 'Nordeste', MA: 'Nordeste', PB: 'Nordeste', PE: 'Nordeste', PI: 'Nordeste', RN: 'Nordeste', SE: 'Nordeste',
+        DF: 'Centro-Oeste', GO: 'Centro-Oeste', MS: 'Centro-Oeste', MT: 'Centro-Oeste',
+        ES: 'Sudeste', MG: 'Sudeste', RJ: 'Sudeste', SP: 'Sudeste',
+        PR: 'Sul', RS: 'Sul', SC: 'Sul'
+    });
+    const REGIOES = Object.freeze(['Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul']);
+    const UFS = Object.freeze(Object.keys(REGIAO_DA_UF).sort());
+
+    /** Distribuidora sugerida para cada UF (a primeira da lista), na ordem de maior área atendida; o usuário confirma. */
+    const DISTRIBUIDORAS_DA_UF = Object.freeze({
+        AC: ['energisa'], AL: ['equatorial'], AM: ['amazonas_energia'], AP: ['equatorial'], BA: ['neoenergia'], CE: ['enel_ce'],
+        DF: ['neoenergia'], ES: ['edp'], GO: ['equatorial'], MA: ['equatorial'], MG: ['cemig', 'energisa'], MS: ['energisa', 'neoenergia'],
+        MT: ['energisa'], PA: ['equatorial'], PB: ['energisa'], PE: ['neoenergia'], PI: ['equatorial'], PR: ['copel', 'energisa'],
+        RJ: ['light', 'enel_rj', 'energisa'], RN: ['neoenergia'], RO: ['energisa'], RR: ['roraima_energia'], RS: ['cpfl', 'equatorial'],
+        SC: ['celesc'], SE: ['energisa'], SP: ['cpfl', 'enel_sp', 'neoenergia', 'edp', 'energisa'], TO: ['energisa']
+    });
+
+    // faixas por quantidade de aparelhos a partir de uma lista (1, 2, 3...; o último vale "acima de")
+    const porQuantidade = lista => lista.map((fd, i) => ({ ate: i === lista.length - 1 ? 9999 : i + 1, fd }));
+    const umAUm = lista => lista.map((fd, i) => ({ ate: i + 1, fd }));     // 1, 2, 3... (continua com outras faixas)
+    const faixasIlum = lista => lista.map((fd, i) => ({ de: i, ate: i === lista.length - 1 ? 999 : i + 1, fd }));
+
+    // CEMIG ND-5.1, Tabela 13 (1 a 25 aparelhos e faixas acima)
+    const CEMIG_TABELA_13 = Object.freeze(umAUm([1.00, 0.92, 0.84, 0.76, 0.70, 0.65, 0.60, 0.57, 0.54, 0.52, 0.49, 0.48, 0.46, 0.45, 0.44,
+        0.43, 0.42, 0.41, 0.40, 0.40, 0.39, 0.39, 0.39, 0.38, 0.38]).concat([
+        { ate: 30, fd: 0.37 }, { ate: 40, fd: 0.36 }, { ate: 50, fd: 0.35 }, { ate: 60, fd: 0.34 }, { ate: 9999, fd: 0.33 }]));
+    // CEMIG ND-5.1, Tabelas 14 (motores monofásicos) e 15 (trifásicos): [CV, kW absorvidos, demanda kVA com
+    // 1 motor (I), 2 motores (II), 3 a 5 (III), mais de 5 (IV)]; null = a tabela só traz a coluna I
+    const CEMIG_TABELA_14 = Object.freeze([
+        [0.25, 0.39, 0.62, 0.50, 0.43, 0.37], [0.33, 0.52, 0.73, 0.58, 0.51, 0.44], [0.5, 0.66, 0.92, 0.74, 0.64, 0.55],
+        [0.75, 0.89, 1.24, 0.99, 0.87, 0.74], [1, 1.10, 1.49, 1.19, 1.04, 0.89], [1.5, 1.58, 1.93, 1.54, 1.35, 1.16],
+        [2, 2.07, 2.44, 1.95, 1.71, 1.46], [3, 3.07, 3.20, 2.56, 2.24, 1.92], [4, 3.98, 4.15, 3.32, 2.91, 2.49],
+        [5, 4.91, 5.22, 4.18, 3.65, 3.13], [7.5, 7.46, 7.94, 6.35, 5.56, 4.76], [10, 9.44, 10.04, 8.03, 7.03, 6.02],
+        [12.5, 12.10, 13.01, 10.41, 9.11, 7.81]]);
+    const CEMIG_TABELA_15 = Object.freeze([
+        [0.17, 0.25, 0.37, 0.30, 0.26, 0.22], [0.25, 0.33, 0.48, 0.38, 0.34, 0.29], [0.33, 0.41, 0.56, 0.45, 0.39, 0.34],
+        [0.5, 0.57, 0.72, 0.58, 0.50, 0.43], [0.75, 0.82, 1.08, 0.86, 0.76, 0.65], [1, 1.13, 1.38, 1.10, 0.97, 0.83],
+        [1.5, 1.58, 2.03, 1.62, 1.42, 1.22], [2, 1.94, 2.40, 1.92, 1.68, 1.44], [3, 2.91, 3.64, 2.91, 2.55, 2.18],
+        [4, 3.82, 4.96, 3.97, 3.47, 2.98], [5, 4.78, 5.62, 4.50, 3.93, 3.37], [6, 5.45, 6.49, 5.19, 4.54, 3.89],
+        [7.5, 6.90, 8.12, 6.50, 5.68, 4.87], [10, 9.68, 10.76, 8.61, 7.53, 6.46], [12.5, 11.79, 13.25, 10.60, 9.28, 7.95],
+        [15, 13.63, 14.98, 11.98, 10.49, 8.99], [20, 18.40, 20.67, 16.54, 14.47, 12.40], [25, 22.44, 24.66, 19.73, 17.26, 14.80],
+        [30, 26.93, 29.59, 23.67, 20.71, 17.76], [50, 44.34, 49.27, null, null, null], [60, 51.35, 57.70, null, null, null],
+        [75, 62.73, 70.48, null, null, null]]);
+
+    const VE_NBR17019 = Object.freeze({ id: 've', nome: 'Recarga de veículos elétricos', classes: ['ve'], parcela: 'e', regra: { tipo: 'fixo', fd: FD_RECARGA_VEICULAR },
+        origem: 'referencia', tabela: 'NBR 17019 / IEC 60364-7-722 (cada ponto a plena carga)', semNormaDistribuidora: true });
+
+    /**
+     * Perfis de fatores de demanda. `ilumTug.modo`: 'total' = um só fator sobre toda a carga, pela faixa em
+     * que ela cai (CEMIG e Neoenergia); 'faixas' = fatores acumulados faixa a faixa. Grupos de aparelhos:
+     * `classes` (classeAparelhoDemanda), `parcela` do memorial (b aparelhos, c ar-condicionado, d motores e
+     * demais, e recarga de VE) e `regra`: quantidade (faixas por nº de aparelhos), fixo, maior (maior
+     * aparelho × demais) ou motoresCemig (Tabelas 14 e 15 da ND-5.1).
+     */
+    const PERFIS_FATORES = Object.freeze({
+        nacional: {
+            id: 'nacional', nome: 'Referência nacional do app (tabela genérica)', origem: 'referencia',
+            fonte: { norma: 'Tabela genérica de referência do PRO-ELÉTRICA' },
+            ilumTug: { modo: 'faixas', faixas: faixasIlum([0.86, 0.75, 0.65, 0.55, 0.50, 0.45, 0.40, 0.35, 0.31, 0.27, 0.24]), tabela: 'faixas acumuladas' },
+            grupos: [
+                { id: 'aquecimento', nome: 'Aquecimento (chuveiros, torneiras, aquecedores, fornos e fogões)', classes: ['chuveiro', 'torneira', 'aquecedorPassagem', 'aquecedorAcumulacao', 'forno', 'fogao'], parcela: 'b',
+                    regra: { tipo: 'quantidade', faixas: porQuantidade([1.00, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38]) }, tabela: 'por nº de aparelhos' },
+                { id: 'arCond', nome: 'Condicionadores de ar', classes: ['arCond'], parcela: 'c', regra: { tipo: 'quantidade', faixas: porQuantidade([1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60]) }, tabela: 'por nº de aparelhos' },
+                VE_NBR17019,
+                { id: 'outros', nome: 'Demais aparelhos e motores', classes: ['outros', 'motor', 'bomba', 'hidromassagem', 'lavaRoupa', 'secadora', 'lavaLouca', 'microondas', 'ferro', 'cafeteira'], parcela: 'd',
+                    regra: { tipo: 'fixo', fd: FD_OUTRAS_CARGAS }, tabela: 'fator fixo' }
+            ]
+        },
+        cemig_nd51: {
+            id: 'cemig_nd51', nome: 'CEMIG ND-5.1', origem: 'norma',
+            fonte: { norma: 'CEMIG ND-5.1', revisao: 'revisão mar/2026, vigência 23/03/2026', conferidoEm: '2026-11-29', arquivo: 'ND-5.1 (PDF oficial, 205 páginas)' },
+            // Tabela 10 (unidades residenciais): um só fator, o da faixa em que cai a carga total
+            ilumTug: { modo: 'total', faixas: faixasIlum([0.86, 0.81, 0.76, 0.72, 0.68, 0.64, 0.60, 0.57, 0.54, 0.52, 0.45]), tabela: 'Tabela 10', pagina: 73 },
+            // item 8.2.3: a Tabela 13 vale separadamente para cada grupo de aparelhos (b1 a b5) e para o ar (c);
+            // motores pelas Tabelas 14 e 15 (demanda individual)
+            grupos: [
+                { id: 'b1', nome: 'Chuveiros, torneiras e cafeteiras (b1)', classes: ['chuveiro', 'torneira', 'cafeteira'], parcela: 'b', regra: { tipo: 'quantidade', faixas: CEMIG_TABELA_13 }, tabela: 'Tabela 13 (item 8.2.3, b1)', pagina: 76 },
+                { id: 'b2', nome: 'Aquecedores de água de acumulação e de passagem (b2)', classes: ['aquecedorPassagem', 'aquecedorAcumulacao'], parcela: 'b', regra: { tipo: 'quantidade', faixas: CEMIG_TABELA_13 }, tabela: 'Tabela 13 (item 8.2.3, b2)', pagina: 76 },
+                { id: 'b3', nome: 'Fornos, fogões e aparelhos tipo grill (b3)', classes: ['forno', 'fogao'], parcela: 'b', regra: { tipo: 'quantidade', faixas: CEMIG_TABELA_13 }, tabela: 'Tabela 13 (item 8.2.3, b3)', pagina: 76 },
+                { id: 'b4', nome: 'Máquinas de lavar e secar, lava-louças e ferro (b4)', classes: ['lavaRoupa', 'secadora', 'lavaLouca', 'ferro'], parcela: 'b', regra: { tipo: 'quantidade', faixas: CEMIG_TABELA_13 }, tabela: 'Tabela 13 (item 8.2.3, b4)', pagina: 76 },
+                { id: 'b5', nome: 'Demais aparelhos (b5)', classes: ['outros', 'microondas'], parcela: 'd', regra: { tipo: 'quantidade', faixas: CEMIG_TABELA_13 }, tabela: 'Tabela 13 (item 8.2.3, b5)', pagina: 76 },
+                { id: 'c', nome: 'Condicionadores de ar (c)', classes: ['arCond'], parcela: 'c', regra: { tipo: 'quantidade', faixas: CEMIG_TABELA_13 }, tabela: 'Tabela 13 (item 8.2.3, c)', pagina: 76 },
+                { id: 'd', nome: 'Motores, bombas e hidromassagem (d)', classes: ['motor', 'bomba', 'hidromassagem'], parcela: 'd', regra: { tipo: 'motoresCemig' }, tabela: 'Tabelas 14 e 15', pagina: 77 },
+                VE_NBR17019
+            ]
+        },
+        neoenergia_disnor030: {
+            id: 'neoenergia_disnor030', nome: 'Neoenergia DIS-NOR-030', origem: 'norma',
+            fonte: { norma: 'Neoenergia DIS-NOR-030', revisao: 'rev. 04, aprovada em 11/07/2023', conferidoEm: '2026-11-29', arquivo: 'DIS-NOR-030 rev. 04 (PDF oficial, 134 páginas)' },
+            // Tabela 6 com um só fator sobre toda a carga (exemplo do item 6.28: 4,2 kW × 0,52)
+            ilumTug: { modo: 'total', faixas: faixasIlum([0.86, 0.75, 0.66, 0.59, 0.52, 0.45, 0.40, 0.35, 0.31, 0.27, 0.24]), tabela: 'Tabela 6', pagina: 58 },
+            grupos: [
+                { id: 'b', nome: 'Chuveiros, torneiras, aquecedores de passagem e ferros (b)', classes: ['chuveiro', 'torneira', 'aquecedorPassagem', 'ferro'], parcela: 'b',
+                    regra: { tipo: 'quantidade', faixas: porQuantidade([1.00, 1.00, 0.84, 0.76, 0.70, 0.65, 0.60, 0.57, 0.54, 0.52, 0.49, 0.48, 0.46, 0.45, 0.44, 0.43, 0.42, 0.41, 0.40, 0.40, 0.39, 0.39, 0.39, 0.38, 0.38, 0.38]) }, tabela: 'Tabela 7', pagina: 59 },
+                { id: 'c', nome: 'Aquecedor central ou de acumulação (boiler) (c)', classes: ['aquecedorAcumulacao'], parcela: 'b', regra: { tipo: 'quantidade', faixas: porQuantidade([1.00, 0.72, 0.62]) }, tabela: 'Tabela 8', pagina: 59 },
+                { id: 'd', nome: 'Secadora, forno elétrico, lava-louças e micro-ondas (d)', classes: ['forno', 'secadora', 'lavaLouca', 'microondas'], parcela: 'b',
+                    regra: { tipo: 'quantidade', faixas: [{ ate: 1, fd: 1.00 }, { ate: 4, fd: 0.70 }, { ate: 6, fd: 0.60 }, { ate: 9999, fd: 0.50 }] }, tabela: 'Tabela 9', pagina: 59 },
+                { id: 'e', nome: 'Fogões elétricos e cooktops (e)', classes: ['fogao'], parcela: 'b',
+                    regra: { tipo: 'quantidade', faixas: umAUm([1.00, 0.60, 0.48, 0.40, 0.37, 0.35, 0.33, 0.32, 0.31]).concat([{ ate: 11, fd: 0.30 }, { ate: 15, fd: 0.28 }, { ate: 9999, fd: 0.26 }]) }, tabela: 'Tabela 10', pagina: 60 },
+                // item 6.27.6: uso residencial com fator 1,00 (a Tabela 12 vale para uso comercial)
+                { id: 'f', nome: 'Condicionadores de ar (f)', classes: ['arCond'], parcela: 'c', regra: { tipo: 'fixo', fd: 1.00 }, tabela: 'item 6.27.6 (uso residencial)', pagina: 43 },
+                { id: 'g', nome: 'Motores (g)', classes: ['motor'], parcela: 'd', regra: { tipo: 'maior', maior: 1.00, demais: 0.50 }, tabela: 'Tabela 14', pagina: 61 },
+                { id: 'i', nome: 'Bombas e hidromassagem (i)', classes: ['bomba', 'hidromassagem'], parcela: 'd', regra: { tipo: 'quantidade', faixas: porQuantidade([1.00, 0.56, 0.47, 0.39]) }, tabela: 'Tabela 16', pagina: 61 },
+                { id: 'j', nome: 'Recarga individual de veículos elétricos (j)', classes: ['ve'], parcela: 'e',
+                    regra: { tipo: 'quantidade', faixas: [{ ate: 10, fd: 1.00 }, { ate: 20, fd: 0.90 }, { ate: 30, fd: 0.82 }, { ate: 40, fd: 0.80 }, { ate: 50, fd: 0.77 }, { ate: 9999, fd: 0.75 }] }, tabela: 'Tabela 13', pagina: 61 },
+                // a DIS-NOR-030 não traz fator para estes aparelhos: critério do app (referência)
+                { id: 'outros', nome: 'Demais aparelhos (sem fator na DIS-NOR-030)', classes: ['outros', 'lavaRoupa', 'cafeteira'], parcela: 'd', regra: { tipo: 'fixo', fd: FD_OUTRAS_CARGAS },
+                    origem: 'referencia', tabela: 'fator do app (a norma não traz fator para estes aparelhos)', semNormaDistribuidora: true }
+            ]
+        }
+    });
+
+    /** Grupo econômico: perfil de fatores que vale de referência para as distribuidoras do grupo sem norma própria. */
+    const GRUPOS_ECONOMICOS = Object.freeze({
+        'Neoenergia': { perfil: 'neoenergia_disnor030' },       // DIS-NOR-030 é a norma unificada do grupo
+        'Cemig': { perfil: 'cemig_nd51' },
+        'Equatorial': { perfil: null }, 'Energisa': { perfil: null }, 'Enel': { perfil: null }, 'CPFL Energia': { perfil: null },
+        'EDP': { perfil: null }, 'Light': { perfil: null }, 'Copel': { perfil: null }, 'Celesc': { perfil: null }
+    });
+
+    /**
+     * Referência regional (quando nem a distribuidora nem o grupo têm fatores): a norma conferida de maior
+     * alcance na região — Sudeste: CEMIG ND-5.1; Nordeste e Centro-Oeste: Neoenergia DIS-NOR-030 (Coelba,
+     * Pernambuco e Cosern; Brasília e Elektro MS). Norte e Sul ainda não têm norma conferida: tabela nacional.
+     */
+    const REFERENCIA_REGIONAL = Object.freeze({ 'Norte': 'nacional', 'Nordeste': 'neoenergia_disnor030', 'Centro-Oeste': 'neoenergia_disnor030', 'Sudeste': 'cemig_nd51', 'Sul': 'nacional' });
+
+    /** Classe do aparelho (TUE) para os grupos de demanda, pelo nome. */
+    function classeAparelhoDemanda(nome) {
+        const n = String(nome || '').toLowerCase();
+        if (ehRecargaVeicular(n)) return 've';
+        if (/secadora/.test(n)) return 'secadora';
+        if (/lava-?lou[cç]|lavar lou[cç]/.test(n)) return 'lavaLouca';
+        if (/lavadora|lava e seca|m[aá]quina de lavar|tanquinho/.test(n)) return 'lavaRoupa';
+        if (ehArCondicionado(n)) return 'arCond';
+        if (/hidromassagem|banheira|ofur[oô]/.test(n)) return 'hidromassagem';
+        if (/bomba|pressurizador|recalque/.test(n)) return 'bomba';
+        if (/chuveiro|ducha/.test(n)) return 'chuveiro';
+        if (/torneira/.test(n)) return 'torneira';
+        if (/boiler|acumula/.test(n)) return 'aquecedorAcumulacao';
+        if (/aquecedor/.test(n)) return 'aquecedorPassagem';
+        if (/micro-?ondas/.test(n)) return 'microondas';
+        if (/cooktop|fog[aã]o/.test(n)) return 'fogao';
+        if (/forno|grill|air ?fryer/.test(n)) return 'forno';
+        if (/ferro (el[eé]trico|de passar)|^ferro\b/.test(n)) return 'ferro';
+        if (/cafeteira/.test(n)) return 'cafeteira';
+        if (/motor|port[aã]o|triturador|compressor/.test(n)) return 'motor';
+        return 'outros';
+    }
+
+    function fdPorQuantidade(faixas, qtd) {
+        for (const f of faixas) if (qtd <= f.ate) return f.fd;
+        return faixas[faixas.length - 1].fd;
+    }
+
+    /** Demanda individual (kVA) de um motor pelas Tabelas 14/15 da ND-5.1, pela potência absorvida e pelo nº de motores. */
+    function demandaMotorCemig(potKW, trifasico, totalMotores) {
+        const tabela = trifasico ? CEMIG_TABELA_15 : CEMIG_TABELA_14;
+        const coluna = totalMotores <= 1 ? 2 : (totalMotores === 2 ? 3 : (totalMotores <= 5 ? 4 : 5));
+        const linha = tabela.find(l => potKW <= l[1] + 1e-9);
+        if (linha) return linha[coluna] === null ? linha[2] : linha[coluna];
+        const ultima = tabela[tabela.length - 1];       // acima da tabela: proporcional à maior linha
+        return (ultima[coluna] === null ? ultima[2] : ultima[coluna]) * potKW / ultima[1];
+    }
+
+    function regiaoDe(conc, uf) {
+        const ufOk = uf && REGIAO_DA_UF[uf] && (!conc || !conc.ufs || conc.ufs.includes(uf) || conc.ufs.includes('outros')) ? uf : null;
+        const daConc = conc && conc.ufs ? conc.ufs.find(u => REGIAO_DA_UF[u]) : null;
+        const escolhida = ufOk || daConc || (uf && REGIAO_DA_UF[uf] ? uf : null);
+        return { uf: escolhida, regiao: escolhida ? REGIAO_DA_UF[escolhida] : null };
+    }
+
+    /**
+     * Fatores de demanda que valem para a distribuidora (e UF do projeto): os próprios (norma ou conhecido),
+     * senão a referência do grupo econômico, senão a referência regional. Devolve o perfil, por onde veio
+     * (`via`: distribuidora | grupo | regiao | nacional) e o texto de fonte de cada fator.
+     */
+    function resolverFatores(concOuId, uf) {
+        const conc = typeof concOuId === 'string' ? CONCESSIONARIAS[concOuId] : concOuId;
+        const { regiao, uf: ufUsada } = regiaoDe(conc, uf);
+        let via = 'nacional', perfilId = 'nacional';
+        if (conc && conc.fatores && PERFIS_FATORES[conc.fatores]) { via = 'distribuidora'; perfilId = conc.fatores; }
+        else if (conc && conc.grupo && GRUPOS_ECONOMICOS[conc.grupo] && GRUPOS_ECONOMICOS[conc.grupo].perfil) { via = 'grupo'; perfilId = GRUPOS_ECONOMICOS[conc.grupo].perfil; }
+        else if (regiao && REFERENCIA_REGIONAL[regiao]) { via = 'regiao'; perfilId = REFERENCIA_REGIONAL[regiao]; }
+        const perfil = PERFIS_FATORES[perfilId];
+        const proprio = via === 'distribuidora';
+        const viaTexto = via === 'grupo' ? `do grupo ${conc.grupo}` : (via === 'regiao' ? `regional (${regiao})` : (via === 'nacional' ? 'nacional' : ''));
+        const CONFIRA = 'confira com a norma da concessionária';
+        const descrever = item => {
+            const origem = proprio ? (item.origem || perfil.origem) : 'referencia';
+            const local = [item.tabela, item.pagina ? `pág. ${item.pagina}` : null].filter(Boolean).join(', ');
+            const daNorma = perfil.fonte && perfil.fonte.revisao ? `${perfil.fonte.norma} (${perfil.fonte.revisao})` : perfil.fonte.norma;
+            let fonte;
+            if (origem === 'norma') fonte = `${daNorma}, ${local} — conferida em ${String(perfil.fonte.conferidoEm).split('-').reverse().join('/')}`;
+            else if (origem === 'conhecido') fonte = `${daNorma}, ${local} — valor conhecido, ainda não conferido no PDF; ${CONFIRA}`;
+            else if (item.semNormaDistribuidora) fonte = `Valor de referência: ${item.tabela} — ${CONFIRA}`;
+            else if (perfil.id === 'nacional') fonte = `Valor de referência ${viaTexto ? viaTexto + ' ' : ''}(tabela genérica do app) — ${CONFIRA}`;
+            else fonte = `Valor de referência ${viaTexto}, da ${perfil.fonte.norma}, ${item.tabela} — ${CONFIRA}`;
+            return { origem, fonte, curta: origem === 'norma' ? `${perfil.fonte.norma.replace(/^(CEMIG|Neoenergia) /, '')}, ${item.tabela}` : `valor de referência — ${CONFIRA}` };
+        };
+        return { perfil, via, viaTexto, regiao, uf: ufUsada, grupo: conc ? conc.grupo : null, descrever };
+    }
+
+    /** Distribuidoras organizadas por região e UF (para listas e para a sugestão no Novo Projeto). */
+    function distribuidorasDaUf(uf) {
+        return (DISTRIBUIDORAS_DA_UF[uf] || []).filter(id => CONCESSIONARIAS[id]);
+    }
+    function distribuidoraSugerida(uf) {
+        return distribuidorasDaUf(uf)[0] || 'prodist_nacional';
+    }
+    function distribuidorasPorRegiao() {
+        return REGIOES.map(regiao => ({
+            regiao,
+            ufs: UFS.filter(u => REGIAO_DA_UF[u] === regiao),
+            distribuidoras: Object.values(CONCESSIONARIAS).filter(c => c.ufs.some(u => REGIAO_DA_UF[u] === regiao)).map(c => c.id)
+        }));
+    }
+
+    /** Situação de todos os fatores da distribuidora (origem de cada um), para o modal, o "Sobre" e as pendências. */
+    function situacaoFatores(concOuId, uf) {
+        const r = resolverFatores(concOuId, uf);
+        const itens = [Object.assign({ id: 'ilumTug', nome: 'Iluminação e tomadas' }, r.descrever(r.perfil.ilumTug))]
+            .concat(r.perfil.grupos.map(g => Object.assign({ id: g.id, nome: g.nome }, r.descrever(g))));
+        const contagem = { norma: 0, conhecido: 0, referencia: 0 };
+        itens.forEach(i => { contagem[i.origem]++; });
+        const origemGeral = contagem.norma > 0 && contagem.referencia === 0 && contagem.conhecido === 0 ? 'norma'
+            : (r.via === 'distribuidora' && r.perfil.origem === 'norma' ? 'norma' : (r.via === 'distribuidora' && r.perfil.origem === 'conhecido' ? 'conhecido' : 'referencia'));
+        return { via: r.via, viaTexto: r.viaTexto, perfil: r.perfil.id, perfilNome: r.perfil.nome, regiao: r.regiao, grupo: r.grupo, origemGeral, itens, contagem };
+    }
+
+    /** Categorias de atendimento: as da distribuidora; sem tabela própria, as do grupo e, na falta, as da referência regional. */
+    function resolverCategorias(conc, uf) {
+        if (conc.categorias) return { categorias: conc.categorias, via: 'distribuidora', de: conc };
+        const membros = Object.values(CONCESSIONARIAS).filter(c => c.categorias && c.grupo && c.grupo === conc.grupo);
+        const doGrupo = membros.find(c => c.fonteCategorias) || membros[0];
+        if (doGrupo) return { categorias: doGrupo.categorias, via: 'grupo', de: doGrupo };
+        const { regiao } = regiaoDe(conc, uf);
+        const perfil = REFERENCIA_REGIONAL[regiao] || 'nacional';
+        const base = Object.values(CONCESSIONARIAS).find(c => c.fatores === perfil && c.categorias) || CONCESSIONARIAS.prodist_nacional;
+        return { categorias: base.categorias, via: 'regiao', de: base, regiao };
+    }
 
     // =========================================================================
     // 4b. DISTRIBUIÇÃO DOS CIRCUITOS NAS FASES (BALANCEAMENTO DE CARGAS)
@@ -1086,8 +1221,10 @@
      * demanda de cada categoria (mesmo disjuntor e mesmo cabo) é escalado pela razão das tensões
      * fase-neutro — estimativa a confirmar na norma da distribuidora (marcada `estimada`).
      */
-    function categoriasNaRede(conc, rede) {
+    function categoriasNaRede(concOriginal, rede, uf) {
         const r = obterRede(rede);
+        // sem tabela própria: a do grupo econômico ou a da referência regional (resolverCategorias)
+        const conc = concOriginal.categorias ? concOriginal : resolverCategorias(concOriginal, uf).de;
         // tabela própria da distribuidora para a rede 220/380 V (ex.: Neoenergia DIS-NOR-030)
         if (r.id === '220/380' && Array.isArray(conc.categorias220380)) return conc.categorias220380;
         const base = obterRede(conc.redeCategorias || '127/220');
@@ -1116,6 +1253,10 @@
         light: 'A edição vigente do RECON-BT não foi localizada no site da Light.',
         edp: 'A norma vigente de fornecimento em baixa tensão não foi localizada no site da EDP.',
         equatorial: 'A NT.001 vigente não foi localizada no site da Equatorial.',
+        enel_rj: 'O site de documentos da Enel (eneldistribuicao.com.br) não está acessível daqui: falta o PDF da CNC-OMBR-MAT-18-0165-EDRJ.',
+        enel_ce: 'O site de documentos da Enel (eneldistribuicao.com.br) não está acessível daqui: falta o PDF da CNC-OMBR-MAT-18-0124-EDCE.',
+        amazonas_energia: 'A norma de fornecimento em baixa tensão da Amazonas Energia não foi localizada.',
+        roraima_energia: 'A norma de fornecimento em baixa tensão da Roraima Energia não foi localizada.',
         prodist_nacional: 'Padrão genérico de referência: não corresponde à norma de uma distribuidora.'
     });
 
@@ -1135,85 +1276,89 @@
      * @param {string} concessionariaId chave de CONCESSIONARIAS (padrão: cpfl)
      * @param {string} [rede='127/220'] rede de BT ('127/220' | '220/380'): define as categorias
      */
-    function calcularDemanda(totIlum, totTug, tues, sistema, concessionariaId, rede) {
+    function calcularDemanda(totIlum, totTug, tues, sistema, concessionariaId, rede, opcoes) {
         const conc = CONCESSIONARIAS[concessionariaId] || CONCESSIONARIAS.cpfl;
+        const uf = opcoes && opcoes.uf ? String(opcoes.uf).toUpperCase() : null;
         const redeObj = obterRede(rede);
-        const categorias = categoriasNaRede(conc, redeObj);
+        const categorias = categoriasNaRede(conc, redeObj, uf);
+        const origemCategorias = resolverCategorias(conc, uf);
+        const fatores = resolverFatores(conc, uf);
+        const perfil = fatores.perfil;
 
-        // Parcela a: iluminação e TUGs, por faixas de potência (kW)
+        // Parcela a: iluminação e TUGs (kW) — por faixas acumuladas ou um só fator sobre o total
         const potIlumTugKW = (totIlum + totTug) / 1000.0;
         let demandaIlumTugKW = 0;
         let restanteKW = potIlumTugKW;
         const memoriaParcelaA = [];
-        if (conc.modoIlumTug === 'total' && potIlumTugKW > 0) {
-            // um só fator, o da faixa em que cai a carga total (ex.: CEMIG ND-5.1, Tabela 10)
-            const faixa = conc.tabelaIlumTug.find(f => potIlumTugKW <= f.ate + 1e-9) || conc.tabelaIlumTug[conc.tabelaIlumTug.length - 1];
+        const tabelaA = perfil.ilumTug.faixas;
+        if (perfil.ilumTug.modo === 'total' && potIlumTugKW > 0) {
+            const faixa = tabelaA.find(f => potIlumTugKW <= f.ate + 1e-9) || tabelaA[tabelaA.length - 1];
             demandaIlumTugKW = potIlumTugKW * faixa.fd;
             memoriaParcelaA.push({ faixa: `${faixa.de.toFixed(1)} a ${faixa.ate === 999 ? 'acima' : faixa.ate.toFixed(1)} kW (fator sobre toda a carga)`, potencia: potIlumTugKW, fd: faixa.fd, demanda: demandaIlumTugKW });
             restanteKW = 0;
         }
-        conc.tabelaIlumTug.forEach(faixa => {
+        tabelaA.forEach(faixa => {
             if (restanteKW <= 0) return;
-            const faixaTamanho = faixa.ate - faixa.de;
-            const kwNestaFaixa = Math.min(restanteKW, faixaTamanho);
+            const kwNestaFaixa = Math.min(restanteKW, faixa.ate - faixa.de);
             const demFaixa = kwNestaFaixa * faixa.fd;
             demandaIlumTugKW += demFaixa;
-            memoriaParcelaA.push({
-                faixa: `${faixa.de.toFixed(1)} a ${faixa.ate === 999 ? 'acima' : faixa.ate.toFixed(1)} kW`,
-                potencia: kwNestaFaixa,
-                fd: faixa.fd,
-                demanda: demFaixa
-            });
+            memoriaParcelaA.push({ faixa: `${faixa.de.toFixed(1)} a ${faixa.ate === 999 ? 'acima' : faixa.ate.toFixed(1)} kW`, potencia: kwNestaFaixa, fd: faixa.fd, demanda: demFaixa });
             restanteKW -= kwNestaFaixa;
         });
+        const fonteA = fatores.descrever(perfil.ilumTug);
 
-        // Parcelas b (aquecimento/resistivas), c (ar-condicionado) e d (outras cargas)
-        let potAquecKW = 0, qtdAparelhosAquec = 0;
-        const aparelhosAquec = [];
-        let potArCondKW = 0, qtdArCond = 0;
-        const aparelhosAr = [];
-        let potOutrasKW = 0;
-        // Parcela e: recarga de veículos elétricos — cada ponto de recarga à corrente nominal
-        // (fator de demanda 1, IEC 60364-7-722.311 / NBR 17019), salvo gerenciamento de carga
-        let potVeKW = 0;
-        const aparelhosVe = [];
-
-        tues.forEach(pt => {
-            const nome = (pt.nome || '').toLowerCase();
-            const kw = pt.pot / 1000.0;
-            if (ehRecargaVeicular(nome)) {
-                potVeKW += kw;
-                aparelhosVe.push({ nome: pt.nome, potKW: kw });
-            } else if (nome.includes('chuveiro') || nome.includes('torneira') || nome.includes('aquecedor') || nome.includes('boiler') || nome.includes('forno') || nome.includes('cooktop')) {
-                potAquecKW += kw;
-                qtdAparelhosAquec++;
-                aparelhosAquec.push({ nome: pt.nome, potKW: kw });
-            } else if (ehArCondicionado(nome)) {
-                potArCondKW += kw;
-                qtdArCond++;
-                aparelhosAr.push({ nome: pt.nome, potKW: kw });
-            } else {
-                potOutrasKW += kw;
+        // Aparelhos (TUEs): cada um vai para o grupo do perfil pela classe (chuveiro, forno, motor...)
+        const grupos = perfil.grupos.map(g => Object.assign({}, g, fatores.descrever(g), { itens: [], potKW: 0, qtd: 0, demKW: 0, fd: 0 }));
+        const resto = grupos.find(g => g.classes.includes('outros'));
+        (tues || []).forEach(pt => {
+            const classe = classeAparelhoDemanda(pt.nome);
+            const g = grupos.find(x => x.classes.includes(classe)) || resto;
+            const kw = (Number(pt.pot) || 0) / 1000.0;
+            g.itens.push({ nome: pt.nome, potKW: kw, classe, trifasico: pt.polos === '3P' || /trif[aá]sic/i.test(pt.nome || '') });
+            g.potKW += kw;
+            g.qtd++;
+        });
+        grupos.forEach(g => {
+            if (!g.qtd) return;
+            const r = g.regra;
+            if (r.tipo === 'quantidade') { g.fd = fdPorQuantidade(r.faixas, g.qtd); g.demKW = g.potKW * g.fd; }
+            else if (r.tipo === 'fixo') { g.fd = r.fd; g.demKW = g.potKW * r.fd; }
+            else if (r.tipo === 'maior') {
+                // o maior com o fator do maior; os demais (mesmo de potência igual) com o fator dos demais
+                const ordem = g.itens.map(i => i.potKW).sort((a, b) => b - a);
+                g.demKW = ordem[0] * r.maior + ordem.slice(1).reduce((s2, v) => s2 + v, 0) * r.demais;
+                g.fd = g.potKW > 0 ? g.demKW / g.potKW : 0;
+            } else if (r.tipo === 'motoresCemig') {
+                // Tabelas 14/15 dão kVA por motor; a soma em kW usa o fator de potência do cálculo
+                g.demandaKVA = g.itens.reduce((s2, i) => s2 + demandaMotorCemig(i.potKW, i.trifasico, g.qtd), 0);
+                g.demKW = g.demandaKVA * FATOR_POTENCIA_RESIDENCIAL;
+                g.fd = g.potKW > 0 ? g.demKW / g.potKW : 0;
             }
         });
-
-        // Fatores de demanda por quantidade de aparelhos
-        const idxAquec = Math.min(qtdAparelhosAquec, conc.fdAquecimento.length) - 1;
-        const fdAquec = qtdAparelhosAquec > 0 ? (conc.fdAquecimento[idxAquec] || 0.40) : 0;
-        const demandaAquecKW = potAquecKW * fdAquec;
-
-        const idxAr = Math.min(qtdArCond, conc.fdArCond.length) - 1;
-        const fdAr = qtdArCond > 0 ? (conc.fdArCond[idxAr] || 0.60) : 0;
-        const demandaArKW = potArCondKW * fdAr;
-
-        const demandaOutrasKW = potOutrasKW * FD_OUTRAS_CARGAS;
-        const demandaVeKW = potVeKW * FD_RECARGA_VEICULAR;
+        const usados = grupos.filter(g => g.qtd > 0);
+        const somaParcela = letra => {
+            const gs = usados.filter(g => g.parcela === letra);
+            const potKW = gs.reduce((s2, g) => s2 + g.potKW, 0), demKW = gs.reduce((s2, g) => s2 + g.demKW, 0);
+            const qtd = gs.reduce((s2, g) => s2 + g.qtd, 0);
+            return { potKW, demKW, qtd, fd: gs.length === 1 ? gs[0].fd : (potKW > 0 ? demKW / potKW : 0), itens: gs.reduce((l, g) => l.concat(g.itens), []), grupos: gs };
+        };
+        const parcelaB = somaParcela('b'), parcelaC = somaParcela('c'), parcelaD = somaParcela('d'), parcelaE = somaParcela('e');
+        const potAquecKW = parcelaB.potKW, potArCondKW = parcelaC.potKW, potOutrasKW = parcelaD.potKW, potVeKW = parcelaE.potKW;
+        const demandaAquecKW = parcelaB.demKW, demandaArKW = parcelaC.demKW, demandaOutrasKW = parcelaD.demKW, demandaVeKW = parcelaE.demKW;
 
         // Demanda total
         const demandaTotalKW = demandaIlumTugKW + demandaAquecKW + demandaArKW + demandaOutrasKW + demandaVeKW;
         const cargaInstaladaTotalKW = potIlumTugKW + potAquecKW + potArCondKW + potOutrasKW + potVeKW;
         const fatorDemandaGlobal = cargaInstaladaTotalKW > 0 ? (demandaTotalKW / cargaInstaladaTotalKW) : 0.6;
         const demandaTotalkVA = demandaTotalKW / FATOR_POTENCIA_RESIDENCIAL;
+
+        // fatores efetivamente usados neste projeto e os que ainda não são da norma conferida
+        const fatoresUsados = [Object.assign({ id: 'ilumTug', nome: 'Iluminação e tomadas', tabela: perfil.ilumTug.tabela, pagina: perfil.ilumTug.pagina }, fonteA)]
+            .concat(usados.map(g => ({ id: g.id, nome: g.nome, origem: g.origem, fonte: g.fonte, curta: g.curta, tabela: g.tabela, pagina: g.pagina })));
+        const fatoresPendentes = fatoresUsados.filter(f => f.origem !== 'norma');
+        const fonteFatoresResumo = fatoresPendentes.length === fatoresUsados.length
+            ? 'valor de referência — confira com a norma da concessionária'
+            : `${perfil.fonte.norma}, ${[...new Set(fatoresUsados.filter(f => f.origem === 'norma').map(f => String(f.tabela).replace(/\s*\(.*\)$/, '')))].join(', ')}${fatoresPendentes.length ? ' (demais fatores: valor de referência — confira com a norma da concessionária)' : ''}`;
 
         // Categoria de atendimento: a menor categoria do sistema escolhido em que a demanda cabe no
         // limite de kVA da tabela E cuja corrente por fase cabe no disjuntor da categoria (Ib ≤ In,
@@ -1250,11 +1395,14 @@
             demandaTotalKW,
             demandaTotalkVA,
             fatorDemandaGlobal,
-            parcelaA: { potKW: potIlumTugKW, demKW: demandaIlumTugKW, memoria: memoriaParcelaA },
-            parcelaB: { potKW: potAquecKW, demKW: demandaAquecKW, qtd: qtdAparelhosAquec, fd: fdAquec, itens: aparelhosAquec },
-            parcelaC: { potKW: potArCondKW, demKW: demandaArKW, qtd: qtdArCond, fd: fdAr, itens: aparelhosAr },
-            parcelaD: { potKW: potOutrasKW, demKW: demandaOutrasKW },
-            parcelaE: { potKW: potVeKW, demKW: demandaVeKW, qtd: aparelhosVe.length, fd: FD_RECARGA_VEICULAR, itens: aparelhosVe },
+            parcelaA: { potKW: potIlumTugKW, demKW: demandaIlumTugKW, memoria: memoriaParcelaA, modo: perfil.ilumTug.modo, origem: fonteA.origem, fonte: fonteA.fonte, tabela: perfil.ilumTug.tabela },
+            parcelaB,
+            parcelaC,
+            parcelaD,
+            parcelaE: Object.assign(parcelaE, { fd: parcelaE.qtd ? parcelaE.fd : FD_RECARGA_VEICULAR }),
+            grupos: usados,
+            fatores: { via: fatores.via, viaTexto: fatores.viaTexto, perfil: perfil.id, perfilNome: perfil.nome, regiao: fatores.regiao, uf: fatores.uf, grupo: fatores.grupo, usados: fatoresUsados, pendentes: fatoresPendentes, resumo: fonteFatoresResumo },
+            categoriasOrigem: { via: origemCategorias.via, de: origemCategorias.de.id, verificada: !!origemCategorias.de.fonteCategorias && origemCategorias.via === 'distribuidora' },
             categoriaAtend,
             sistemaCategoria,
             migrouSistema: sistemaCategoria !== sistLimpo,
@@ -1267,7 +1415,7 @@
             atendeRede: redesDaConcessionaria(conc).includes(redeObj.id),
             categoriasEstimadas: categorias.some(c => c.estimada),
             distribuidoraVerificada: !!conc.fonteCategorias && !categorias.some(c => c.estimada),
-            fonteCategorias: categorias.some(c => c.estimada) ? null : (conc.fonteCategorias || null)
+            fonteCategorias: categorias.some(c => c.estimada) || !conc.categorias ? null : (conc.fonteCategorias || null)
         };
     }
 
@@ -1623,6 +1771,25 @@
         CONCESSIONARIAS,
         PENDENCIAS_NORMAS,
         situacaoNorma,
+        ORIGENS_FATOR,
+        REGIAO_DA_UF,
+        REGIOES,
+        UFS,
+        DISTRIBUIDORAS_DA_UF,
+        PERFIS_FATORES,
+        GRUPOS_ECONOMICOS,
+        REFERENCIA_REGIONAL,
+        CEMIG_TABELA_13,
+        CEMIG_TABELA_14,
+        CEMIG_TABELA_15,
+        classeAparelhoDemanda,
+        demandaMotorCemig,
+        resolverFatores,
+        resolverCategorias,
+        situacaoFatores,
+        distribuidorasDaUf,
+        distribuidoraSugerida,
+        distribuidorasPorRegiao,
         IZ_METODO_B1_3C,
         IZ_METODO_B1_EPR,
         IZ_METODO_B1_3C_EPR,
