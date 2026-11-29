@@ -777,7 +777,7 @@ teste('sobre e suporte: versão, licenças, registro de erros e relatório (sem 
     assert.deepEqual(errosNovos(), []);
 });
 
-teste('carga inicial: three.js e SheetJS só quando usados (pranchas com a maquete, aba 3D e Excel)', async () => {
+teste('carga inicial: three.js e SheetJS só quando usados (pranchas com a maquete, aba 3D e Excel com a cópia local)', async () => {
     const novo = await abrirApp();
     try {
         const p = novo.pagina;
@@ -822,31 +822,33 @@ teste('carga inicial: three.js e SheetJS só quando usados (pranchas com a maque
         });
         assert.deepEqual(aba3d, { scripts: 1, cena: true });
 
-        // Excel sem internet: aviso amigável, sem exceção
-        const semRede = await p.evaluate(async () => {
+        // Excel sem a cópia local e sem internet para a CDN reserva: aviso amigável, sem exceção
+        await p.route('**/libs/xlsx.full.min.js', r => r.abort('failed'));
+        const semArquivo = await p.evaluate(async () => {
             exportarParaExcel();
             for (let i = 0; i < 50 && !/Não foi possível carregar o módulo do Excel/.test(document.body.textContent); i++) await new Promise(r => setTimeout(r, 100));
             return { aviso: /Não foi possível carregar o módulo do Excel/.test(document.body.textContent), xlsx: typeof XLSX, estado: Bibliotecas.estado().xlsx };
         });
-        assert.deepEqual(semRede, { aviso: true, xlsx: 'undefined', estado: 'não carregada' });
+        await p.unroute('**/libs/xlsx.full.min.js');
+        assert.deepEqual(semArquivo, { aviso: true, xlsx: 'undefined', estado: 'não carregada' });
+        // só a falha provocada (o arquivo local bloqueado de propósito) chega ao registro do teste
+        assert.deepEqual(novo.erros.splice(0).filter(e => !/xlsx\.full\.min\.js/.test(e)), []);
 
-        // com a CDN respondendo (SheetJS simulado): carrega na hora e gera a planilha com todas as abas
-        const SHEETJS_FALSO = `window.XLSX = { utils: {
-            book_new: () => ({ SheetNames: [], Sheets: {} }),
-            aoa_to_sheet: aoa => ({ aoa }),
-            book_append_sheet: (wb, ws, nome) => { wb.SheetNames.push(nome); wb.Sheets[nome] = ws; } },
-            writeFile: (wb, arquivo) => { window.__planilha = { arquivo, abas: wb.SheetNames, linhas: wb.SheetNames.map(n => wb.Sheets[n].aoa.length) }; } };`;
-        await p.route('https://cdn.sheetjs.com/**', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: SHEETJS_FALSO }));
-        const planilha = await p.evaluate(async () => {
-            exportarParaExcel();
-            for (let i = 0; i < 50 && !window.__planilha; i++) await new Promise(r => setTimeout(r, 100));
-            return window.__planilha || null;
-        });
-        await p.unroute('https://cdn.sheetjs.com/**');
-        assert.ok(planilha, 'a planilha não foi gerada');
-        assert.equal(planilha.arquivo, 'Projeto_Eletrico_MultiPavimentos_NBR5410.xlsx');
+        // com a cópia local (libs/xlsx.full.min.js, SheetJS 0.20.2): planilha de verdade, com todas as abas
+        const fs = require('fs');
+        const [download] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exportarParaExcel())]);
+        assert.equal(download.suggestedFilename(), 'Projeto_Eletrico_MultiPavimentos_NBR5410.xlsx');
+        const bytes = fs.readFileSync(await download.path());
+        assert.equal(bytes.subarray(0, 2).toString('latin1'), 'PK', 'o .xlsx é um arquivo zip');
+        const planilha = await p.evaluate(b64 => {
+            const wb = XLSX.read(b64, { type: 'base64' });
+            return { versao: XLSX.version, abas: wb.SheetNames, linhasQuadro: XLSX.utils.sheet_to_json(wb.Sheets['Quadro de Circuitos'], { header: 1 }).length,
+                scripts: [...document.scripts].map(s => s.getAttribute('src') || '').filter(s => /xlsx/.test(s)) };
+        }, bytes.toString('base64'));
+        assert.equal(planilha.versao, '0.20.2');
         for (const aba of ['Resumo Geral', 'Quadro de Circuitos', 'Quantitativo de Materiais', 'Cabos por Seção e Cor']) assert.ok(planilha.abas.includes(aba), aba);
-        assert.ok(planilha.linhas[1] > 5, 'quadro de circuitos sem linhas');
+        assert.ok(planilha.linhasQuadro > 5, 'quadro de circuitos sem linhas');
+        assert.deepEqual(planilha.scripts, ['libs/xlsx.full.min.js'], 'a CDN reserva não deveria ser usada');
         assert.deepEqual(novo.erros, []);
     } finally {
         await novo.navegador.close();

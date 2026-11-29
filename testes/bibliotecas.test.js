@@ -81,17 +81,31 @@ test('bibliotecas: OrbitControls é opcional; arquivo que não define a bibliote
     await assert.rejects(c3.carregar('nada'), /desconhecida/);
 });
 
-test('bibliotecas: arquivos locais existem e estão no cache do service worker; SheetJS da CDN também', () => {
+test('bibliotecas: arquivos locais existem e estão no cache do service worker; nada pré-carregado de outro domínio', () => {
     const sw = fs.readFileSync(path.join(raiz, 'sw.js'), 'utf8');
     const locais = fontesLocais();
-    assert.ok(locais.includes('libs/three.min.js') && locais.includes('libs/OrbitControls.js'));
+    for (const f of ['libs/three.min.js', 'libs/OrbitControls.js', 'libs/xlsx.full.min.js']) assert.ok(locais.includes(f), f);
     locais.forEach(f => {
         assert.ok(fs.existsSync(path.join(raiz, f)), `${f} não existe`);
         assert.ok(sw.includes(`'./${f}'`), `${f} fora do cache do service worker`);
     });
-    BIBLIOTECAS.xlsx.arquivos[0].fontes.filter(f => /^https:/.test(f)).forEach(u => assert.ok(sw.includes(`'${u}'`), `${u} fora do pré-cache do service worker`));
+    // cada biblioteca tem a cópia local como primeira fonte (a CDN só como reserva)
+    Object.values(BIBLIOTECAS).forEach(lib => lib.arquivos.forEach(a => assert.ok(!/^https?:/.test(a.fontes[0]), a.fontes[0])));
+    const lista = sw.match(/const STATIC_ASSETS = \[([\s\S]*?)\n\];/)[1];
+    assert.doesNotMatch(lista, /https?:/);
+    assert.doesNotMatch(sw, /no-cors/);
     // o index.html não carrega mais as bibliotecas pesadas na abertura
     const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
     assert.doesNotMatch(html, /<script[^>]+(three\.min|OrbitControls|xlsx)/);
     assert.match(html, /<script src="js\/bibliotecas\.js"><\/script>/);
+});
+
+test('bibliotecas: SheetJS 0.20.2 distribuído sem alterações (SHA-256 registrado nas licenças) e com a licença Apache 2.0', () => {
+    const arquivo = fs.readFileSync(path.join(raiz, 'libs', 'xlsx.full.min.js'));
+    const sha = require('crypto').createHash('sha256').update(arquivo).digest('hex');
+    const licencas = fs.readFileSync(path.join(raiz, 'libs', 'LICENCAS-TERCEIROS.txt'), 'utf8');
+    assert.ok(licencas.includes(`SHA-256: ${sha}`), 'libs/xlsx.full.min.js diferente do registrado em libs/LICENCAS-TERCEIROS.txt');
+    assert.match(arquivo.toString('utf8', 0, 200), /SheetJS/);
+    assert.ok(arquivo.includes('version="0.20.2"'), 'versão do SheetJS');
+    assert.match(fs.readFileSync(path.join(raiz, 'libs', 'LICENSE-sheetjs.txt'), 'utf8'), /Apache License\s+Version 2\.0/);
 });

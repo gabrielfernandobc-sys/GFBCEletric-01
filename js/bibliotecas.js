@@ -8,9 +8,9 @@
    Antes elas eram carregadas no <head> em toda abertura do app, atrasando a
    primeira tela até para quem nunca abre a maquete nem exporta planilhas.
 
-   Cada arquivo tem fontes em ordem de preferência (a cópia local antes da CDN).
-   O service worker (sw.js) guarda as mesmas fontes, então também funcionam sem
-   internet depois da primeira visita.
+   Cada arquivo tem fontes em ordem de preferência: a cópia em libs/ (distribuída
+   com o app) e, só se ela faltar, a CDN oficial. O service worker (sw.js) guarda
+   as cópias locais, então tudo funciona sem internet depois da primeira visita.
 
    Uso no navegador:  Bibliotecas.carregar('three').then(() => ...)
    Uso no Node.js:    const { criarCarregador, BIBLIOTECAS } = require('./js/bibliotecas.js');
@@ -47,7 +47,7 @@
             descricao: 'Exportação para o Excel (SheetJS 0.20.2)',
             arquivos: Object.freeze([
                 Object.freeze({
-                    fontes: Object.freeze(['https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js']),
+                    fontes: Object.freeze(['libs/xlsx.full.min.js', 'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js']),
                     pronto: g => typeof g.XLSX !== 'undefined'
                 })
             ])

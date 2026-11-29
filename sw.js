@@ -7,9 +7,10 @@ const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  // three.js e OrbitControls: carregados só quando usados (js/bibliotecas.js), mas guardados para uso sem internet
+  // three.js, OrbitControls e SheetJS: carregados só quando usados (js/bibliotecas.js), mas guardados para uso sem internet
   './libs/three.min.js',
   './libs/OrbitControls.js',
+  './libs/xlsx.full.min.js',
   './js/bibliotecas.js',
   './js/nbr5410.js',
   './js/importador-dxf.js',
@@ -54,32 +55,15 @@ const STATIC_ASSETS = [
   './apple-touch-icon.png'
 ];
 
-// Única biblioteca externa (SheetJS, exportação Excel, carregada só na primeira exportação):
-// scripts de outro domínio chegam como resposta "opaca" (status 0), por isso é pré-carregada
-// em modo no-cors (o js/bibliotecas.js injeta o script sem crossorigin, compatível com ela).
-// Tailwind e Font Awesome agora são arquivos locais (STATIC_ASSETS).
-const CDN_NO_CORS = [
-  'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js'
-];
-
-function preCarregarCdn(cache) {
-  const pedir = (url, mode) => fetch(new Request(url, { mode }))
-    .then(resp => (resp.ok || resp.type === 'opaque') ? cache.put(url, resp) : null)
-    .catch(err => console.warn('[PWA SW] Sem cache para', url, err));
-  return Promise.all(CDN_NO_CORS.map(u => pedir(u, 'no-cors')));
-}
-
 // Instalação: Pré-armazena em cache os arquivos essenciais locais
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       console.log('[PWA SW] Pre-caching offline app shell');
-      return Promise.all([
-        cache.addAll(STATIC_ASSETS).catch((err) => {
-          console.warn('[PWA SW] Falha ao pré-carregar alguns assets:', err);
-        }),
-        preCarregarCdn(cache)
-      ]);
+      // todas as bibliotecas são arquivos locais (libs/): nada é pré-carregado de outro domínio
+      return cache.addAll(STATIC_ASSETS).catch((err) => {
+        console.warn('[PWA SW] Falha ao pré-carregar alguns assets:', err);
+      });
     })
   );
   self.skipWaiting();
@@ -107,7 +91,8 @@ self.addEventListener('activate', (event) => {
 //   (git pull) aparecer já na primeira abertura; o cache só é usado sem conexão.
 //   (Antes era "cache primeiro": a primeira abertura depois de atualizar ainda
 //   mostrava a versão antiga.)
-// - bibliotecas de outros domínios (SheetJS): cache primeiro, atualizando em segundo plano.
+// - outros domínios (só as CDNs reserva de js/bibliotecas.js, se a cópia local faltar):
+//   cache primeiro, atualizando em segundo plano.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);

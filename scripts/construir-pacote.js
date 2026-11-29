@@ -9,7 +9,7 @@
      - js/app.min.js:    js/app/01..20 juntos e minificados, na mesma ordem;
      - js/pwa.min.js, css/app.css minificado, index.html sem indentação e sem
        comentários;
-     - libs/ (three.js, OrbitControls, Font Awesome) e licenças de terceiros;
+     - libs/ (three.js, OrbitControls, SheetJS, Font Awesome) e licenças de terceiros;
      - sw.js com a lista de arquivos do pacote (uso sem internet);
      - servidor local (iniciar_servidor.bat + servidor_local.py) e LEIA-ME.txt.
    Os scripts continuam "clássicos" (escopo global compartilhado): o esbuild só
@@ -31,7 +31,7 @@ const PROIBIDOS = ['package.json', 'package-lock.json', 'tailwind.config.js', 'c
 
 /** Copiados como estão (além das fontes locais de js/bibliotecas.js e das fontes do Font Awesome). */
 const COPIADOS = ['manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/tailwind.css',
-    'libs/LICENSE-three.txt', 'libs/LICENCAS-TERCEIROS.txt', 'libs/fontawesome/css/all.min.css', 'libs/fontawesome/LICENSE.txt',
+    'libs/LICENSE-three.txt', 'libs/LICENSE-sheetjs.txt', 'libs/LICENCAS-TERCEIROS.txt', 'libs/fontawesome/css/all.min.css', 'libs/fontawesome/LICENSE.txt',
     'servidor_local.py', 'iniciar_servidor.bat', 'iniciar_servidor_rede.bat'];
 
 /** Fora do cache do service worker (não são usados pelo navegador). */
@@ -185,7 +185,8 @@ function textoLeiaMe() {
         ...(Produto.CONTATO_SUPORTE.site ? [`  Site: ${Produto.CONTATO_SUPORTE.site}`] : []),
         '',
         'LICENÇAS DE TERCEIROS',
-        '  libs/LICENCAS-TERCEIROS.txt, libs/LICENSE-three.txt e libs/fontawesome/LICENSE.txt.',
+        '  libs/LICENCAS-TERCEIROS.txt, libs/LICENSE-three.txt, libs/LICENSE-sheetjs.txt e',
+        '  libs/fontawesome/LICENSE.txt.',
         ''
     ];
     return linhas.join('\r\n');

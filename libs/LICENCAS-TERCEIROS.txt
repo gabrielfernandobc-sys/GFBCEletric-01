@@ -12,7 +12,10 @@ PRO-ELÉTRICA CAD NBR 5410 — LICENÇAS DE COMPONENTES DE TERCEIROS
 
 3. SheetJS Community Edition 0.20.2 — exportação para Excel
    Copyright (C) 2012-present SheetJS LLC
-   Licença Apache 2.0: https://www.apache.org/licenses/LICENSE-2.0
+   Licença Apache 2.0. Texto completo: libs/LICENSE-sheetjs.txt
+   Arquivo distribuído sem alterações: libs/xlsx.full.min.js, baixado de
+   https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js
+   SHA-256: 0dcbc967984de297bd4233cbb77febad8a396c72d8ac0cfab09094d6d7f6e805
    https://sheetjs.com
 
 4. Tailwind CSS 3.4.19 — estilos (css/tailwind.css, gerado na compilação)

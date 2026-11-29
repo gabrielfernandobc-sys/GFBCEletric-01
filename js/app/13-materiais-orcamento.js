@@ -2577,7 +2577,7 @@
                 }, erro => {
                     _carregandoExcel = false;
                     console.warn('SheetJS indisponível:', erro);
-                    mostrarNotificacaoToast('Não foi possível carregar o módulo do Excel (SheetJS). Ele vem da internet na primeira exportação: conecte-se e tente de novo.', 'erro');
+                    mostrarNotificacaoToast('Não foi possível carregar o módulo do Excel (libs/xlsx.full.min.js). Confira se a pasta libs está completa e tente de novo.', 'erro');
                 });
                 return;
             }

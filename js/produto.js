@@ -30,7 +30,7 @@
     const LICENCAS = Object.freeze([
         { nome: 'three.js (r128) e OrbitControls', uso: 'Maquete 3D', licenca: 'MIT', arquivo: 'libs/LICENSE-three.txt', site: 'https://threejs.org' },
         { nome: 'Font Awesome Free 6.4.0', uso: 'Ícones', licenca: 'Ícones CC BY 4.0, fontes SIL OFL 1.1, código MIT', arquivo: 'libs/fontawesome/LICENSE.txt', site: 'https://fontawesome.com' },
-        { nome: 'SheetJS Community Edition 0.20.2', uso: 'Exportação para Excel', licenca: 'Apache 2.0', arquivo: 'libs/LICENCAS-TERCEIROS.txt', site: 'https://sheetjs.com' },
+        { nome: 'SheetJS Community Edition 0.20.2', uso: 'Exportação para Excel', licenca: 'Apache 2.0', arquivo: 'libs/LICENSE-sheetjs.txt', site: 'https://sheetjs.com' },
         { nome: 'Tailwind CSS 3.4.19', uso: 'Estilos (CSS compilado)', licenca: 'MIT', arquivo: 'libs/LICENCAS-TERCEIROS.txt', site: 'https://tailwindcss.com' }
     ]);
 
