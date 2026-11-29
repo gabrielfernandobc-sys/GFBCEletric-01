@@ -1586,6 +1586,106 @@ teste('ativação online: limite de computadores, vaga trocada, uso sem internet
     }
 });
 
+teste('ativação: renova sozinha a cada poucas horas com o app aberto; conferência da licença guardada em cache', async () => {
+    const { criarParDeChaves, emitir } = require('../../scripts/licenca.js');
+    const { criarServico } = require('../../servidor_ativacao/regras.js');
+    const { armazenamentoNaMemoria } = require('../../servidor_ativacao/armazenamento.js');
+    const { criarAplicacao } = require('../../servidor_ativacao/servidor.js');
+    const parLicenca = criarParDeChaves(), parAtivacao = criarParDeChaves();
+    const SERVIDOR = 'http://ativacao.pro-eletrica.teste';
+    let deslocamentoMs = 0;
+    const servico = criarServico({ armazenamento: armazenamentoNaMemoria(), chavePrivadaAtivacao: parAtivacao.privadaPem, chavePublicaLicenca: parLicenca.publicaJwk, agora: () => new Date(Date.now() + deslocamentoMs) });
+    const aplicacao = criarAplicacao({ servico, limitePorMinuto: 1000 });
+    let pedidos = 0;
+    const rotaAtivacao = async rota => {
+        pedidos++;
+        const req = rota.request();
+        const r = await aplicacao.responder({ metodo: req.method(), caminho: new URL(req.url()).pathname, cabecalhos: await req.allHeaders(), corpo: req.postData() || '', ip: 'e2e' });
+        return rota.fulfill({ status: r.status, headers: r.cabecalhos, body: r.corpo });
+    };
+    const sentinela = (texto, nome, valor) => texto.split(`'${nome}'`).join(`'${valor}'`).split(`"${nome}"`).join(`'${valor}'`);
+    const transformarJs = t => sentinela(sentinela(sentinela(t, 'PROELETRICA_CHAVE_PUBLICA_NAO_CONFIGURADA', JSON.stringify(parLicenca.publicaJwk)),
+        'PROELETRICA_CHAVE_ATIVACAO_NAO_CONFIGURADA', JSON.stringify(parAtivacao.publicaJwk)), 'PROELETRICA_SERVIDOR_ATIVACAO_NAO_CONFIGURADO', SERVIDOR);
+    const chave = emitir(parLicenca.privadaPem, { titular: 'Escritório Longo', plano: 'profissional', id: '20261129-LONGO' });
+    const novo = await abrirApp({}, { transformarJs, rotas: [[`${SERVIDOR}/**`, rotaAtivacao]], relogio: {} });
+    try {
+        const p = novo.pagina;
+        const ativo = await p.evaluate(async k => { const r = await ativarLicenca(k); return { status: r.ativacao.status, token: lerAtivacao().token }; }, chave);
+        assert.equal(ativo.status, 200);
+        // cache: várias saídas seguidas conferem a chave e o comprovante uma vez só; trocar a chave confere de novo
+        const cache = await p.evaluate(k => {
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            const a = estatisticasConferenciaLicenca();
+            for (let i = 0; i < 3; i++) { gerarPranchasImpressao(); conferirLicencaParaSaida(); }
+            const b = estatisticasConferenciaLicenca();
+            const t0 = performance.now();
+            for (let i = 0; i < 20; i++) conferirLicencaParaSaida();
+            const ms = (performance.now() - t0) / 20;
+            localStorage.setItem('proeletrica_licenca', k.slice(0, 20) + (k[20] === 'A' ? 'B' : 'A') + k.slice(21));   // dados adulterados
+            const trocada = conferirLicencaParaSaida();
+            const c = estatisticasConferenciaLicenca();
+            localStorage.setItem('proeletrica_licenca', k);
+            return { novas: b.verificacoes - a.verificacoes, acertos: b.acertos - a.acertos, ms, depoisDaTroca: c.verificacoes - b.verificacoes, marcou: trocada.gratuita };
+        }, chave);
+        assert.ok(cache.novas <= 2, `conferências refeitas: ${cache.novas}`);
+        assert.ok(cache.acertos >= 4, `vindas do cache: ${cache.acertos}`);
+        assert.ok(cache.ms < 5, `conferência com cache em ${cache.ms.toFixed(2)} ms`);
+        assert.ok(cache.depoisDaTroca >= 1 && cache.marcou, 'chave trocada: conferida de novo e marcada');
+        // 16 dias depois, com o app aberto: o intervalo de poucas horas renova o comprovante sem reabrir
+        const antes = pedidos;
+        deslocamentoMs = 16 * 86400000;
+        await p.clock.fastForward(16 * 86400000);
+        await p.waitForFunction(t => (lerAtivacao() || {}).token !== t, ativo.token, { timeout: 10000 });
+        const depois = await p.evaluate(() => ({ ativo: estadoLicenca().ativo, expira: estadoLicenca().ativacao.ativacao.expira }));
+        assert.ok(pedidos > antes, 'pediu a renovação ao servidor');
+        assert.equal(depois.ativo, true);
+        assert.ok(depois.expira > new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10), depois.expira);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+});
+
+teste('relógio atrasado e versão nova: aviso sem travar; "Nova versão disponível — recarregar" quando o service worker baixa a versão', async () => {
+    const amanha = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    const novo = await abrirApp({}, { localStorageInicial: { proeletrica_maior_data: amanha } });
+    try {
+        const r = await novo.pagina.evaluate(() => {
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            gerarPranchasImpressao();
+            const aviso = (document.getElementById('avisoRelogioAtrasado') || {}).textContent || '';
+            abrirLicenca();
+            const naJanela = !!document.getElementById('avisoRelogioLicenca');
+            fecharLicenca();
+            const pend = coletarPendenciasProjeto().filter(p => /Relógio/.test(p.titulo)).map(p => `${p.nivel}:${p.titulo}`);
+            // service worker: só avisa quando a versão nova termina de baixar e já havia uma versão antes
+            const simular = havia => {
+                document.getElementById('avisoNovaVersao')?.remove();
+                const reg = new EventTarget(); reg.waiting = null; reg.installing = null;
+                observarAtualizacaoServiceWorker(reg, () => havia);
+                const nova = new EventTarget(); nova.state = 'installing';
+                reg.installing = nova; reg.dispatchEvent(new Event('updatefound'));
+                const baixando = !!document.getElementById('avisoNovaVersao');
+                nova.state = 'installed'; nova.dispatchEvent(new Event('statechange'));
+                const el = document.getElementById('avisoNovaVersao');
+                return { baixando, texto: el ? el.textContent.trim() : null, botao: el ? el.querySelector('button').textContent : null };
+            };
+            const versao = { atualizacao: simular(true), primeiraInstalacao: simular(false) };
+            document.getElementById('avisoNovaVersao')?.remove();
+            return { aviso, naJanela, pend, versao, pranchas: document.querySelectorAll('#containerPranchasImpressaoCompleta .folha-prancha-abnt').length };
+        });
+        assert.match(r.aviso, /relógio deste computador parece atrasado/);
+        assert.ok(r.naJanela);
+        assert.deepEqual(r.pend, ['aviso:Relógio do computador atrasado']);
+        assert.ok(r.pranchas > 0, 'o app continua gerando as saídas');
+        assert.deepEqual(r.versao.atualizacao, { baixando: false, texto: 'Nova versão disponívelRecarregar', botao: 'Recarregar' });
+        assert.equal(r.versao.primeiraInstalacao.texto, null);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+});
+
 teste('origem autorizada: fora dos endereços da lista, aviso fixo e marca "cópia não autorizada" nas saídas', async () => {
     // a lista é trocada no js/produto.js servido (só no modo repositório; nos pacotes o código está minificado)
     if (process.env.E2E_RAIZ) return;

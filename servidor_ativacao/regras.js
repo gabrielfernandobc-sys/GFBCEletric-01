@@ -223,6 +223,7 @@ function criarServico(config) {
         const desde = ha30Dias();
         return {
             id, titular: r.titular, plano: r.plano, validade: r.validade, limite: limiteDe(r), limiteDaChave: r.computadores, limiteAdmin: r.limiteAdmin,
+            anotacao: r.anotacao || '',
             revogada: r.revogada, usados: r.dispositivos.length, trocasNos30Dias: r.desativacoes.length, trocasPor30Dias,
             dispositivos: r.dispositivos.map(d => {
                 const renovacoes30 = (d.renovacoes || []).filter(t => t >= desde).length;
@@ -245,6 +246,29 @@ function criarServico(config) {
             if (!r) return Promise.resolve(erro(404, 'nao_encontrada', `Nenhuma ativação registrada para a licença nº ${id}.`));
             const eventos = dados.eventos.filter(e => e.licenca === id).slice(-100);
             return Promise.resolve(resposta(200, Object.assign(detalhe(id, r), { eventos })));
+        },
+        /** Computadores com renovações demais em 30 dias, em todas as licenças (comprovante copiado?). */
+        suspeitos() {
+            const lista = [];
+            Object.keys(dados.licencas).sort().forEach(id => {
+                detalhe(id, dados.licencas[id]).dispositivos.filter(d => d.suspeito)
+                    .forEach(d => lista.push({ licenca: id, titular: dados.licencas[id].titular, ref: d.ref, nome: d.nome, renovacoes30: d.renovacoes30, renovadoEm: d.renovadoEm }));
+            });
+            lista.sort((a, b) => b.renovacoes30 - a.renovacoes30);
+            return Promise.resolve(resposta(200, { limite: RENOVACOES_SUSPEITAS, suspeitos: lista }));
+        },
+        /** corpo: { texto } — anotação do suporte na licença (vazio apaga), mostrada no "ver". */
+        async anotacao(id, corpo) {
+            const texto = String((corpo && corpo.texto) || '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 500);
+            const r = registro(id);
+            r.anotacao = texto;
+            evento('suporte-anotacao', id);
+            await salvar();
+            return resposta(200, detalhe(id, r));
+        },
+        /** Cópia completa do arquivo de dados (backup), no mesmo formato que o servidor grava. */
+        backup() {
+            return Promise.resolve(resposta(200, JSON.parse(JSON.stringify(dados))));
         },
         /** corpo: { ref? } — sem ref, solta todos os computadores e zera as trocas (recomeço). Não conta troca. */
         async liberar(id, corpo) {

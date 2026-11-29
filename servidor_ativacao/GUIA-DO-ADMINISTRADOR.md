@@ -1,6 +1,6 @@
 # Guia do administrador — ativação online do PRO-ELÉTRICA CAD
 
-Versão 4.5.0 · 29/11/2026. Para instalar e publicar o servidor, veja [LEIA-ME.md](LEIA-ME.md).
+Versão 4.6.0 · 29/11/2026. Para instalar e publicar o servidor, veja [LEIA-ME.md](LEIA-ME.md).
 
 ## Para que serve
 
@@ -9,7 +9,8 @@ Você controla as licenças pelo terminal, com um único comando: `npm run ativa
 O que fica com você (administrador):
 
 - emitir a chave de cada venda, com o limite de computadores;
-- consultar quais computadores estão ativos em cada licença;
+- consultar quais computadores estão ativos em cada licença e quais renovam demais (suspeitos);
+- anotar o histórico de atendimento de cada licença e baixar uma cópia (backup) dos dados;
 - excluir (liberar) um computador ou todos, sem gastar as trocas do cliente;
 - mudar o limite de computadores de uma licença;
 - revogar uma licença (chave vazada, estorno) e reativá-la.
@@ -105,6 +106,7 @@ npm run ativacao:admin -- ver 20261129-AB12C
 ```text
 Licença nº 20261129-AB12C — Silva Instalações Elétricas — escritorio
   Computadores: 2 de 5; trocas nos últimos 30 dias: 1 de 3
+  Anotação: Cliente trocou de notebook em 11/2026
   - 3f9a1c0be27d4a85  Escritório — Windows — Chrome  ativado 02/11/2026, renovado 20/11/2026, vale até 20/12/2026
   - 8c21d5e0f4a7b913  Notebook — Chrome  ativado 10/11/2026, renovado 10/11/2026, vale até 10/12/2026
   Últimos eventos:
@@ -118,6 +120,23 @@ Como ler:
 - **"Vale até"** é até quando aquele computador funciona sem internet. Depois disso, ele tem mais 7 dias de tolerância.
 - **⚠ e "renovações em 30 dias"** aparecem quando um computador renovou mais de 8 vezes em 30 dias. Isso indica que a ativação foi copiada para outras máquinas.
 - **"(limite do suporte)"** aparece quando o limite foi mudado por você, e não vem da chave.
+- **"Anotação"** é o texto que você registrou com `anotar` (veja abaixo).
+
+**Computadores suspeitos em todas as licenças**
+
+```bash
+npm run ativacao:admin -- suspeitos
+```
+
+Lista, da maior para a menor, os computadores que renovaram mais de 8 vezes em 30 dias, em qualquer licença: número da licença, referência, quantidade de renovações, nome do computador e titular. É o primeiro lugar a olhar quando você suspeita de ativação copiada.
+
+**Anotar uma licença**
+
+```bash
+npm run ativacao:admin -- anotar 20261129-AB12C "Cliente trocou de notebook em 11/2026; liberado 1 computador"
+```
+
+A anotação (até 500 caracteres) aparece no `ver`. Rodar de novo substitui o texto; `anotar 20261129-AB12C ""` apaga.
 
 Tipos de evento: `ativacao`, `renovacao`, `desativacao` (troca feita pelo cliente), `limite-atingido` (alguém tentou ativar com a licença cheia), `vaga-liberada-sem-uso` (37 dias sem renovar) e os do suporte (`suporte-liberou`, `suporte-limite`, `suporte-revogou`, `suporte-reativou`).
 
@@ -224,11 +243,13 @@ Três hábitos evitam quase todo problema: backup do arquivo de dados, token gua
 
 - [ ] Rodar `listar` e procurar licenças revogadas que ainda têm uso recente.
 - [ ] Rodar `ver` nas licenças maiores e procurar ⚠ de renovações.
-- [ ] Copiar o arquivo de dados do servidor para outro lugar (padrão: `servidor_ativacao/dados/ativacoes.json`, ou o que estiver em `ARQUIVO_DADOS`).
+- [ ] Rodar `suspeitos` e conversar com os titulares das licenças que aparecerem.
+- [ ] Baixar uma cópia dos dados com `npm run ativacao:admin -- backup` e guardá-la fora do servidor.
 
 **Backup e restauração**
 
-- O arquivo pode ser copiado com o servidor ligado: ele é gravado de uma vez, sem ficar pela metade.
+- `npm run ativacao:admin -- backup` baixa a cópia do servidor para o seu computador (nome padrão `ativacoes-backup-AAAA-MM-DD.json`; ou informe o arquivo: `backup copia.json`).
+- O arquivo do servidor (padrão `servidor_ativacao/dados/ativacoes.json`, ou o de `ARQUIVO_DADOS`) também pode ser copiado direto com o servidor ligado: ele é gravado de uma vez, sem ficar pela metade.
 - Para restaurar, pare o servidor, coloque a cópia no lugar e ligue de novo.
 - Computadores ativados depois do backup voltam sozinhos na próxima renovação, se houver vaga.
 - Exclusões feitas depois do backup se perdem: refaça-as com `liberar`.
@@ -260,6 +281,9 @@ Todos os comandos rodam na pasta do projeto, com `SERVIDOR_ATIVACAO` e `ADMIN_TO
 | Ver o número de uma chave | `npm run licenca -- conferir <chave>` | — |
 | Listar todas as licenças | `npm run ativacao:admin -- listar` | — |
 | Ver os computadores de uma licença | `npm run ativacao:admin -- ver <licença>` | — |
+| Computadores suspeitos (todas as licenças) | `npm run ativacao:admin -- suspeitos` | — |
+| Anotar o atendimento na licença | `npm run ativacao:admin -- anotar <licença> "texto"` | — |
+| Baixar cópia dos dados (backup) | `npm run ativacao:admin -- backup [arquivo.json]` | — |
 | Excluir um computador | `npm run ativacao:admin -- liberar <licença> <ref>` | Não |
 | Excluir todos e zerar as trocas | `npm run ativacao:admin -- liberar <licença>` | Não |
 | Mudar o limite | `npm run ativacao:admin -- limite <licença> <N>` | — |

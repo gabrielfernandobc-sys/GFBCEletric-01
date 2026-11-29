@@ -90,7 +90,8 @@ test('pacote: minificação do HTML tira comentários e indentação, sem juntar
 
 test('pacote: sem o servidor de ativação e com aviso quando a ativação online está configurada pela metade', () => {
     const { avisoAtivacao } = require('../scripts/construir-pacote.js');
-    assert.ok(PROIBIDOS.includes('servidor_ativacao'));
+    assert.ok(PROIBIDOS.includes('servidor_ativacao') && PROIBIDOS.includes('normas'));
+    assert.ok(!r.arquivos.some(f => f.startsWith('normas/')));
     assert.ok(!r.arquivos.some(f => f.startsWith('servidor_ativacao/')));
     const L = (ativacao, licenca) => ({ ativacaoConfigurada: () => ativacao, chavePublicaConfigurada: () => licenca });
     const P = url => ({ servidorAtivacao: () => url });

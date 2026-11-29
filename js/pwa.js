@@ -370,7 +370,13 @@
                 if (haviaVersaoAnterior) mostrarAvisoNovaVersao();
             });
             navigator.serviceWorker.register('./sw.js')
-                .then(reg => { console.log('[PWA] Service Worker ativo:', reg.scope); reg.update().catch(() => {}); })
+                .then(reg => {
+                    console.log('[PWA] Service Worker ativo:', reg.scope);
+                    observarAtualizacaoServiceWorker(reg, () => haviaVersaoAnterior);
+                    reg.update().catch(() => {});
+                    // sessões longas: procura versão nova a cada poucas horas com o app aberto
+                    setInterval(() => { reg.update().catch(() => {}); }, INTERVALO_VERIFICAR_VERSAO_MS);
+                })
                 .catch(err => console.log('[PWA] Erro ao registrar Service Worker:', err));
         });
     }
@@ -421,13 +427,31 @@
         }
     }
 
+    const INTERVALO_VERIFICAR_VERSAO_MS = 3 * 3600000;
+
+    /**
+     * Avisa quando o service worker termina de baixar uma versão nova (updatefound → installed) com o
+     * app já controlado por uma versão anterior. `temVersaoAnterior()`: havia controlador ao abrir.
+     */
+    function observarAtualizacaoServiceWorker(reg, temVersaoAnterior) {
+        if (!reg || typeof reg.addEventListener !== 'function') return;
+        const avisarSeBaixou = sw => { if (sw && sw.state === 'installed' && temVersaoAnterior()) mostrarAvisoNovaVersao(); };
+        if (reg.waiting) avisarSeBaixou(reg.waiting);
+        reg.addEventListener('updatefound', () => {
+            const nova = reg.installing;
+            if (!nova) return;
+            avisarSeBaixou(nova);
+            nova.addEventListener('statechange', () => avisarSeBaixou(nova));
+        });
+    }
+
     function mostrarAvisoNovaVersao() {
         if (document.getElementById('avisoNovaVersao')) return;
         const aviso = document.createElement('div');
         aviso.id = 'avisoNovaVersao';
         aviso.setAttribute('role', 'status');
         aviso.className = 'no-print fixed top-3 left-1/2 -translate-x-1/2 z-[70] bg-slate-900 border border-sky-500 text-white text-xs rounded-2xl shadow-2xl px-4 py-2.5 flex items-center gap-3 max-w-[92vw]';
-        aviso.innerHTML = '<i class="fa-solid fa-arrows-rotate text-sky-400"></i><span>Nova versão do app instalada.</span>'
+        aviso.innerHTML = '<i class="fa-solid fa-arrows-rotate text-sky-400"></i><span>Nova versão disponível</span>'
             + '<button type="button" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 font-bold">Recarregar</button>'
             + '<button type="button" class="text-slate-400 hover:text-white" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>';
         const [btnRecarregar, btnFechar] = aviso.querySelectorAll('button');

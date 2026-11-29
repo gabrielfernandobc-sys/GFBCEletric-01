@@ -29,7 +29,7 @@ const { fontesLocais } = require(path.join(RAIZ, 'js', 'bibliotecas.js'));
 
 /** Arquivos e pastas do repositório que nunca entram no pacote (conferido no fim). */
 const PROIBIDOS = ['package.json', 'package-lock.json', 'tailwind.config.js', 'css/tailwind.src.css', 'relatorio_testes.html',
-    'suite_testes_pro_eletrica.py', 'executar_testes.bat', 'testes', 'scripts', 'node_modules', '.github', '.git', 'projetos', 'js/app', 'servidor_ativacao'];
+    'suite_testes_pro_eletrica.py', 'executar_testes.bat', 'testes', 'scripts', 'node_modules', '.github', '.git', 'projetos', 'js/app', 'servidor_ativacao', 'normas'];
 
 /** Copiados como estão (além das fontes locais de js/bibliotecas.js e das fontes do Font Awesome). */
 const COPIADOS = ['manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/tailwind.css',
@@ -234,6 +234,15 @@ function textoLeiaMe() {
             '  Para trocar de computador, use "Desativar este computador" (ou a lista de',
             '  computadores da janela Licença) antes de limpar o navegador ou formatar.'
         ] : []),
+        '',
+        'DISTRIBUIDORA E FATORES DE DEMANDA',
+        '  No Novo Projeto, escolha a UF da obra: o app sugere a distribuidora (confirme ou troque).',
+        '  Cada fator de demanda mostra a origem: norma conferida no PDF oficial, valor conhecido ou',
+        '  valor de referência (do grupo econômico ou da região) — confira com a norma da distribuidora.',
+        '',
+        'PLANTA',
+        '  Zoom: Ctrl + roda do mouse (ou pinça do touchpad) no ponto do cursor; no celular, pinça e',
+        '  arrasto com dois dedos. O botão Enquadrar ajusta a planta inteira à tela.',
         '',
         'COMO ABRIR',
         '  Windows: dê dois cliques em iniciar_servidor.bat (precisa do Python 3 instalado) e',

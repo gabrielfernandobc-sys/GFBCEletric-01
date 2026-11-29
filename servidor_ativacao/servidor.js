@@ -9,7 +9,7 @@
      POST /v1/ativar     { chave, dispositivo: { id, nome }, renovacao?, substituir? }
      POST /v1/desativar  { chave, dispositivo: { id } } ou { chave, ref }
      POST /v1/situacao   { chave, dispositivo? }
-     /v1/admin/...       só com ADMIN_TOKEN (Authorization: Bearer ...): veja admin.js
+     /v1/admin/...       só com ADMIN_TOKEN (Authorization: Bearer ...): licencas, suspeitos, backup (veja admin.js)
 
    Variáveis de ambiente:
      PORTA (ou PORT)                 8787
@@ -45,7 +45,7 @@ const CABECALHOS = Object.freeze({
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400'
 });
-const ROTA_ADMIN = /^\/v1\/admin\/licencas(?:\/([A-Za-z0-9._-]{1,40})(?:\/(liberar|limite|revogar|reativar))?)?$/;
+const ROTA_ADMIN = /^\/v1\/admin\/licencas(?:\/([A-Za-z0-9._-]{1,40})(?:\/(liberar|limite|revogar|reativar|anotacao))?)?$/;
 
 function saida(status, corpo, extra) {
     return { status, cabecalhos: Object.assign({}, CABECALHOS, extra || {}), corpo: corpo === null ? '' : JSON.stringify(corpo) };
@@ -113,6 +113,11 @@ function criarAplicacao(opcoes) {
             if (rota.startsWith('/v1/admin/')) {
                 if (!adminToken) return saida(404, { erro: 'nao_encontrado' });
                 if (!adminAutorizado(pedido.cabecalhos)) return saida(401, { erro: 'nao_autorizado', mensagem: 'Token de administração ausente ou errado.' }, { 'WWW-Authenticate': 'Bearer' });
+                if (rota === '/v1/admin/suspeitos' && metodo === 'GET') { const r = await servico.admin.suspeitos(); return saida(r.status, r.corpo); }
+                if (rota === '/v1/admin/backup' && metodo === 'GET') {
+                    const r = await servico.admin.backup();
+                    return saida(r.status, r.corpo, { 'Content-Disposition': `attachment; filename="ativacoes-backup-${new Date().toISOString().slice(0, 10)}.json"` });
+                }
                 const m = ROTA_ADMIN.exec(rota);
                 if (!m) return saida(404, { erro: 'nao_encontrado' });
                 const [, id, acao] = m;

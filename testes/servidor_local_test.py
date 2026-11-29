@@ -98,7 +98,7 @@ class TesteServidor(unittest.TestCase):
         self.assertEqual(status, 403)
 
     def test_nao_serve_arquivos_de_desenvolvimento(self):
-        for caminho in ('/servidor_local.py', '/.git/config', '/testes/servidor_local_test.py', '/servidor_ativacao/regras.js', '/package.json', '/package-lock.json', '/tailwind.config.js', '/css/tailwind.src.css'):
+        for caminho in ('/servidor_local.py', '/.git/config', '/testes/servidor_local_test.py', '/servidor_ativacao/regras.js', '/normas/LEIA-ME.md', '/package.json', '/package-lock.json', '/tailwind.config.js', '/css/tailwind.src.css'):
             status, _ = self.get(caminho)
             self.assertIn(status, (403, 404), caminho)
         # o app continua sendo servido

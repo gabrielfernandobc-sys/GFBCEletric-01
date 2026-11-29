@@ -73,6 +73,8 @@ async function abrirApp(extra, preparo) {
             Object.entries(dados).forEach(([k, v]) => localStorage.setItem(k, v));
         }, preparo.localStorageInicial);
     }
+    // relógio controlado pelo teste (Playwright clock): instalado antes do app abrir
+    if (preparo && preparo.relogio) await contexto.clock.install(preparo.relogio);
     const pagina = await contexto.newPage();
     const erros = [];
     const externo = url => !String(url || '').startsWith(ORIGEM);

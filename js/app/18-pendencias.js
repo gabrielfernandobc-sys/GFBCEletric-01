@@ -76,6 +76,11 @@
                     add('aviso', 'Fatores de demanda não conferidos com a norma', `${pend.length} fator(es) de ${d.concessionaria.nome} sem conferência no PDF da norma (${como}): ${pend.map(f => f.nome).join('; ')}. Confira com a norma da concessionária antes de aprovar o projeto.`, 'alimentador');
                 }
             }
+            // relógio do computador que voltou no tempo (js/app/25-licenca.js): aviso, sem travar
+            if (typeof conferirRelogio === 'function') {
+                const rel = conferirRelogio();
+                if (rel.atrasado) add('aviso', 'Relógio do computador atrasado', textoRelogioAtrasado(rel), 'arquivos');
+            }
             // tabela de preços com mais de 90 dias (js/app/24-precos-atualizacao.js)
             if (typeof Precos !== 'undefined' && typeof referenciaTabelaPrecos === 'function') {
                 const refPrecos = referenciaTabelaPrecos();
