@@ -233,10 +233,12 @@ teste('cálculo determinístico: o primeiro cálculo de um projeto novo, o recá
 });
 
 teste('padrão de entrada: o disjuntor geral cobre a corrente de demanda em todos os modelos', async (t) => {
-    const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.slice());
+    // CEMIG: fatores e categorias conferidos com a ND-5.1 (a CPFL usa valores de referência — ver o fim do teste)
+    const ids = await app.pagina.evaluate(() => { state.concessionariaId = 'cemig'; return ModelosProjeto.ORDEM.slice(); });
     for (const id of ids) {
         await subteste(t, id, async () => {
             const r = await app.pagina.evaluate((id) => {
+                state.concessionariaId = 'cemig';
                 selecionarTemplateNovoProjeto(id); confirmarIniciarNovoProjeto(); trocarAba('alimentador');
                 const d = dadosUltimaDemandaCalculada, a = state.alimentadorNBR;
                 const res = { ib: a.ib, disj: parseInt(d.categoriaAtend.disj, 10), alertas: a.alertas, migrou: d.migrouSistema,
@@ -259,6 +261,16 @@ teste('padrão de entrada: o disjuntor geral cobre a corrente de demanda em todo
             }
         });
     }
+    // com valores de referência (CPFL: fatores da região e categorias de referência), a casa grande passa da
+    // maior categoria: o app não esconde — mostra a maior categoria e a pendência para consultar a distribuidora
+    const cpfl = await app.pagina.evaluate(() => {
+        state.concessionariaId = 'cpfl';
+        selecionarTemplateNovoProjeto('sobrado_3suites'); confirmarIniciarNovoProjeto(); trocarAba('alimentador');
+        const d = dadosUltimaDemandaCalculada;
+        return { excede: d.excedeCategorias, pend: coletarPendenciasProjeto().filter(p => p.nivel === 'erro').map(p => p.titulo) };
+    });
+    if (cpfl.excede) assert.ok(cpfl.pend.includes('Demanda acima da maior categoria da distribuidora'), cpfl.pend.join(' | '));
+    assert.deepEqual(errosNovos(), []);
 });
 
 teste('zoom na planta: Ctrl + roda centrado no cursor, sem zoom da página, limites, enquadrar e cliques precisos', async () => {
@@ -836,7 +848,7 @@ test('salvamento: projetos do formato antigo (localStorage) migram para o Indexe
         assert.deepEqual(r.checkpoints, ['Antes da reforma']);
         assert.ok(r.estadoSeparado);
         assert.ok(r.recenteRemovido);
-        assert.deepEqual(r.localStorage, ['proeletrica_aceite_termos', 'proeletrica_tema', 'proeletrica_tour_visto', 'proeletrica_versao_vista']);   // só preferências ficam no localStorage
+        assert.deepEqual(r.localStorage, ['proeletrica_aceite_termos', 'proeletrica_maior_data', 'proeletrica_tema', 'proeletrica_tour_visto', 'proeletrica_versao_vista']);   // só preferências ficam no localStorage
         // o projeto salvo abre a partir do estado separado
         const aberto = await outro.pagina.evaluate((id) => {
             renderizarListaProjetosSalvos();
