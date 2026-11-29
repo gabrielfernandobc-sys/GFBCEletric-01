@@ -17,7 +17,7 @@
     'use strict';
 
     const NOME = 'PRO-ELÉTRICA CAD NBR 5410';
-    const VERSAO_APP = '4.1.0';
+    const VERSAO_APP = '4.2.0';
     const DATA_VERSAO = '2026-11-29';
 
     /**
@@ -33,6 +33,40 @@
         { nome: 'SheetJS Community Edition 0.20.2', uso: 'Exportação para Excel', licenca: 'Apache 2.0', arquivo: 'libs/LICENSE-sheetjs.txt', site: 'https://sheetjs.com' },
         { nome: 'Tailwind CSS 3.4.19', uso: 'Estilos (CSS compilado)', licenca: 'MIT', arquivo: 'libs/LICENCAS-TERCEIROS.txt', site: 'https://tailwindcss.com' }
     ]);
+
+    /** Registro de mudanças (a mais nova primeiro): janela "Novidades" e seção do "Sobre". */
+    const NOVIDADES = Object.freeze([
+        Object.freeze({ versao: '4.2.0', data: '2026-11-29', itens: Object.freeze([
+            'Dados do escritório: logotipo, empresa e responsável técnico nas pranchas, no memorial, na planilha e na proposta.',
+            'Proposta comercial em PDF para o cliente: escopo, valores com BDI embutido e desconto, valor por extenso, condições e assinaturas.',
+            'Planta em DXF para AutoCAD, LibreCAD e outros programas de CAD, em metros e com uma camada por elemento.',
+            'Memorial descritivo e de cálculo em Word (.docx), editável.',
+            'Tour de primeiros passos e esta janela de novidades.'
+        ]) }),
+        Object.freeze({ versao: '4.1.0', data: '2026-11-29', itens: Object.freeze([
+            'Salvamento confiável no banco do navegador, com aviso quando o projeto não é salvo e lembrete de cópia de segurança.',
+            'Termos de uso e responsável técnico nas pranchas (sem ele, as folhas saem como estudo preliminar).',
+            'Servidor local só neste computador; pela rede, com PIN.',
+            'Janela "Sobre", registro de erros e relatório para o suporte.',
+            'Abertura mais rápida: maquete 3D e Excel carregados só quando usados; exportação para o Excel sem internet.'
+        ]) })
+    ]);
+
+    /** Compara versões "a.b.c": negativo se a < b, 0 se iguais, positivo se a > b. */
+    function compararVersoes(a, b) {
+        const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0);
+        const pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+            const d = (pa[i] || 0) - (pb[i] || 0);
+            if (d) return d;
+        }
+        return 0;
+    }
+
+    /** Novidades das versões depois de `versaoVista` (todas, se não houver). */
+    function novidadesDesde(versaoVista) {
+        return NOVIDADES.filter(n => !versaoVista || compararVersoes(n.versao, versaoVista) > 0);
+    }
 
     const MAX_ERROS = 50;
 
@@ -96,5 +130,5 @@
         return linhas.join('\n');
     }
 
-    return Object.freeze({ NOME, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LICENCAS, MAX_ERROS, registrarErro, montarRelatorio, resumoRelatorio });
+    return Object.freeze({ NOME, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LICENCAS, NOVIDADES, MAX_ERROS, compararVersoes, novidadesDesde, registrarErro, montarRelatorio, resumoRelatorio });
 });

@@ -41,6 +41,10 @@
     <script src="js/termos.js"></script>
     <!-- Versão do app, licenças de terceiros, contato de suporte e relatório de erros -->
     <script src="js/produto.js"></script>
+    <!-- Proposta comercial (totais, extenso, CPF/CNPJ), DXF e Word (.docx): geradores sem dependências -->
+    <script src="js/proposta.js"></script>
+    <script src="js/exportador-dxf.js"></script>
+    <script src="js/docx.js"></script>
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-aba="planta" class="theme-woca-dark bg-slate-950 text-slate-100 font-sans antialiased min-h-screen">
@@ -182,6 +186,18 @@
                             <button onclick="abrirModalImportar(); fecharDrawerMobile();" class="w-full bg-indigo-700 hover:bg-indigo-600 text-white font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 text-xs">
                                 <i class="fa-solid fa-file-import"></i> Importar Planta CAD / DWG
                             </button>
+                            <button onclick="abrirProposta(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
+                                <i class="fa-solid fa-file-signature text-emerald-400"></i> Proposta Comercial (PDF)
+                            </button>
+                            <button onclick="exportarPlantaDXF(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
+                                <i class="fa-solid fa-drafting-compass text-sky-400"></i> Exportar Planta (DXF)
+                            </button>
+                            <button onclick="exportarMemorialDocx(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
+                                <i class="fa-solid fa-file-word text-blue-400"></i> Memorial Descritivo (Word)
+                            </button>
+                            <button onclick="abrirDadosEscritorio(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
+                                <i class="fa-solid fa-building text-amber-400"></i> Dados do Escritório e Logotipo
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -190,6 +206,7 @@
                     <div class="flex justify-center gap-3">
                         <button type="button" onclick="abrirSobre(); fecharDrawerMobile();" class="text-sky-300 underline">Sobre e suporte</button>
                         <button type="button" onclick="abrirTermosUso(false); fecharDrawerMobile();" class="text-sky-300 underline">Termos e privacidade</button>
+                        <button type="button" onclick="fecharDrawerMobile(); iniciarTour();" class="text-sky-300 underline">Tour</button>
                     </div>
                     <div id="lblVersaoAppMobile">PRO-ELÉTRICA CAD NBR 5410</div>
                 </div>
@@ -235,7 +252,7 @@
                     <button type="button" id="btnMenuArquivo" onclick="alternarMenuArquivo(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="menuArquivo" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-950 border border-slate-800 text-slate-200 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5">
                         <i class="fa-solid fa-folder text-sky-400"></i> <span>Arquivo</span> <i class="fa-solid fa-chevron-down text-[9px] text-slate-500"></i>
                     </button>
-                    <div id="menuArquivo" role="menu" aria-labelledby="btnMenuArquivo" class="hidden absolute right-0 top-full mt-1.5 w-64 z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5">
+                    <div id="menuArquivo" role="menu" aria-labelledby="btnMenuArquivo" class="hidden absolute right-0 top-full mt-1.5 w-64 z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 max-h-[80vh] overflow-y-auto">
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirModalNovoProjeto()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
                             <i class="fa-solid fa-file-circle-plus text-emerald-400 w-4 text-center"></i><span class="flex-1">Novo projeto</span>
                         </button>
@@ -262,9 +279,25 @@
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirModalMemoriaDemanda()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
                             <i class="fa-solid fa-calculator text-amber-400 w-4 text-center"></i><span class="flex-1">Memória de cálculo da demanda</span>
                         </button>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); exportarPlantaDXF()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
+                            <i class="fa-solid fa-drafting-compass text-sky-400 w-4 text-center"></i><span class="flex-1">Exportar planta (DXF)</span>
+                        </button>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); exportarMemorialDocx()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
+                            <i class="fa-solid fa-file-word text-blue-400 w-4 text-center"></i><span class="flex-1">Memorial descritivo (Word)</span>
+                        </button>
+                        <div class="my-1 border-t border-slate-800" role="separator"></div>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirProposta()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
+                            <i class="fa-solid fa-file-signature text-emerald-400 w-4 text-center"></i><span class="flex-1">Proposta comercial (PDF)</span>
+                        </button>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirDadosEscritorio()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
+                            <i class="fa-solid fa-building text-amber-400 w-4 text-center"></i><span class="flex-1">Dados do escritório e logotipo</span>
+                        </button>
                         <div class="my-1 border-t border-slate-800" role="separator"></div>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirSobre()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
                             <i class="fa-solid fa-circle-info text-slate-400 w-4 text-center"></i><span class="flex-1">Sobre, licenças e suporte</span>
+                        </button>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); iniciarTour()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-route text-slate-400 w-4 text-center"></i><span class="flex-1">Tour de primeiros passos</span>
                         </button>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirTermosUso(false)" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
                             <i class="fa-solid fa-scale-balanced text-slate-400 w-4 text-center"></i><span class="flex-1">Termos de uso e privacidade</span>
@@ -1785,7 +1818,7 @@
                             </button>
                         </div>
                         <!-- Saída -->
-                        <div class="grid grid-cols-3 sm:flex gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800" role="group" aria-label="Exportar">
+                        <div class="grid grid-cols-2 sm:flex gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800" role="group" aria-label="Exportar">
                             <button onclick="exportarParaExcel()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold px-3 py-2 rounded-lg transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-xs shadow-lg shadow-emerald-600/25 active:scale-95" title="Exportar planilha Excel completa com fórmulas e quantitativos">
                                 <i class="fa-solid fa-file-excel"></i>
                                 <span>Excel</span>
@@ -1797,6 +1830,10 @@
                             <button onclick="copiarListaComprasTexto()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-2 rounded-lg transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-xs active:scale-95" title="Copiar lista de compras para WhatsApp / E-mail">
                                 <i class="fa-solid fa-copy text-amber-400"></i>
                                 <span>Copiar Lista</span>
+                            </button>
+                            <button onclick="abrirProposta()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-2 rounded-lg transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-xs active:scale-95" title="Proposta comercial em PDF para o cliente">
+                                <i class="fa-solid fa-file-signature text-emerald-400"></i>
+                                <span>Proposta</span>
                             </button>
                         </div>
                     </div>
@@ -3788,7 +3825,10 @@
 
                 <!-- INFORMAÇÕES DO CARIMBO TÉCNICO -->
                 <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
-                    <span class="font-bold text-amber-400 block text-[11px]">Dados do Carimbo Técnico (Prancha ABNT):</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-bold text-amber-400 block text-[11px]">Dados do Carimbo Técnico (Prancha ABNT):</span>
+                        <button type="button" onclick="abrirDadosEscritorio()" class="text-[11px] text-sky-300 underline"><i class="fa-solid fa-building"></i> Logotipo e dados do escritório</button>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <label class="sm:col-span-2 flex flex-col gap-1">
                             <span class="text-[10px] text-slate-400">Obra / residência</span>
@@ -3825,6 +3865,8 @@
 
     <!-- CONTAINER OCULTO NA TELA E VISÍVEL APENAS NA IMPRESSÃO (@media print) PARA AS 6 FOLHAS -->
     <div id="containerPranchasImpressaoCompleta" class="hidden print:block w-full"></div>
+    <!-- PROPOSTA COMERCIAL: impressa sozinha (body.imprimindo-proposta), js/app/21-escritorio-proposta.js -->
+    <div id="containerPropostaImpressao" class="hidden w-full"></div>
 
     <!-- MODAL DE PONTO ELÉTRICO -->
     <div id="modalPontoEletrico" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
@@ -4485,6 +4527,9 @@
     <script src="js/app/18-pendencias.js"></script>
     <script src="js/app/19-termos-responsavel.js"></script>
     <script src="js/app/20-sobre-erros.js"></script>
+    <script src="js/app/21-escritorio-proposta.js"></script>
+    <script src="js/app/22-exportacoes.js"></script>
+    <script src="js/app/23-primeiros-passos.js"></script>
 
     <!-- ========================================== -->
     <!-- MODAL 1: NOVO PROJETO (EM BRANCO OU MODELOS) -->
@@ -4575,6 +4620,64 @@
                 <button type="button" id="btnAceitarTermos" onclick="aceitarTermosUso()" disabled class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-xs whitespace-nowrap">Aceitar e continuar</button>
             </div>
         </div>
+    </div>
+
+    <!-- DADOS DO ESCRITÓRIO, PROPOSTA COMERCIAL E NOVIDADES (js/app/21-escritorio-proposta.js e 23-primeiros-passos.js) -->
+    <div id="modalEscritorio" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharDadosEscritorio()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloEscritorio">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-building"></i></span>
+                    <h3 id="tituloEscritorio" class="text-sm font-black text-white">Dados do escritório e logotipo</h3>
+                </div>
+                <button type="button" onclick="fecharDadosEscritorio()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoEscritorio" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
+            <div class="p-3 border-t border-slate-800 bg-slate-950 flex justify-between items-center gap-2">
+                <span class="text-[10px] text-slate-500">Os dados ficam salvos neste navegador e valem para todos os projetos.</span>
+                <button type="button" onclick="fecharDadosEscritorio()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Concluir</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalProposta" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharProposta()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloProposta">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-file-signature"></i></span>
+                    <h3 id="tituloProposta" class="text-sm font-black text-white">Proposta comercial para o cliente</h3>
+                </div>
+                <button type="button" onclick="fecharProposta()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoProposta" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
+            <div class="p-3 border-t border-slate-800 bg-slate-950 flex flex-wrap justify-end gap-2">
+                <button type="button" onclick="abrirDadosEscritorio()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700"><i class="fa-solid fa-building"></i> Dados do escritório</button>
+                <button type="button" onclick="imprimirProposta()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"><i class="fa-solid fa-file-pdf"></i> Gerar PDF / imprimir</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalNovidades" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharNovidades()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloNovidades">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-gift"></i></span>
+                    <h3 id="tituloNovidades" class="text-sm font-black text-white">Novidades do PRO-ELÉTRICA</h3>
+                </div>
+                <button type="button" onclick="fecharNovidades()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoNovidades" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
+            <div class="p-3 border-t border-slate-800 bg-slate-950 flex justify-end gap-2">
+                <button type="button" onclick="fecharNovidades(); iniciarTour()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">Ver o tour</button>
+                <button type="button" onclick="fecharNovidades()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Entendi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOUR DE PRIMEIROS PASSOS: recorte claro sobre o alvo e cartão explicativo -->
+    <div id="camadaTour" class="hidden fixed inset-0 z-[70] no-print" role="dialog" aria-modal="true" aria-label="Tour de primeiros passos">
+        <div id="destaqueTour" class="absolute rounded-xl border-2 border-amber-400 pointer-events-none transition-all duration-200" style="box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.74);"></div>
+        <div id="cartaoTour" class="absolute bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-4"></div>
     </div>
 
     <!-- SOBRE: VERSÃO, LICENÇAS E SUPORTE (js/produto.js + js/app/20-sobre-erros.js) -->

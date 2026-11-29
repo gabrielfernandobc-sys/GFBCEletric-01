@@ -1274,3 +1274,11 @@ textarea:focus-visible, [tabindex]:focus-visible, summary:focus-visible {
     #tabelaMateriaisDetalhada tfoot tr.linha-total-orcamento td:first-child { font-size: 10px; }
     #tabelaMateriaisDetalhada tfoot tr.linha-total-orcamento td:last-child { display: block !important; }
 }
+
+/* Proposta comercial (js/app/21-escritorio-proposta.js): impressa sozinha, sem as pranchas */
+@media print {
+    #containerPropostaImpressao { display: none !important; }
+    body.imprimindo-proposta #containerPranchasImpressaoCompleta { display: none !important; }
+    body.imprimindo-proposta #containerPropostaImpressao { display: block !important; }
+    body.imprimindo-proposta .folha-proposta { padding: 0; }
+}

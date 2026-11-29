@@ -160,6 +160,7 @@
 
         async function imprimirPranchas(somenteIndice) {
             fecharModalImpressaoPDF();
+            document.body.classList.remove('imprimindo-proposta');      // as pranchas nunca saem escondidas pela proposta
             const soUmaFolha = somenteIndice !== null && somenteIndice !== undefined;
             if (!soUmaFolha || somenteIndice === _PRANCHA_POR_ABA.visualizacao3d) await aguardarMotor3DParaPrancha();
             if (!gerarPranchasImpressao()) { window.print(); return; }
@@ -205,11 +206,16 @@
             const totalFolhas = temAutomacaoPrancha ? 7 : 6;
             const marcaPreliminar = assinado ? '' : '<div class="marca-estudo-preliminar" aria-hidden="true"><span>ESTUDO PRELIMINAR<br>SEM RESPONSÁVEL TÉCNICO</span></div>';
             const avisoPrancha = (typeof Termos !== 'undefined') ? `<p class="aviso-prancha">${escHtml(Termos.AVISO_PRANCHA)}</p>` : '';
+            // Identidade do escritório (js/app/21-escritorio-proposta.js): logotipo e nome no título das folhas
+            const cabEscritorio = (typeof cabecalhoEscritorioHtml === 'function') ? cabecalhoEscritorioHtml({ alturaLogo: 40, tamanhoNome: '13pt' }) : null;
+            const tituloPrancha = cabEscritorio || '<h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>';
+            const perfilEsc = (typeof obterPerfilEscritorio === 'function') ? obterPerfilEscritorio() : {};
+            const empresaCarimbo = perfilEsc.nomeEmpresa ? escHtml([perfilEsc.nomeEmpresa, perfilEsc.documento, perfilEsc.telefone].filter(Boolean).join(' — ')) : '';
             /** Carimbo técnico ABNT de cada folha (antes repetido em cada prancha, com o total fixo em 6). */
             const carimboPrancha = (folha, margem) => `
                     <div class="carimbo-tecnico" style="margin-top: ${margem || 15}px; padding: 10px; display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: 10px; font-size: 8pt;">
                         <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}${documentoResp ? `<br><strong>ART/TRT:</strong> ${documentoResp}` : ''}</div>
+                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}${documentoResp ? `<br><strong>ART/TRT:</strong> ${documentoResp}` : ''}${empresaCarimbo ? `<br><strong>EMPRESA:</strong> ${empresaCarimbo}` : ''}</div>
                         <div><strong>DATA:</strong> ${dataHoje}</div>
                         <div><strong>FOLHA:</strong> ${folha} / ${String(totalFolhas).padStart(2, '0')}</div>
                     </div>
@@ -244,7 +250,7 @@
                 <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
+                            ${tituloPrancha}
                             <p style="font-size: 9pt; margin: 0; color: #475569;">PRANCHA 01/${String(totalFolhas).padStart(2, '0')} — PLANTA BAIXA ARQUITETÔNICA & AMBIENTES</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
@@ -263,7 +269,7 @@
                 <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
+                            ${tituloPrancha}
                             <p style="font-size: 9pt; margin: 0; color: #059669;">PRANCHA 02/${String(totalFolhas).padStart(2, '0')} — INSTALAÇÕES ELÉTRICAS: TUG, TUE, ILUMINAÇÃO & ELETRODUTOS</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
@@ -292,7 +298,7 @@
                 <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
+                            ${tituloPrancha}
                             <p style="font-size: 9pt; margin: 0; color: #2563eb;">PRANCHA 03/${String(totalFolhas).padStart(2, '0')} — MODELO 3D BIM, ISOMÉTRICO & PRUMADAS VERTICAIS</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
@@ -311,7 +317,7 @@
                 <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
+                            ${tituloPrancha}
                             <p style="font-size: 9pt; margin: 0; color: #d97706;">PRANCHA 04/${String(totalFolhas).padStart(2, '0')} — QUADRO DE CARGAS & DIAGRAMA DE DISJUNTORES (QDT DIN)</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
@@ -347,7 +353,7 @@
                 <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
+                            ${tituloPrancha}
                             <p style="font-size: 9pt; margin: 0; color: #7c3aed;">PRANCHA 05/${String(totalFolhas).padStart(2, '0')} — MEMORIAL QUANTITATIVO DE MATERIAIS & COMPONENTES</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
@@ -380,7 +386,7 @@
                 <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
+                            ${tituloPrancha}
                             <p style="font-size: 9pt; margin: 0; color: #be123c;">PRANCHA 06/${String(totalFolhas).padStart(2, '0')} — MEMORIAL DE CÁLCULO & JUSTIFICATIVA TÉCNICA DAS BITOLAS</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;">
@@ -419,7 +425,7 @@
                 <div class="folha-prancha-abnt">${marcaPreliminar}
                     <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>
+                            ${tituloPrancha}
                             <p style="font-size: 9pt; margin: 0; color: #475569;">PRANCHA 07/07 — AUTOMAÇÃO RESIDENCIAL (${escHtml(autom.tec.nome)})</p>
                         </div>
                         <div style="text-align: right; font-size: 8pt; font-family: monospace;"><span>${autom.dispositivos.length} DISPOSITIVOS</span></div>

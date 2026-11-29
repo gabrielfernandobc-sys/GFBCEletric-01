@@ -111,6 +111,7 @@
             const modal = document.getElementById('modalTermosUso');
             if (modal) { modal.dataset.exigirAceite = ''; modal.classList.add('hidden'); }
             mostrarNotificacaoToast('Termos aceitos. Bom projeto!', 'sucesso');
+            document.dispatchEvent(new CustomEvent('proeletrica:termos-aceitos'));   // primeira abertura: começa o tour (23-primeiros-passos.js)
         }
 
         /** Na abertura do app: pede o aceite se nunca houve ou se os termos mudaram. */

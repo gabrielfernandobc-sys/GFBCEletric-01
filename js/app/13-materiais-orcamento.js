@@ -2586,8 +2586,14 @@
                 const wb = XLSX.utils.book_new();
 
                 // 1. ABA 1: RESUMO DO PROJETO & ALIMENTADOR
+                // identidade do escritório e responsável técnico (js/app/21-escritorio-proposta.js)
+                const perfilEsc = (typeof obterPerfilEscritorio === 'function') ? obterPerfilEscritorio() : {};
+                const respXlsx = (typeof obterResponsavelProjeto === 'function') ? obterResponsavelProjeto() : {};
                 const dadosResumo = [
-                    ['PRO-ELÉTRICA CAD NBR 5410 - MEMORIAL DESCRITIVO MULTI-PAVIMENTOS'],
+                    [perfilEsc.nomeEmpresa ? `${perfilEsc.nomeEmpresa} - MEMORIAL DESCRITIVO MULTI-PAVIMENTOS` : 'PRO-ELÉTRICA CAD NBR 5410 - MEMORIAL DESCRITIVO MULTI-PAVIMENTOS'],
+                    ...(perfilEsc.nomeEmpresa ? [['Empresa:', textoContatoEscritorio(perfilEsc, true)]] : []),
+                    ...(typeof Termos !== 'undefined' && Termos.responsavelCompleto(respXlsx) ? [['Responsável técnico:', Termos.textoResponsavel(respXlsx) + (respXlsx.documento ? ` (${respXlsx.documento})` : '')]] : []),
+                    ['Obra:', (state.projetoAtual && state.projetoAtual.nome) || ''],
                     ['Data de Emissão:', new Date().toLocaleDateString('pt-BR')],
                     ['Norma de Referência:', 'ABNT NBR 5410:2004 (Instalações Elétricas de Baixa Tensão)'],
                     ['Quantidade de Pavimentos:', `${state.pavimentos.length} (${state.pavimentos.map(p => p.nome).join(', ')})`],

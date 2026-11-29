@@ -52,6 +52,16 @@ async function abrirApp(extra, preparo) {
             try { if (!localStorage.getItem(chave)) localStorage.setItem(chave, JSON.stringify({ versao, data: '2026-01-01T00:00:00Z' })); } catch (e) { /* sem localStorage */ }
         }, [CHAVE_ACEITE, VERSAO_TERMOS]);
     }
+    // tour de primeiros passos já visto e novidades desta versão já lidas (cobririam a tela), salvo se o teste pedir
+    if (!(preparo && preparo.comTour)) {
+        const { VERSAO_APP } = require(path.join(RAIZ, 'js', 'produto.js'));
+        await contexto.addInitScript(versao => {
+            try {
+                if (!localStorage.getItem('proeletrica_tour_visto')) localStorage.setItem('proeletrica_tour_visto', '1');
+                if (!localStorage.getItem('proeletrica_versao_vista')) localStorage.setItem('proeletrica_versao_vista', versao);
+            } catch (e) { /* sem localStorage */ }
+        }, VERSAO_APP);
+    }
     // dados no localStorage antes do app abrir (ex.: projetos no formato antigo, para testar a migração)
     if (preparo && preparo.localStorageInicial) {
         await contexto.addInitScript(dados => {

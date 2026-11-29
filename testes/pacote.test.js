@@ -33,12 +33,15 @@ test('pacote: só arquivos do app, scripts em 3 pacotes e nenhum arquivo de dese
 test('pacote: pacotes de scripts válidos e com todas as funções que o HTML chama em onclick', () => {
     const codigo = ['js/nucleo.min.js', 'js/app.min.js', 'js/pwa.min.js'].map(f => { const c = ler(f); new vm.Script(c, { filename: f }); return c; }).join('\n');
     new vm.Script(ler('sw.js'), { filename: 'sw.js' });
-    const fontes = ['js', 'js/app'].flatMap(d => fs.readdirSync(path.join(raiz, d)).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(raiz, d, f), 'utf8'))).join('\n');
+    // funções globais (de topo) dos scripts clássicos: js/app/*.js e js/pwa.js (os módulos de js/*.js só exportam objetos)
+    const fontes = [...fs.readdirSync(path.join(raiz, 'js', 'app')).filter(f => f.endsWith('.js')).map(f => path.join(raiz, 'js', 'app', f)), path.join(raiz, 'js', 'pwa.js')]
+        .map(f => fs.readFileSync(f, 'utf8')).join('\n');
     const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
     const nomes = new Set();
     for (const m of html.matchAll(/\son[a-z]+="([^"]*)"/g)) for (const c of m[1].matchAll(/(^|[^.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) nomes.add(c[2]);
     const declarado = (texto, n) => new RegExp(`function\\s+${escapar(n)}\\s*\\(|(?:const|let|var)\\s+${escapar(n)}\\s*=|[\\s,;{(]${escapar(n)}=|window\\.${escapar(n)}\\s*=`).test(texto);
-    const doApp = [...nomes].filter(n => declarado(fontes, n));
+    const deTopo = n => new RegExp(`^ {0,8}(?:async\\s+)?function\\s+${escapar(n)}\\s*\\(|^ {0,8}(?:const|let|var)\\s+${escapar(n)}\\s*=|window\\.${escapar(n)}\\s*=`, 'm').test(fontes);
+    const doApp = [...nomes].filter(deTopo);
     assert.ok(doApp.length > 150, `só ${doApp.length} funções encontradas nos onclick`);
     assert.deepEqual(doApp.filter(n => !declarado(codigo, n)), [], 'funções renomeadas ou perdidas na minificação');
 });
