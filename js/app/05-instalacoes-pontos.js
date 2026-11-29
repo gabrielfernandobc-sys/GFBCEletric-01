@@ -622,6 +622,9 @@
                 const tipo = document.getElementById('selModalPontoTipo').value;
                 const valTensao = document.getElementById('selModalPontoTensao').value;
                 const { tensao, fases } = lerTensaoSelect(valTensao, tipo);                // trifásico 3F+N só em TUE
+                // TUG de 220 V: na rede 127/220 V é entre fases (circuito próprio 2P); na 220/380 V toda TUG é 220 V
+                const rede127 = redeAtivaProjeto().fn === 127;
+                const tomada220 = tipo === 'TUG' && (rede127 ? tensao >= 220 : !!(pontoEmEdicaoModal && pontoEmEdicaoModal.tomada220));
                 const pot = parseFloat(document.getElementById('numModalPontoPot').value) || 0;
                 const altura = document.getElementById('selModalPontoAltura').value;
                 const selDestino = document.getElementById('selModalPontoDestino');
@@ -637,6 +640,7 @@
                         p.altura = altura;
                         if (destino) p.destino = destino; else delete p.destino;
                         if (fases) p.fases = 3; else delete p.fases;
+                        if (tomada220) p.tomada220 = true; else delete p.tomada220;
                     }
                 } else {
                     const comodosAndar = state.comodos.filter(c => c.pavimentoId === state.pavimentoAtivoId);
@@ -673,6 +677,7 @@
                         altura,
                         ...(destino ? { destino } : {}),
                         ...(fases ? { fases } : {}),
+                        ...(tomada220 ? { tomada220: true } : {}),
                         x: posX,
                         y: posY
                     });
@@ -737,7 +742,7 @@
             titulo.innerHTML = `<i class="fa-solid ${iconTipo}"></i> Editar Ponto (${pt.tipo})`;
             document.getElementById('txtModalPontoNome').value = pt.nome;
             document.getElementById('selModalPontoTipo').value = pt.tipo;
-            document.getElementById('selModalPontoTensao').value = valorTensaoSelect(pt.tipo, pt.tensao, pt.tipo === 'TUE' && NBR5410.ehCargaTrifasica(pt) ? 3 : undefined);
+            document.getElementById('selModalPontoTensao').value = valorTensaoSelect(pt.tipo, pt.tensao, pt.tipo === 'TUE' && NBR5410.ehCargaTrifasica(pt) ? 3 : undefined, pt.tomada220);
             document.getElementById('numModalPontoPot').value = pt.pot;
             document.getElementById('selModalPontoAltura').value = pt.altura || (pt.tipo === 'ILUM' ? 'teto' : 'media');
             const comodoPt = state.comodos.find(c => String(c.id) === String(pt.comodoId)) || null;

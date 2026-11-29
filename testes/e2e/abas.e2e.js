@@ -9,7 +9,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { abrirApp } = require('./navegador.js');
+const { abrirApp, criarTeste } = require('./navegador.js');
 
 const ABAS = ['planta', 'instalacoes', 'visualizacao3d', 'alimentador', 'materiais', 'automacao', 'arquivos', 'duvidas', 'planta'];
 const MODELOS_NOVOS = ['casa_popular_2q', 'casa_3q_suite', 'sobrado_3suites', 'apartamento_2q'];
@@ -17,6 +17,8 @@ const MODELOS_NOVOS = ['casa_popular_2q', 'casa_3q_suite', 'sobrado_3suites', 'a
 let app;
 test.before(async () => { app = await abrirApp(); });
 test.after(async () => { if (app) await app.navegador.close(); });
+// captura de tela (e rastro no CI) de cada teste que falhar, em testes/e2e/falhas/
+const { teste, subteste } = criarTeste(test, () => app);
 
 /** Erros novos desde a última chamada (e esvazia a lista). */
 function errosNovos() {
@@ -43,17 +45,17 @@ async function percorrerModelo(id, ajuste) {
     }, { id, abas: ABAS, ajuste: ajuste || null });
 }
 
-test('o app abre sem erros de JavaScript', async () => {
+teste('o app abre sem erros de JavaScript', async () => {
     assert.deepEqual(errosNovos(), []);
     const titulo = await app.pagina.title();
     assert.match(titulo, /PRO-EL[ÉE]TRICA/i);
 });
 
-test('todos os modelos de Novo Projeto: todas as abas, 0 erros de JS e 0 circuitos não conformes', async (t) => {
+teste('todos os modelos de Novo Projeto: todas as abas, 0 erros de JS e 0 circuitos não conformes', async (t) => {
     const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.slice());
     assert.ok(ids.length >= 8, `modelos: ${ids.join(', ')}`);
     for (const id of ids) {
-        await t.test(id, async () => {
+        await subteste(t, id, async () => {
             const r = await percorrerModelo(id);
             assert.deepEqual(errosNovos(), [], `erros de JS em ${id}`);
             assert.deepEqual(r.naoConformes, [], `circuitos não conformes em ${id}`);
@@ -66,9 +68,9 @@ test('todos os modelos de Novo Projeto: todas as abas, 0 erros de JS e 0 circuit
 });
 
 for (const tecnologia of ['zigbee', 'knx']) {
-    test(`modelos novos com a automação incluída (${tecnologia}): TUGs lançadas ganham circuito`, async (t) => {
+    teste(`modelos novos com a automação incluída (${tecnologia}): TUGs lançadas ganham circuito`, async (t) => {
         for (const id of MODELOS_NOVOS) {
-            await t.test(id, async () => {
+            await subteste(t, id, async () => {
                 const r = await app.pagina.evaluate(({ id, tecnologia, abas }) => {
                     selecionarTemplateNovoProjeto(id);
                     confirmarIniciarNovoProjeto();
@@ -106,11 +108,11 @@ for (const tecnologia of ['zigbee', 'knx']) {
     });
 }
 
-test('rede 220/380 V: todos os modelos sem erros, sem circuitos não conformes e sem pontos em 127 V', async (t) => {
+teste('rede 220/380 V: todos os modelos sem erros, sem circuitos não conformes e sem pontos em 127 V', async (t) => {
     const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.slice());
     try {
         for (const id of ids) {
-            await t.test(id, async () => {
+            await subteste(t, id, async () => {
                 const r = await percorrerModelo(id, { redeTensao: '220/380' });
                 const extra = await app.pagina.evaluate(() => ({
                     rede: redeAtivaProjeto().id,
@@ -128,7 +130,7 @@ test('rede 220/380 V: todos os modelos sem erros, sem circuitos não conformes e
                 assert.deepEqual(extra.opcoes, ['220', '380', '380-3F']);
             });
         }
-        await t.test('volta para 127/220 V e queda detalhada com EPR', async () => {
+        await subteste(t, 'volta para 127/220 V e queda detalhada com EPR', async () => {
             const r = await app.pagina.evaluate(() => {
                 selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
                 alterarRedeTensao('127/220');
@@ -159,7 +161,7 @@ test('rede 220/380 V: todos os modelos sem erros, sem circuitos não conformes e
     }
 });
 
-test('automação na rede 220/380 V com tomada compartilhada e distância de 2 m', async () => {
+teste('automação na rede 220/380 V com tomada compartilhada e distância de 2 m', async () => {
     try {
         const r = await app.pagina.evaluate((abas) => {
             selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
@@ -202,10 +204,10 @@ test('automação na rede 220/380 V com tomada compartilhada e distância de 2 m
     }
 });
 
-test('cálculo determinístico: o primeiro cálculo de um projeto novo, o recálculo e o zoom dão as mesmas metragens', async (t) => {
+teste('cálculo determinístico: o primeiro cálculo de um projeto novo, o recálculo e o zoom dão as mesmas metragens', async (t) => {
     const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.filter(id => id !== 'em_branco'));
     for (const id of ids) {
-        await t.test(id, async () => {
+        await subteste(t, id, async () => {
             const r = await app.pagina.evaluate((id) => {
                 const foto = () => {
                     trocarAba('materiais');
@@ -230,10 +232,10 @@ test('cálculo determinístico: o primeiro cálculo de um projeto novo, o recál
     }
 });
 
-test('padrão de entrada: o disjuntor geral cobre a corrente de demanda em todos os modelos', async (t) => {
+teste('padrão de entrada: o disjuntor geral cobre a corrente de demanda em todos os modelos', async (t) => {
     const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.slice());
     for (const id of ids) {
-        await t.test(id, async () => {
+        await subteste(t, id, async () => {
             const r = await app.pagina.evaluate((id) => {
                 selecionarTemplateNovoProjeto(id); confirmarIniciarNovoProjeto(); trocarAba('alimentador');
                 const d = dadosUltimaDemandaCalculada, a = state.alimentadorNBR;
@@ -259,7 +261,7 @@ test('padrão de entrada: o disjuntor geral cobre a corrente de demanda em todos
     }
 });
 
-test('celular (390 px): nenhum controle passa da largura da tela fora das áreas com rolagem', async () => {
+teste('celular (390 px): nenhum controle passa da largura da tela fora das áreas com rolagem', async () => {
     const pagina = app.pagina;
     const tamanho = pagina.viewportSize();
     await pagina.setViewportSize({ width: 390, height: 844 });
@@ -294,7 +296,7 @@ test('celular (390 px): nenhum controle passa da largura da tela fora das áreas
     }
 });
 
-test('orçamento: com isolação EPR/XLPE os cabos são 0,6/1 kV com preço próprio', async () => {
+teste('orçamento: com isolação EPR/XLPE os cabos são 0,6/1 kV com preço próprio', async () => {
     const r = await app.pagina.evaluate(() => {
         selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
         const custoCabos = () => {
@@ -318,7 +320,7 @@ test('orçamento: com isolação EPR/XLPE os cabos são 0,6/1 kV com preço pró
     assert.ok(Math.abs(r.volta.custo - r.pvc.custo) < 0.01);
 });
 
-test('novo projeto: distribuidora e rede escolhidas no modal, com a rede sugerida pela distribuidora', async () => {
+teste('novo projeto: distribuidora e rede escolhidas no modal, com a rede sugerida pela distribuidora', async () => {
     try {
         const r = await app.pagina.evaluate(() => {
             const selC = () => document.getElementById('selNovoProjetoConcessionaria');
@@ -354,4 +356,83 @@ test('novo projeto: distribuidora e rede escolhidas no modal, com a rede sugerid
         await app.pagina.evaluate(() => { state.concessionariaId = 'cpfl'; alterarRedeTensao('127/220'); });
         errosNovos();
     }
+});
+
+teste('rede: volta exata para 127/220 V e TUG de 220 V com circuito próprio', async () => {
+    try {
+        const r = await app.pagina.evaluate(() => {
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            alterarRedeTensao('127/220');
+            const coz = state.comodos.find(c => /cozinha/i.test(c.nome));
+            const torneira = { id: 'pt_torneira_teste', tipo: 'TUE', nome: 'Torneira Elétrica Cozinha 127V', pot: 4500, tensao: 127, altura: 'media', x: coz.x + 20, y: coz.y + 20, comodoId: coz.id, pavimentoId: coz.pavimentoId };
+            const editada = Object.assign({}, torneira, { id: 'pt_torneira_editada', x: coz.x + 40 });
+            state.pontosEletricos.push(torneira, editada);
+            // TUG de 220 V pelo modal de edição do ponto
+            const tug = state.pontosEletricos.find(p => p.tipo === 'TUG' && p.comodoId === coz.id);
+            abrirModalPontoEdicao(tug);
+            document.getElementById('selModalPontoTensao').value = '220';
+            document.getElementById('formPontoEletrico').requestSubmit();
+            const circTug = () => (state.circuitosCalculados || []).find(c => c.escopo && c.escopo.grupo === 'tug220:' + tug.id);
+            const mapa = () => state.unifilar.porPonto[tug.id];
+            const c1 = circTug();
+            const r127 = { tomada220: !!tug.tomada220, tensao: tug.tensao, circ: c1 ? `${c1.polos} ${c1.tensao} ${c1.conforme}` : null, mapeado: !!c1 && mapa() === c1.num };
+            alterarRedeTensao('220/380');
+            const pE = state.pontosEletricos.find(p => p.id === 'pt_torneira_editada');
+            pE.pot = 5000;                                      // editada na rede 220/380 V
+            atualizarTudo();
+            const r380 = { torneira: `${torneira.nome} ${torneira.tensao}`, tugTensao: tug.tensao, circTug: !!circTug(),
+                tugNoGrupo: (state.circuitosCalculados || []).some(c => c.tipo === 'TUG' && c.polos === '1P' && c.num === mapa()) };
+            alterarRedeTensao('127/220');
+            const c2 = circTug();
+            const volta = { torneira: `${torneira.nome} ${torneira.tensao} ${torneira.pot}`, editada: `${pE.nome} ${pE.tensao} ${pE.pot}`, tug: `${tug.tensao} ${!!tug.tomada220}`,
+                circ: c2 ? `${c2.polos} ${c2.tensao}` : null, semRegistro: !torneira.conversaoRede && !pE.conversaoRede,
+                naoConformes: (state.circuitosCalculados || []).filter(c => !c.conforme).map(c => c.nome) };
+            return { r127, r380, volta };
+        });
+        assert.deepEqual(errosNovos(), []);
+        assert.deepEqual(r.r127, { tomada220: true, tensao: 220, circ: '2P 220 true', mapeado: true });
+        assert.deepEqual(r.r380, { torneira: 'Torneira Elétrica Cozinha 220V 220', tugTensao: 220, circTug: false, tugNoGrupo: true });
+        assert.equal(r.volta.torneira, 'Torneira Elétrica Cozinha 127V 127 4500');        // volta exata
+        assert.equal(r.volta.editada, 'Torneira Elétrica Cozinha 220V 220 5000');         // editada: não volta
+        assert.equal(r.volta.tug, '220 true');
+        assert.equal(r.volta.circ, '2P 220');
+        assert.ok(r.volta.semRegistro);
+        assert.deepEqual(r.volta.naoConformes, []);
+    } finally {
+        await app.pagina.evaluate(() => alterarRedeTensao('127/220'));
+        errosNovos();
+    }
+});
+
+teste('pendências: o painel junta os avisos do projeto e as ações resolvem', async () => {
+    const r = await app.pagina.evaluate(() => {
+        const resumo = () => (state.pendenciasProjeto || []).map(p => `${p.nivel}:${p.titulo}`);
+        selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+        const limpo = { lista: resumo(), botao: document.getElementById('btnPendenciasProjeto').textContent.trim() };
+        selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
+        trocarAba('automacao'); alterarAutomacao('nivel', 'completo'); alterarAutomacao('incluir', true); trocarAba('planta');
+        const antes = resumo();
+        abrirPainelPendencias();
+        const modalAberto = !document.getElementById('modalPendencias').classList.contains('hidden');
+        const botoesAcao = [...document.querySelectorAll('#listaPendenciasProjeto button')].map(b => b.textContent.trim());
+        // resolve pelas ações do próprio painel
+        [...document.querySelectorAll('#listaPendenciasProjeto button')].find(b => /Mudar para trifásico/.test(b.textContent)).click();
+        [...document.querySelectorAll('#listaPendenciasProjeto button')].find(b => /^Lançar/.test(b.textContent.trim())).click();
+        const depois = resumo();
+        [...document.querySelectorAll('#listaPendenciasProjeto button')].find(b => /Abrir/.test(b.textContent) ) ;
+        irParaPendencia('alimentador');
+        const fechado = document.getElementById('modalPendencias').classList.contains('hidden');
+        return { limpo, antes, modalAberto, botoesAcao, depois, fechado, aba: document.body.dataset.aba, botaoDepois: document.getElementById('btnPendenciasProjeto').textContent.trim() };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.deepEqual(r.limpo.lista, []);
+    assert.equal(r.limpo.botao, 'Sem pendências');
+    assert.ok(r.antes.some(p => /^aviso:Padrão de entrada precisa ser trifásico/.test(p)), r.antes.join(' | '));
+    assert.ok(r.antes.some(p => /^aviso:\d+ dispositivo\(s\) da automação sem ponto/.test(p)), r.antes.join(' | '));
+    assert.ok(r.modalAberto);
+    assert.ok(r.botoesAcao.some(b => /Mudar para trifásico/.test(b)) && r.botoesAcao.some(b => /^Lançar/.test(b)));
+    assert.deepEqual(r.depois.filter(p => !p.startsWith('info:')), [], r.depois.join(' | '));
+    assert.ok(r.fechado);
+    assert.equal(r.aba, 'alimentador');
+    assert.equal(r.botaoDepois, 'Sem pendências');
 });

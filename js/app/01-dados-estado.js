@@ -23,8 +23,8 @@
         }
 
         /** Valor do seletor de tensão para a carga (convenção 127/220 V convertida para a rede do projeto). */
-        function valorTensaoSelect(tipo, tensao, fases) {
-            const carga = { tipo, tensao, fases };
+        function valorTensaoSelect(tipo, tensao, fases, tomada220) {
+            const carga = { tipo, tensao, fases, tomada220 };
             const v = NBR5410.tensaoNaRede(carga, redeAtivaProjeto());
             return NBR5410.ehCargaTrifasica(carga) ? `${v}-3F` : String(v);
         }

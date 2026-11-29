@@ -39,6 +39,9 @@ async function abrirApp(extra) {
     const opcoes = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
     const navegador = await chromium.launch(opcoes);
     const contexto = await navegador.newContext(Object.assign({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' }, extra || {}));
+    // rastro do Playwright (E2E_RASTRO=1, ligado no CI): gravado em trechos, salvo só quando um teste falha
+    const rastro = process.env.E2E_RASTRO === '1';
+    if (rastro) await contexto.tracing.start({ screenshots: true, snapshots: true });
     const pagina = await contexto.newPage();
     const erros = [];
     const externo = url => !String(url || '').startsWith(ORIGEM);
@@ -71,7 +74,45 @@ async function abrirApp(extra) {
     await pagina.goto(`${ORIGEM}/index.html`, { waitUntil: 'load' });
     // `state` é declarado com let no escopo global dos scripts (não vira propriedade de window)
     await pagina.waitForFunction("typeof confirmarIniciarNovoProjeto === 'function' && typeof state === 'object'", null, { timeout: 15000 });
-    return { navegador, pagina, erros };
+    return { navegador, contexto, pagina, erros, rastro };
 }
 
-module.exports = { abrirApp, RAIZ };
+// Quando um teste falha: captura de tela (e rastro, com E2E_RASTRO=1) em testes/e2e/falhas/,
+// pasta que o CI publica como artefato do job.
+const PASTA_FALHAS = path.join(RAIZ, 'testes', 'e2e', 'falhas');
+const nomeArquivo = nome => String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 90) || 'teste';
+
+async function salvarCaptura(app, nome) {
+    try {
+        fs.mkdirSync(PASTA_FALHAS, { recursive: true });
+        await app.pagina.screenshot({ path: path.join(PASTA_FALHAS, nomeArquivo(nome) + '.png') });
+    } catch (e) { /* a captura não pode esconder a falha original */ }
+}
+
+/**
+ * Teste de nível superior com captura na falha. `fn(t)` recebe o contexto do node:test;
+ * subtestes devem usar `subteste` (a falha de um subteste não chega ao teste pai como exceção).
+ */
+function criarTeste(test, obterApp) {
+    let falhou = false;
+    const teste = (nome, fn) => test(nome, async (t) => {
+        const app = obterApp();
+        falhou = false;
+        if (app.rastro) await app.contexto.tracing.startChunk({ title: nome });
+        let erro = null;
+        try { await fn(t); } catch (e) { erro = e; falhou = true; await salvarCaptura(app, nome); }
+        if (app.rastro) {
+            try {
+                if (falhou) { fs.mkdirSync(PASTA_FALHAS, { recursive: true }); await app.contexto.tracing.stopChunk({ path: path.join(PASTA_FALHAS, nomeArquivo(nome) + '.zip') }); }
+                else await app.contexto.tracing.stopChunk();
+            } catch (e) { /* idem */ }
+        }
+        if (erro) throw erro;
+    });
+    const subteste = (t, nome, fn) => t.test(nome, async (st) => {
+        try { await fn(st); } catch (e) { falhou = true; await salvarCaptura(obterApp(), `${t.name} - ${nome}`); throw e; }
+    });
+    return { teste, subteste };
+}
+
+module.exports = { abrirApp, criarTeste, RAIZ, PASTA_FALHAS };

@@ -7,3 +7,6 @@ projetos/
 __pycache__/
 *.pyc
 node_modules/
+
+# Capturas e rastros dos testes de ponta a ponta que falharam
+testes/e2e/falhas/

@@ -592,3 +592,12 @@ test('categoria: sem migração quando o sistema escolhido atende; acima de tudo
     assert.ok(enorme.excedeCategorias);
     assert.equal(enorme.categoriaAtend, N.CONCESSIONARIAS.cpfl.categorias.slice(-1)[0]);
 });
+
+test('rede: TUG marcada como tomada de 220 V fica em 220 V nas duas redes (2P em 127/220, 1P em 220/380)', () => {
+    const tug = { tipo: 'TUG', tensao: 127, tomada220: true };
+    assert.equal(N.tensaoNaRede(tug, '127/220'), 220);
+    assert.equal(N.tensaoNaRede(tug, '220/380'), 220);
+    assert.equal(N.polosDaCarga(220, 1, '127/220'), '2P');
+    assert.equal(N.polosDaCarga(220, 1, '220/380'), '1P');
+    assert.equal(N.tensaoNaRede({ tipo: 'TUG', tensao: 220 }, '127/220'), 127);   // sem a marcação: TUG comum
+});

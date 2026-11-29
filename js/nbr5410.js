@@ -299,13 +299,16 @@
      *   TUG, iluminação, interruptor e aparelhos de 127 V → 220 V (F+N);
      *   aparelhos de 220 V → 220 V (F+N); trifásicos → 380 V entre fases.
      * De volta à rede 127/220 V: TUG/iluminação → 127 V, 380 V → 220 V, trifásicos → 220 V.
-     * @param {Object} carga {tipo, tensao, fases}
+     * TUG com `tomada220` fica em 220 V nas duas redes (F+F em 127/220 V, F+N em 220/380 V).
+     * @param {Object} carga {tipo, tensao, fases, tomada220}
      */
     function tensaoNaRede(carga, rede) {
         const r = obterRede(rede);
         const c = carga || {};
         const v = Number(c.tensao) || 0;
         if (ehCargaTrifasica(c)) return r.ff;
+        // tomada de 220 V marcada no ponto: entre fases (2P) na rede 127/220 V, fase-neutro na 220/380 V
+        if (c.tipo === 'TUG' && c.tomada220) return 220;
         if (c.tipo === 'TUG' || c.tipo === 'ILUM' || c.tipo === 'INTERRUPTOR' || c.tipo === 'Iluminação') return r.fn;
         if (r.fn === 220) return v >= 380 ? 380 : 220;     // 127 e 220 V → F+N; 380 V → F+F
         return v >= 220 ? 220 : (v > 0 ? 127 : 220);       // 380 V → 220 V (F+F); padrão 220 V

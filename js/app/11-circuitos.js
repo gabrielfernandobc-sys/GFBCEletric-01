@@ -223,6 +223,11 @@
             };
         }
 
+        /** TUG de 220 V (F+F) na rede 127/220 V: vai para um circuito próprio de 2 polos. */
+        function ehTug220Dedicada(pt) {
+            return !!pt && pt.tipo === 'TUG' && !!pt.tomada220 && redeAtivaProjeto().fn === 127;
+        }
+
         /** Arredonda metragens para cima sem o ruído de ponto flutuante do zoom (16,0000001 m → 16 m). */
         const tetoMetros = v => Math.ceil((Number(v) || 0) - 1e-6);
 
@@ -255,8 +260,9 @@
                 const rotaBaseQdt = distHorizQdt + pv.vQuadro + pv.vLuz + pv.prumada + 2 * sobraCaixa;
 
                 const ptsDoComodo = state.pontosEletricos.filter(p => p.comodoId === c.id);
-                const tugs = ptsDoComodo.filter(p => p.tipo === 'TUG');
-                const tues = ptsDoComodo.filter(p => p.tipo === 'TUE');
+                // TUG de 220 V na rede 127/220 V: circuito próprio (F+F), com a rota de um ponto dedicado
+                const tugs = ptsDoComodo.filter(p => p.tipo === 'TUG' && !ehTug220Dedicada(p));
+                const tues = ptsDoComodo.filter(p => p.tipo === 'TUE' || ehTug220Dedicada(p));
                 const interrs = ptsDoComodo.filter(p => p.tipo === 'INTERRUPTOR');
 
                 let somaTrechosTugs = 0;
@@ -364,7 +370,22 @@
         function normalizarPontosNaRede(rede) {
             const r = rede || redeAtivaProjeto();
             let alterados = 0;
+            const outra = r.id === '220/380' ? '127/220' : '220/380';
+            const foto = (obj, campoPot) => ({ tensao: Number(obj.tensao), nome: String(obj.nome || ''), pot: Number(obj[campoPot]) });
             const ajustar = (obj, campoPot) => {
+                // volta para a rede de origem: restaura tensão, nome e potência originais se o ponto não foi
+                // editado depois da conversão (ex.: torneira de 127 V que virou 220 V na rede 220/380 V)
+                const conv = obj.conversaoRede;
+                if (conv && conv.de === r.id) {
+                    const atual = foto(obj, campoPot);
+                    const inalterado = atual.tensao === conv.para.tensao && atual.nome === conv.para.nome && atual.pot === conv.para.pot;
+                    delete obj.conversaoRede;
+                    if (inalterado) {
+                        obj.tensao = conv.original.tensao; obj.nome = conv.original.nome; obj[campoPot] = conv.original.pot;
+                        return true;
+                    }
+                }
+                const antes = foto(obj, campoPot);
                 const tri = obj.tipo === 'TUE' && NBR5410.ehCargaTrifasica(obj);
                 const v = NBR5410.tensaoNaRede(obj, r);
                 let mudou = false;
@@ -374,6 +395,11 @@
                 if (iFase) {
                     const pot = NBR5410.potenciaTrifasicaPorCorrente(iFase, r);
                     if (Number(obj[campoPot]) !== pot) { obj[campoPot] = pot; mudou = true; }
+                }
+                if (mudou) {
+                    // guarda o cadastro na rede de origem para a volta exata
+                    if (obj.conversaoRede && obj.conversaoRede.de === outra) obj.conversaoRede.para = foto(obj, campoPot);
+                    else obj.conversaoRede = { de: outra, original: antes, para: foto(obj, campoPot) };
                 }
                 return mudou;
             };
@@ -527,7 +553,7 @@
             // unifilar: circuitos divididos por potência compartilham o mesmo "grupo" e
             // os pontos são repartidos depois (js/unifilar.js)
             const idsTug = lista => lista.flatMap(ci => state.pontosEletricos
-                .filter(p => p.comodoId === ci.comodo.id && p.tipo === 'TUG').map(p => p.id));
+                .filter(p => p.comodoId === ci.comodo.id && p.tipo === 'TUG' && !ehTug220Dedicada(p)).map(p => p.id));
             const idsComodos = lista => lista.map(ci => ci.comodo.id);
 
             // Coletores para divisão normativa de circuitos (NBR 5410)
@@ -540,7 +566,8 @@
             // Itera pelos cômodos filtrados
             comodosParaCalcular.forEach((c, idx) => {
                 const ptsDoComodo = state.pontosEletricos.filter(pt => pt.comodoId === c.id);
-                const tugs = ptsDoComodo.filter(pt => pt.tipo === 'TUG');
+                const tugs = ptsDoComodo.filter(pt => pt.tipo === 'TUG' && !ehTug220Dedicada(pt));
+                const tugs220 = ptsDoComodo.filter(ehTug220Dedicada);
                 const tues = ptsDoComodo.filter(pt => pt.tipo === 'TUE');
                 const ilum = ptsDoComodo.filter(pt => pt.tipo === 'ILUM').reduce((acc, curr) => acc + (curr.pot || 100), 0) || (100 + (c.area >= 6 ? Math.floor((c.area - 6) / 4) * 60 : 0));
                 totIlum += ilum;
@@ -552,6 +579,9 @@
                     totTugGeral += somaTug;
                 }
                 totTug += somaTug;
+                // TUG de 220 V (circuito próprio): entra na demanda como TUG
+                const somaTug220 = tugs220.reduce((acc, curr) => acc + (Number(curr.pot) || 0), 0);
+                totTug += somaTug220;
 
                 // Rota CAD + Subida Vertical de Prumada
                 const luzX = c.x + (c.largura * state.escala) / 2;
@@ -628,6 +658,32 @@
                         polos: NBR5410.polosDaCarga(tensao, tri ? 3 : 1, rede),
                         rotaCad: tueInfo.rotaFisica,
                         distanciaCritica: tueInfo.distanciaCritica
+                    });
+                });
+
+                // TUG de 220 V na rede 127/220 V: circuito próprio de 2 polos (F+F+PE)
+                tugs220.forEach(tg => {
+                    const potTg = Number(tg.pot) || 0;
+                    const ib = potTg / rede.ff;
+                    const cInfo = rotasFisicasProjeto.comodosInfo.find(ci => ci.id === c.id);
+                    const info = (cInfo && cInfo.trechosTue && cInfo.trechosTue[tg.id]) ? cInfo.trechosTue[tg.id] : { rotaFisica: tetoMetros(rotaMetrosReal), distanciaCritica: tetoMetros(rotaMetrosReal) };
+                    circuitos.push({
+                        num: 0,
+                        andar: ehUnidadeEspecifica ? `${imovelAtivo.nome} • ${nomeAndar}` : nomeAndar,
+                        nome: `TUG 220 V - ${tg.destino || tg.nome || 'Tomada'} (${c.nome})`,
+                        escopo: { tipo: 'pontos', grupo: 'tug220:' + tg.id, ids: [tg.id] },
+                        tipo: 'TUG',
+                        tensao: rede.ff,
+                        potVal: potTg,
+                        pot: `${potTg} VA (${rede.ff}V)`,
+                        ibVal: ib,
+                        ib: `${ib.toFixed(1)} A`,
+                        cabo: '2.5 mm²',
+                        disj: '16 A',
+                        curva: 'C',
+                        polos: '2P',
+                        rotaCad: info.rotaFisica,
+                        distanciaCritica: info.distanciaCritica
                     });
                 });
             });
@@ -1352,5 +1408,7 @@
             }
 
             renderizarQuadroDIN(circuitosFinais);
+            // painel de pendências do projeto (js/app/18-pendencias.js)
+            if (typeof renderizarPendencias === 'function') renderizarPendencias();
         }
 

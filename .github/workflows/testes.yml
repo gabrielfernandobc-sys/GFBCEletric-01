@@ -53,3 +53,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: npm run test:e2e
         run: npm run test:e2e
+        env:
+          E2E_RASTRO: '1'           # rastro do Playwright de cada teste que falhar
+      # Na falha: capturas de tela (.png) e rastros (.zip, abra com "npx playwright show-trace")
+      - name: Publicar capturas e rastros das falhas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: falhas-e2e
+          path: testes/e2e/falhas/
+          if-no-files-found: ignore
+          retention-days: 14
