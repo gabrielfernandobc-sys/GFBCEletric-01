@@ -730,3 +730,49 @@ teste('servidor local no modo rede: o app pede o PIN uma vez e repete a chamada 
         await app.pagina.unroute('**/api/projetos');
     }
 });
+
+teste('sobre e suporte: versão, licenças, registro de erros e relatório (sem o projeto, salvo se pedido)', async () => {
+    const pagina = app.pagina;
+    const r = await pagina.evaluate(async () => {
+        localStorage.removeItem('proeletrica_registro_erros');
+        setTimeout(() => { throw new Error('erro de teste do registro'); });
+        Promise.reject(new Error('promessa de teste'));
+        await new Promise(res => setTimeout(res, 100));
+        abrirSobre();
+        const corpo = document.getElementById('corpoSobre').textContent.replace(/\s+/g, ' ');
+        return {
+            aberto: !document.getElementById('modalSobre').classList.contains('hidden'),
+            versao: corpo.includes('Versão ' + Produto.VERSAO_APP),
+            licencas: document.querySelectorAll('#corpoSobre tbody tr').length,
+            erros: obterRegistroErros().map(e => e.mensagem),
+            contagem: document.getElementById('lblContagemErrosSobre').textContent,
+            neo: /DIS-NOR-030/.test(corpo)
+        };
+    });
+    // os dois erros provocados de propósito também chegam ao registro do teste
+    assert.deepEqual(errosNovos().filter(e => !/erro de teste do registro|promessa de teste/.test(e)), []);
+    assert.ok(r.aberto && r.versao && r.neo);
+    assert.equal(r.licencas, 4);
+    assert.deepEqual(r.erros, ['Uncaught Error: erro de teste do registro', 'Promessa rejeitada: promessa de teste']);
+    assert.equal(r.contagem, '2');
+    // relatório sem o projeto
+    const [download] = await Promise.all([pagina.waitForEvent('download'), pagina.evaluate(() => baixarRelatorioSuporte())]);
+    const fs = require('fs');
+    const rel = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+    assert.equal(rel.versao, await pagina.evaluate(() => Produto.VERSAO_APP));
+    assert.equal(rel.erros.length, 2);
+    assert.equal(rel.projeto, undefined);
+    assert.ok(rel.ambiente.navegador);
+    // com o projeto marcado
+    const [download2] = await Promise.all([pagina.waitForEvent('download'), pagina.evaluate(() => {
+        document.getElementById('chkRelatorioIncluirProjeto').checked = true;
+        document.getElementById('txtRelatorioDescricao').value = 'Teste do relatório';
+        return baixarRelatorioSuporte();
+    })]);
+    const rel2 = JSON.parse(fs.readFileSync(await download2.path(), 'utf8'));
+    assert.ok(rel2.projeto && rel2.projeto.estado && rel2.projeto.estado.comodos.length > 0);
+    assert.equal(rel2.descricao, 'Teste do relatório');
+    const limpo = await pagina.evaluate(() => { limparRegistroErros(); fecharSobre(); return obterRegistroErros().length; });
+    assert.equal(limpo, 0);
+    assert.deepEqual(errosNovos(), []);
+});

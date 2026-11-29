@@ -1,5 +1,6 @@
 {
   "name": "pro-eletrica-cad",
+  "version": "4.1.0",
   "private": true,
   "description": "PRO-ELÉTRICA CAD NBR 5410 — scripts de desenvolvimento (o app roda direto do index.html, sem build).",
   "scripts": {

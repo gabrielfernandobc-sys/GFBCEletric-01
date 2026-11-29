@@ -52,6 +52,8 @@
     <script src="js/armazenamento.js"></script>
     <!-- Termos de uso, privacidade e regras do responsável técnico das pranchas -->
     <script src="js/termos.js"></script>
+    <!-- Versão do app, licenças de terceiros, contato de suporte e relatório de erros -->
+    <script src="js/produto.js"></script>
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-aba="planta" class="theme-woca-dark bg-slate-950 text-slate-100 font-sans antialiased min-h-screen">
@@ -197,8 +199,12 @@
                     </div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-800 text-[10px] text-slate-500 text-center">
-                    PRO-ELÉTRICA CAD NBR 5410 • Versão Mobile
+                <div class="pt-3 border-t border-slate-800 text-[10px] text-slate-500 text-center space-y-1.5">
+                    <div class="flex justify-center gap-3">
+                        <button type="button" onclick="abrirSobre(); fecharDrawerMobile();" class="text-sky-300 underline">Sobre e suporte</button>
+                        <button type="button" onclick="abrirTermosUso(false); fecharDrawerMobile();" class="text-sky-300 underline">Termos e privacidade</button>
+                    </div>
+                    <div id="lblVersaoAppMobile">PRO-ELÉTRICA CAD NBR 5410</div>
                 </div>
             </div>
         </div>
@@ -270,6 +276,9 @@
                             <i class="fa-solid fa-calculator text-amber-400 w-4 text-center"></i><span class="flex-1">Memória de cálculo da demanda</span>
                         </button>
                         <div class="my-1 border-t border-slate-800" role="separator"></div>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirSobre()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-circle-info text-slate-400 w-4 text-center"></i><span class="flex-1">Sobre, licenças e suporte</span>
+                        </button>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirTermosUso(false)" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
                             <i class="fa-solid fa-scale-balanced text-slate-400 w-4 text-center"></i><span class="flex-1">Termos de uso e privacidade</span>
                         </button>
@@ -4488,6 +4497,7 @@
     <script src="js/app/17-automacao.js"></script>
     <script src="js/app/18-pendencias.js"></script>
     <script src="js/app/19-termos-responsavel.js"></script>
+    <script src="js/app/20-sobre-erros.js"></script>
 
     <!-- ========================================== -->
     <!-- MODAL 1: NOVO PROJETO (EM BRANCO OU MODELOS) -->
@@ -4577,6 +4587,20 @@
                 </label>
                 <button type="button" id="btnAceitarTermos" onclick="aceitarTermosUso()" disabled class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-bold text-xs whitespace-nowrap">Aceitar e continuar</button>
             </div>
+        </div>
+    </div>
+
+    <!-- SOBRE: VERSÃO, LICENÇAS E SUPORTE (js/produto.js + js/app/20-sobre-erros.js) -->
+    <div id="modalSobre" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharSobre()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloSobre">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-bolt"></i></span>
+                    <h3 id="tituloSobre" class="text-sm font-black text-white">Sobre o PRO-ELÉTRICA</h3>
+                </div>
+                <button type="button" onclick="fecharSobre()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoSobre" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
         </div>
     </div>
 

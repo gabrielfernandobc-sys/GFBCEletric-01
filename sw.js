@@ -1,7 +1,8 @@
 // =========================================================================
 // SERVICE WORKER - PRO-ELÉTRICA CAD NBR 5410 (PWA OFFLINE / CACHE)
 // =========================================================================
-const CACHE_NAME = 'pro-eletrica-cad-v4.0';
+// o nome do cache acompanha a versão do app (js/produto.js e package.json — um teste confere)
+const CACHE_NAME = 'pro-eletrica-cad-v4.1.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -12,6 +13,7 @@ const STATIC_ASSETS = [
   './js/importador-dxf.js',
   './js/armazenamento.js',
   './js/termos.js',
+  './js/produto.js',
   './css/tailwind.css',
   './css/app.css',
   './js/pwa.js',
@@ -38,6 +40,7 @@ const STATIC_ASSETS = [
   './js/app/17-automacao.js',
   './js/app/18-pendencias.js',
   './js/app/19-termos-responsavel.js',
+  './js/app/20-sobre-erros.js',
   './js/pesquisa-precos.js',
   './libs/fontawesome/css/all.min.css',
   './libs/fontawesome/webfonts/fa-solid-900.woff2',
