@@ -18,7 +18,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
 
-    const VERSAO_TERMOS = '2026-11-29';
+    // data da versão e, se houver mais de uma no mesmo dia, a revisão (AAAA-MM-DD.N)
+    const VERSAO_TERMOS = '2026-11-29.2';
     const CHAVE_ACEITE = 'proeletrica_aceite_termos';
 
     const SECOES = Object.freeze([
@@ -56,13 +57,23 @@
                 'Os projetos ficam gravados no seu próprio navegador (e, se você usar o servidor local, na pasta "projetos" do seu computador). O app não envia seus projetos nem dados pessoais a terceiros.',
                 'A pesquisa de preços consulta lojas na internet apenas quando você pede, enviando somente o nome do material pesquisado.',
                 'O registro de erros fica no seu navegador. Um relatório de erro só sai do seu computador se você mesmo o baixar ou enviar ao suporte, e você escolhe se o arquivo do projeto vai junto.',
-                'Para apagar seus dados, exclua os projetos em Arquivo → Meus projetos ou limpe os dados do site no navegador. Guarde cópias .proeletrica dos projetos importantes.'
+                'Para apagar seus dados, exclua os projetos em Arquivo → Meus projetos ou limpe os dados do site no navegador. Guarde cópias .proeletrica dos projetos importantes.',
+                'A chave de licença (com o nome do titular e o número da licença) fica salva no seu navegador e é impressa nos documentos gerados, como prevê o contrato de uso; ela não é enviada a terceiros.'
             ]
         },
         {
-            titulo: '6. Aceite',
+            titulo: '6. Contrato de licença de uso (EULA) — rascunho para revisão jurídica',
             paragrafos: [
-                'Ao usar o PRO-ELÉTRICA CAD você declara que leu e aceita estes termos. Quando os termos mudarem, o app pedirá um novo aceite.'
+                'O PRO-ELÉTRICA CAD é protegido pela Lei nº 9.609/1998 (Lei do Software) e pela Lei nº 9.610/1998 (Lei de Direitos Autorais) e pertence ao titular indicado em "Sobre". Este contrato concede a você uma licença de uso não exclusiva e intransferível, para o titular da licença (a pessoa ou o escritório indicado na chave), nos limites do plano contratado. Nenhum direito de propriedade é transferido.',
+                'Sem autorização por escrito do titular, é proibido: copiar ou redistribuir o app ou a chave de licença; publicar o app em outro endereço; modificar, descompilar, desofuscar ou fazer engenharia reversa do código; contornar ou desativar a verificação da licença ou as marcas d\'água; revender, alugar, sublicenciar ou ceder o uso a terceiros; e remover avisos de direitos autorais ou de licença.',
+                'Os documentos gerados com licença (pranchas, proposta, memorial e DXF) trazem o nome do titular e o número da licença, para identificar cópias não autorizadas. Sem licença, as saídas levam a marca "versão gratuita".',
+                'Em caso de violação, a licença pode ser revogada, sem prejuízo das medidas legais cabíveis. Os documentos e projetos que você criou continuam seus.'
+            ]
+        },
+        {
+            titulo: '7. Aceite',
+            paragrafos: [
+                'Ao usar o PRO-ELÉTRICA CAD você declara que leu e aceita estes termos e o contrato de licença de uso. Quando os termos mudarem, o app pedirá um novo aceite.'
             ]
         }
     ]);
@@ -90,10 +101,16 @@
         return [limpar(r.nome), limpar(r.registro)].filter(Boolean).join(' — ');
     }
 
+    /** "29/11/2026" ou "29/11/2026, revisão 2". */
+    function rotuloVersao(versao) {
+        const [data, rev] = String(versao || VERSAO_TERMOS).split('.');
+        return data.split('-').reverse().join('/') + (rev ? `, revisão ${rev}` : '');
+    }
+
     /** O aceite gravado vale para a versão atual dos termos? */
     function aceiteValido(aceite) {
         return !!aceite && aceite.versao === VERSAO_TERMOS && !!aceite.data;
     }
 
-    return Object.freeze({ VERSAO_TERMOS, CHAVE_ACEITE, SECOES, AVISO_PRANCHA, validarRegistro, responsavelCompleto, textoResponsavel, aceiteValido });
+    return Object.freeze({ VERSAO_TERMOS, CHAVE_ACEITE, SECOES, AVISO_PRANCHA, validarRegistro, responsavelCompleto, textoResponsavel, aceiteValido, rotuloVersao });
 });

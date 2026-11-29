@@ -129,8 +129,9 @@
                 deslocamento += (maxX - minX) / esc + 6;
             });
 
-            // carimbo de texto: obra, responsável, empresa, data e unidade
+            // carimbo de texto: obra, responsável, empresa, data, unidade e licença (conferida de novo nesta saída)
             if (primeiro) {
+                const licencaDxf = (typeof conferirLicencaParaSaida === 'function') ? conferirLicencaParaSaida() : { rodape: '', marcas: [] };
                 const resp = obterResponsavelProjeto();
                 const perfil = obterPerfilEscritorio();
                 const linhas = [
@@ -139,7 +140,8 @@
                     perfil.nomeEmpresa ? `EMPRESA: ${[perfil.nomeEmpresa, perfil.documento].filter(Boolean).join(' — ')}` : '',
                     `DATA: ${new Date().toLocaleDateString('pt-BR')} — UNIDADES: METROS — ESCALA 1:1`,
                     'Gerado pelo PRO-ELÉTRICA CAD. Confira as medidas e a norma vigente.',
-                    (typeof versaoGratuita === 'function' && versaoGratuita()) ? `VERSÃO GRATUITA — ${TEXTO_VERSAO_GRATUITA}` : ''
+                    licencaDxf.rodape ? licencaDxf.rodape.toUpperCase() : '',
+                    ...(licencaDxf.marcas || []).map(m => `${m === TEXTO_VERSAO_GRATUITA ? 'VERSÃO GRATUITA' : 'CÓPIA NÃO AUTORIZADA'} — ${m}`)
                 ].filter(Boolean);
                 linhas.forEach((texto, i) => entidades.push({ tipo: 'texto', camada: 'CARIMBO', x: primeiro.x, y: primeiro.y - 0.8 - i * 0.4, altura: 0.22, texto }));
             }
@@ -199,7 +201,9 @@
             blocos.push({ tipo: 'titulo', nivel: 0, texto: 'MEMORIAL DESCRITIVO E DE CÁLCULO' });
             blocos.push({ tipo: 'paragrafo', alinhar: 'centro', texto: 'Instalações elétricas de baixa tensão — ABNT NBR 5410' });
             if (!assinado) blocos.push({ tipo: 'paragrafo', alinhar: 'centro', partes: [{ texto: 'ESTUDO PRELIMINAR — sem responsável técnico informado', negrito: true }] });
-            if (typeof versaoGratuita === 'function' && versaoGratuita()) blocos.push({ tipo: 'paragrafo', alinhar: 'centro', partes: [{ texto: `VERSÃO GRATUITA — ${TEXTO_VERSAO_GRATUITA}`, negrito: true }] });
+            // licença conferida de novo nesta saída (js/app/25-licenca.js)
+            const licencaMemorial = (typeof conferirLicencaParaSaida === 'function') ? conferirLicencaParaSaida() : { rodape: '', marcas: [] };
+            (licencaMemorial.marcas || []).forEach(m => blocos.push({ tipo: 'paragrafo', alinhar: 'centro', partes: [{ texto: `${m === TEXTO_VERSAO_GRATUITA ? 'VERSÃO GRATUITA' : 'CÓPIA NÃO AUTORIZADA'} — ${m}`, negrito: true }] }));
 
             blocos.push({ tipo: 'titulo', nivel: 1, texto: '1. Identificação' });
             blocos.push({ tipo: 'tabela', larguras: [1.2, 3], linhas: [
@@ -266,8 +270,10 @@
             blocos.push({ tipo: 'paragrafo', alinhar: 'justificado', pequeno: true, texto: Termos.AVISO_PRANCHA });
             blocos.push({ tipo: 'paragrafo', alinhar: 'centro', texto: `\n\n______________________________________\n${assinado ? Termos.textoResponsavel(resp) : 'Responsável técnico'}${perfil.nomeEmpresa ? '\n' + perfil.nomeEmpresa : ''}` });
 
-            const gratuita = typeof versaoGratuita === 'function' && versaoGratuita();
-            return { titulo: `Memorial descritivo — ${obra}`, autor: assinado ? resp.nome : (perfil.nomeEmpresa || 'PRO-ELÉTRICA CAD'), rodape: `Memorial descritivo — ${obra}${gratuita ? ' — VERSÃO GRATUITA' : ''}`, blocos };
+            const marcaRodape = licencaMemorial.marcaDagua ? ` — ${licencaMemorial.marcaDagua}` : '';
+            const rodapeLicenca = licencaMemorial.rodape ? ` — ${licencaMemorial.rodape}` : '';
+            return { titulo: `Memorial descritivo — ${obra}`, autor: assinado ? resp.nome : (perfil.nomeEmpresa || 'PRO-ELÉTRICA CAD'),
+                rodape: `Memorial descritivo — ${obra}${marcaRodape}${rodapeLicenca}`, descricao: licencaMemorial.rodape || (licencaMemorial.marcaDagua ? `PRO-ELÉTRICA CAD — ${licencaMemorial.marcaDagua}` : ''), blocos };
         }
 
         function exportarMemorialDocx() {

@@ -641,7 +641,7 @@ test('termos: na primeira abertura o app pede o aceite e só fecha aceitando', a
             return { antes, continuaAberto, depois: !modal.classList.contains('hidden'), aceite: JSON.parse(localStorage.getItem(Termos.CHAVE_ACEITE)) };
         });
         assert.deepEqual(novo.erros, []);
-        assert.deepEqual(r.antes, { aberto: true, botaoFechar: false, aceitarDesabilitado: true, secoes: 6 });
+        assert.deepEqual(r.antes, { aberto: true, botaoFechar: false, aceitarDesabilitado: true, secoes: require('../../js/termos.js').SECOES.length });
         assert.ok(r.continuaAberto);
         assert.equal(r.depois, false);
         assert.equal(r.aceite.versao, await novo.pagina.evaluate(() => Termos.VERSAO_TERMOS));
@@ -1190,6 +1190,44 @@ teste('licença: versão gratuita com marca nas saídas; a chave assinada ativa 
         assert.deepEqual([ativa.valida, ativa.plano, ativa.marcas], [true, 'escritorio', 0]);
         assert.match(ativa.janela, /Licença Escritório ativa.*Titular: Silva Instalações Elétricas.*Válida até 31\/12\/2099 • nº 7/);
         assert.equal(ativa.situacao, 'Escritório — Silva Instalações Elétricas, válida até 31/12/2099.');
+
+        // licenciado: "Licenciado para" em todas as saídas (rastreia um arquivo vazado), sem marca d'água
+        const rodape = 'Licenciado para: Silva Instalações Elétricas — licença nº 7';
+        const saidas = await p.evaluate(() => {
+            gerarPranchasImpressao();
+            const folhas = [...document.querySelectorAll('#containerPranchasImpressaoCompleta .folha-prancha-abnt')];
+            gerarPropostaImpressao();
+            const proposta = document.getElementById('containerPropostaImpressao');
+            return { folhas: folhas.length, comRodape: folhas.filter(f => /Licenciado para: Silva Instalações Elétricas — licença nº 7/.test(f.textContent)).length,
+                marcasPranchas: document.querySelectorAll('#containerPranchasImpressaoCompleta .marca-versao-gratuita').length,
+                proposta: (proposta.querySelector('.licenciado-para') || {}).textContent || '', marcaProposta: !!proposta.querySelector('.marca-versao-gratuita'),
+                dxf: modeloDxfProjeto().entidades.filter(e => e.camada === 'CARIMBO').map(e => e.texto) };
+        });
+        assert.equal(saidas.comRodape, saidas.folhas);
+        assert.deepEqual([saidas.marcasPranchas, saidas.marcaProposta], [0, false]);
+        assert.equal(saidas.proposta, rodape);
+        assert.ok(saidas.dxf.includes(rodape.toUpperCase()), saidas.dxf.join(' | '));
+        assert.ok(!saidas.dxf.some(t => /VERSÃO GRATUITA/.test(t)));
+        const [docx] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { exportarMemorialDocx(); })]);
+        const zip = lerZipArmazenado(fs.readFileSync(await docx.path()));
+        assert.match(zip['docProps/core.xml'].toString('utf8'), /<dc:description>Licenciado para: Silva Instalações Elétricas — licença nº 7<\/dc:description>/);
+        assert.match(zip['word/footer1.xml'].toString('utf8'), /Licenciado para: Silva Instalações Elétricas — licença nº 7/);
+        assert.doesNotMatch(zip['word/document.xml'].toString('utf8'), /VERSÃO GRATUITA/);
+
+        // a conferência é refeita a cada saída: trocar a chave guardada por uma falsa (sem passar pela
+        // ativação) volta a marcar a próxima prancha, mesmo com o resultado da abertura dizendo "válida"
+        const falsaGuardada = emitir(criarParDeChaves().privadaPem, { titular: 'Silva Instalações Elétricas', plano: 'escritorio', id: '7' });
+        const adulterada = await p.evaluate(k => {
+            localStorage.setItem('proeletrica_licenca', k);
+            gerarPranchasImpressao();
+            const r = { planoNaAbertura: estadoLicenca().plano, marcas: document.querySelectorAll('#containerPranchasImpressaoCompleta .marca-versao-gratuita').length,
+                rodape: /Licenciado para/.test(document.getElementById('containerPranchasImpressaoCompleta').textContent) };
+            return r;
+        }, falsaGuardada);
+        assert.equal(adulterada.planoNaAbertura, 'escritorio');
+        assert.ok(adulterada.marcas > 0, 'a saída conferiu a chave de novo e marcou');
+        assert.equal(adulterada.rodape, false);
+        await p.evaluate(k => localStorage.setItem('proeletrica_licenca', k), chave);
         await p.reload({ waitUntil: 'load' });
         await p.waitForFunction(() => window.appPronto === true);
         const reaberto = await p.evaluate(async () => { await conferirLicencaArmazenada(); abrirSobre(); const t = document.getElementById('corpoSobre').textContent.replace(/\s+/g, ' '); fecharSobre(); return { plano: estadoLicenca().plano, sobre: /Licença: Escritório — Silva/.test(t) }; });
@@ -1203,4 +1241,29 @@ teste('licença: versão gratuita com marca nas saídas; a chave assinada ativa 
     // sem chave pública configurada (este repositório): licenciamento desligado, sem marca
     const r = await app.pagina.evaluate(() => ({ plano: estadoLicenca().plano, gratuita: versaoGratuita(), marca: marcaVersaoGratuitaHtml() }));
     assert.deepEqual(r, { plano: 'sem-licenciamento', gratuita: false, marca: '' });
+});
+
+teste('origem autorizada: fora dos endereços da lista, aviso fixo e marca "cópia não autorizada" nas saídas', async () => {
+    // a lista é trocada no js/produto.js servido (só no modo repositório; nos pacotes o código está minificado)
+    if (process.env.E2E_RAIZ) return;
+    const comLista = t => t.replace('const ORIGENS_AUTORIZADAS = Object.freeze([]);', "const ORIGENS_AUTORIZADAS = Object.freeze(['app.proeletrica.com.br']);");
+    const novo = await abrirApp({}, { transformarJs: comLista });
+    try {
+        const r = await novo.pagina.evaluate(() => {
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            gerarPranchasImpressao();
+            const c = conferirLicencaParaSaida();
+            return { autorizada: c.origemAutorizada, aviso: (document.getElementById('avisoOrigemNaoAutorizada') || {}).textContent || '',
+                marcas: [...document.querySelectorAll('#containerPranchasImpressaoCompleta .marca-versao-gratuita')].map(m => m.textContent),
+                dxf: JSON.stringify(modeloDxfProjeto()).includes('CÓPIA NÃO AUTORIZADA'), sobre: textoSituacaoLicenca() };
+        });
+        assert.equal(r.autorizada, false);
+        assert.match(r.aviso, /Cópia não autorizada do PRO-ELÉTRICA CAD: este endereço \(pro-eletrica\.teste\)/);
+        assert.ok(r.marcas.length > 0 && r.marcas.every(m => m === 'CÓPIA NÃO AUTORIZADA'));
+        assert.equal(r.dxf, true);
+        assert.match(r.sobre, /não autorizada/);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
 });

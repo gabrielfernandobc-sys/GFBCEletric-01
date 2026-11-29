@@ -17,3 +17,8 @@ dist/
 # Chave privada do emissor de licenças (npm run licenca -- criar-chaves): NUNCA no repositório
 licenca-chave-privada.pem
 *.pem
+*.key
+*.p12
+*.pfx
+dist-ofuscado/
+dist-minificado/

@@ -4,7 +4,10 @@ const assert = require('node:assert/strict');
 const T = require('../js/termos.js');
 
 test('termos: versão, seções e aviso das pranchas', () => {
-    assert.match(T.VERSAO_TERMOS, /^\d{4}-\d{2}-\d{2}$/);
+    assert.match(T.VERSAO_TERMOS, /^\d{4}-\d{2}-\d{2}(\.\d+)?$/);
+    assert.equal(T.rotuloVersao('2026-11-29.2'), '29/11/2026, revisão 2');
+    assert.equal(T.rotuloVersao('2026-11-29'), '29/11/2026');
+    assert.ok(T.SECOES.some(s => /Contrato de licença de uso \(EULA\) — rascunho/.test(s.titulo)), 'EULA nos termos');
     assert.ok(T.SECOES.length >= 5);
     const texto = T.SECOES.map(s => s.titulo + ' ' + s.paragrafos.join(' ')).join(' ');
     for (const termo of ['ART', 'TRT', 'CREA', 'LGPD', 'Estudo preliminar', 'navegador']) assert.ok(texto.includes(termo), termo);

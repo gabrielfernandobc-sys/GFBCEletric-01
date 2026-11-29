@@ -17,7 +17,21 @@
     'use strict';
 
     const NOME = 'PRO-ELÉTRICA CAD NBR 5410';
-    const VERSAO_APP = '4.3.0';
+
+    /**
+     * Titular dos direitos autorais (pessoa ou empresa). Preencha aqui e na primeira linha de LICENSE
+     * (um teste confere que são iguais): vai para o "Sobre" e para o topo dos pacotes do build:dist.
+     */
+    const TITULAR_DIREITOS = '[TITULAR DOS DIREITOS — preencher]';
+    const COPYRIGHT = `Copyright (c) 2026 ${TITULAR_DIREITOS}. Todos os direitos reservados.`;
+
+    /**
+     * Domínios autorizados da versão publicada em site (ex.: ['app.suaempresa.com.br']). Vazio = sem
+     * verificação. Fora deles, o app mostra um aviso e as saídas levam a marca "cópia não autorizada".
+     * Sempre aceitos: arquivo local, app instalado, localhost, 127.0.0.1, IPs da rede local e nomes .local.
+     */
+    const ORIGENS_AUTORIZADAS = Object.freeze([]);
+    const VERSAO_APP = '4.4.0';
     const DATA_VERSAO = '2026-11-29';
 
     /**
@@ -39,6 +53,13 @@
 
     /** Registro de mudanças (a mais nova primeiro): janela "Novidades" e seção do "Sobre". */
     const NOVIDADES = Object.freeze([
+        Object.freeze({ versao: '4.4.0', data: '2026-11-29', itens: Object.freeze([
+            'Contrato de licença de uso (EULA) nos termos de uso: o app pede um novo aceite.',
+            'A licença é conferida de novo a cada saída (pranchas, proposta, memorial e DXF).',
+            'Saídas licenciadas trazem "Licenciado para: titular — licença nº", também nos dados do arquivo .docx e no carimbo do DXF.',
+            'Licenças revogadas deixam de valer nas novas versões; validade com tolerância de 7 dias para relógio errado.',
+            'Versão publicada em site: aviso e marca quando o app roda fora dos endereços autorizados.'
+        ]) }),
         Object.freeze({ versao: '4.3.0', data: '2026-11-29', itens: Object.freeze([
             'CEMIG conferida com a ND-5.1 (revisão de mar/2026): categorias A1, B1 e C1 a C6 e fatores de demanda das Tabelas 10 e 13.',
             'Distribuidoras ainda não conferidas com a norma oficial aparecem como "valores de referência", com aviso nas pendências.',
@@ -140,5 +161,5 @@
         return linhas.join('\n');
     }
 
-    return Object.freeze({ NOME, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LINK_COMPRA, LICENCAS, NOVIDADES, MAX_ERROS, compararVersoes, novidadesDesde, registrarErro, montarRelatorio, resumoRelatorio });
+    return Object.freeze({ NOME, TITULAR_DIREITOS, COPYRIGHT, ORIGENS_AUTORIZADAS, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LINK_COMPRA, LICENCAS, NOVIDADES, MAX_ERROS, compararVersoes, novidadesDesde, registrarErro, montarRelatorio, resumoRelatorio });
 });

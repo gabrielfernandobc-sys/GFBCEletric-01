@@ -1,7 +1,8 @@
 {
   "name": "pro-eletrica-cad",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "PRO-ELÉTRICA CAD NBR 5410 — scripts de desenvolvimento (o app roda direto do index.html, sem build; npm run build:dist monta o pacote de distribuição em dist/).",
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --minify",
@@ -9,6 +10,7 @@
     "build": "npm run build:css && npm run build:icones",
     "build:dist": "node scripts/construir-pacote.js",
     "licenca": "node scripts/licenca.js",
+    "verificar:segredos": "node scripts/verificar-segredos.js",
     "test": "node --test testes/*.test.js",
     "test:e2e": "node --test --test-concurrency=1 testes/e2e/*.e2e.js",
     "test:servidor": "python3 -m unittest discover -s testes -p *_test.py"
@@ -16,6 +18,7 @@
   "devDependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",
     "esbuild": "0.28.2",
+    "javascript-obfuscator": "4.2.2",
     "tailwindcss": "3.4.19"
   }
 }
