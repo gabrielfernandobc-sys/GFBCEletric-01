@@ -89,6 +89,9 @@ licença, que é assinada.
 
 ## Suporte (linha de comando)
 
+O passo a passo do dia a dia (emitir, consultar, excluir computadores, mudar limite, revogar e os casos
+comuns do suporte) está em [GUIA-DO-ADMINISTRADOR.md](GUIA-DO-ADMINISTRADOR.md).
+
 ```bash
 export SERVIDOR_ATIVACAO=https://ativacao.suaempresa.com.br
 export ADMIN_TOKEN=...            # o mesmo do servidor
