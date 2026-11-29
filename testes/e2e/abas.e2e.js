@@ -776,3 +776,79 @@ teste('sobre e suporte: versão, licenças, registro de erros e relatório (sem 
     assert.equal(limpo, 0);
     assert.deepEqual(errosNovos(), []);
 });
+
+teste('carga inicial: three.js e SheetJS só quando usados (pranchas com a maquete, aba 3D e Excel)', async () => {
+    const novo = await abrirApp();
+    try {
+        const p = novo.pagina;
+        const inicio = await p.evaluate(() => ({
+            three: typeof THREE, xlsx: typeof XLSX, estado: Bibliotecas.estado(),
+            scripts: [...document.scripts].map(s => s.getAttribute('src') || '').filter(s => /three|Orbit|xlsx/.test(s))
+        }));
+        assert.deepEqual(inicio, { three: 'undefined', xlsx: 'undefined', estado: { three: 'não carregada', xlsx: 'não carregada' }, scripts: [] });
+
+        // imprimir todas as pranchas carrega o motor 3D antes de montar a prancha 03
+        const impressao = await p.evaluate(async () => {
+            selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
+            const imprimirOriginal = window.print;
+            let impressoes = 0;
+            window.print = () => { impressoes++; };
+            await imprimirPranchas(null);
+            await new Promise(r => setTimeout(r, 400));
+            window.print = imprimirOriginal;
+            const folha3d = document.querySelectorAll('#containerPranchasImpressaoCompleta .folha-prancha-abnt')[2];
+            const img = folha3d && folha3d.querySelector('img');
+            const temWebGL = !!document.createElement('canvas').getContext('webgl');
+            return { impressoes, three: typeof THREE, orbit: typeof THREE !== 'undefined' && !!THREE.OrbitControls, temWebGL,
+                img: img ? img.getAttribute('src').slice(0, 22) : null, tamanhoImg: img ? img.getAttribute('src').length : 0,
+                malhas: state.meshGroup3d ? state.meshGroup3d.children.length : 0 };
+        });
+        assert.equal(impressao.impressoes, 1);
+        assert.equal(impressao.three, 'object');
+        assert.ok(impressao.orbit);
+        if (impressao.temWebGL) {
+            assert.equal(impressao.img, 'data:image/png;base64,');
+            assert.ok(impressao.tamanhoImg > 5000, 'imagem da maquete vazia');
+            assert.ok(impressao.malhas > 10, 'cena 3D montada');
+        }
+
+        // a aba 3D usa o motor já carregado (o script não é injetado de novo)
+        const aba3d = await p.evaluate(async () => {
+            trocarAba('visualizacao3d');
+            await new Promise(r => setTimeout(r, 300));
+            const r = { scripts: [...document.scripts].filter(s => /three\.min/.test(s.getAttribute('src') || '')).length, cena: !!state.scene3d };
+            trocarAba('planta');
+            return r;
+        });
+        assert.deepEqual(aba3d, { scripts: 1, cena: true });
+
+        // Excel sem internet: aviso amigável, sem exceção
+        const semRede = await p.evaluate(async () => {
+            exportarParaExcel();
+            for (let i = 0; i < 50 && !/Não foi possível carregar o módulo do Excel/.test(document.body.textContent); i++) await new Promise(r => setTimeout(r, 100));
+            return { aviso: /Não foi possível carregar o módulo do Excel/.test(document.body.textContent), xlsx: typeof XLSX, estado: Bibliotecas.estado().xlsx };
+        });
+        assert.deepEqual(semRede, { aviso: true, xlsx: 'undefined', estado: 'não carregada' });
+
+        // com a CDN respondendo (SheetJS simulado): carrega na hora e gera a planilha com todas as abas
+        const SHEETJS_FALSO = `window.XLSX = { utils: {
+            book_new: () => ({ SheetNames: [], Sheets: {} }),
+            aoa_to_sheet: aoa => ({ aoa }),
+            book_append_sheet: (wb, ws, nome) => { wb.SheetNames.push(nome); wb.Sheets[nome] = ws; } },
+            writeFile: (wb, arquivo) => { window.__planilha = { arquivo, abas: wb.SheetNames, linhas: wb.SheetNames.map(n => wb.Sheets[n].aoa.length) }; } };`;
+        await p.route('https://cdn.sheetjs.com/**', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: SHEETJS_FALSO }));
+        const planilha = await p.evaluate(async () => {
+            exportarParaExcel();
+            for (let i = 0; i < 50 && !window.__planilha; i++) await new Promise(r => setTimeout(r, 100));
+            return window.__planilha || null;
+        });
+        await p.unroute('https://cdn.sheetjs.com/**');
+        assert.ok(planilha, 'a planilha não foi gerada');
+        assert.equal(planilha.arquivo, 'Projeto_Eletrico_MultiPavimentos_NBR5410.xlsx');
+        for (const aba of ['Resumo Geral', 'Quadro de Circuitos', 'Quantitativo de Materiais', 'Cabos por Seção e Cor']) assert.ok(planilha.abas.includes(aba), aba);
+        assert.ok(planilha.linhas[1] > 5, 'quadro de circuitos sem linhas');
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+});

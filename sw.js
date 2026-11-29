@@ -7,8 +7,10 @@ const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  // three.js e OrbitControls: carregados só quando usados (js/bibliotecas.js), mas guardados para uso sem internet
   './libs/three.min.js',
   './libs/OrbitControls.js',
+  './js/bibliotecas.js',
   './js/nbr5410.js',
   './js/importador-dxf.js',
   './js/armazenamento.js',
@@ -52,8 +54,9 @@ const STATIC_ASSETS = [
   './apple-touch-icon.png'
 ];
 
-// Única biblioteca externa (SheetJS, exportação Excel): scripts de outro domínio chegam
-// como resposta "opaca" (status 0), por isso é pré-carregada em modo no-cors.
+// Única biblioteca externa (SheetJS, exportação Excel, carregada só na primeira exportação):
+// scripts de outro domínio chegam como resposta "opaca" (status 0), por isso é pré-carregada
+// em modo no-cors (o js/bibliotecas.js injeta o script sem crossorigin, compatível com ela).
 // Tailwind e Font Awesome agora são arquivos locais (STATIC_ASSETS).
 const CDN_NO_CORS = [
   'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js'

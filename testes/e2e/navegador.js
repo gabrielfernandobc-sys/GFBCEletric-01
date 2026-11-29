@@ -2,7 +2,7 @@
    Ambiente dos testes de ponta a ponta (npm run test:e2e)
    -----------------------------------------------------------------------------
    Abre o index.html no Chromium (Playwright) servindo os arquivos do repositório
-   por page.route — sem servidor externo. O endpoint /api/projetos (servidor
+   (ou do pacote, com E2E_RAIZ=dist) por page.route — sem servidor externo. O endpoint /api/projetos (servidor
    local opcional) é simulado com uma pasta vazia e qualquer host externo (CDNs)
    é bloqueado, para o teste não depender de rede.
 
@@ -16,6 +16,8 @@ const path = require('path');
 const { execSync } = require('child_process');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
+// pasta servida ao navegador: o repositório ou, com E2E_RAIZ=dist, o pacote de distribuição (npm run build:dist)
+const RAIZ_APP = path.resolve(RAIZ, process.env.E2E_RAIZ || '.');
 const ORIGEM = 'http://pro-eletrica.teste';
 const TIPOS = {
     '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -80,8 +82,8 @@ async function abrirApp(extra, preparo) {
         if (url.pathname.startsWith('/api/')) {
             return rota.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ sucesso: false }) });
         }
-        const arquivo = path.join(RAIZ, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
-        if (!arquivo.startsWith(RAIZ + path.sep) || !fs.existsSync(arquivo) || fs.statSync(arquivo).isDirectory()) {
+        const arquivo = path.join(RAIZ_APP, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
+        if (!arquivo.startsWith(RAIZ_APP + path.sep) || !fs.existsSync(arquivo) || fs.statSync(arquivo).isDirectory()) {
             return rota.fulfill({ status: 404, body: '' });
         }
         return rota.fulfill({ status: 200, contentType: TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(arquivo) });
@@ -132,4 +134,4 @@ function criarTeste(test, obterApp) {
     return { teste, subteste };
 }
 
-module.exports = { abrirApp, criarTeste, RAIZ, PASTA_FALHAS };
+module.exports = { abrirApp, criarTeste, RAIZ, RAIZ_APP, PASTA_FALHAS };

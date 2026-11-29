@@ -108,6 +108,8 @@
             const modal = document.getElementById('modalImpressaoPDF');
             if (typeof preencherCamposResponsavelPdf === 'function') preencherCamposResponsavelPdf();
             if (modal) modal.classList.remove('hidden');
+            // adianta o carregamento do motor 3D (a prancha 03 leva a maquete) enquanto o usuário preenche
+            if (typeof garantirMotor3D === 'function') garantirMotor3D().catch(() => { /* a prancha sai sem a imagem 3D */ });
         }
 
         function fecharModalImpressaoPDF() {
@@ -146,8 +148,20 @@
         // Prancha correspondente à aba aberta (Planta → 01 ... Guia NBR → 06)
         const _PRANCHA_POR_ABA = { planta: 0, instalacoes: 1, visualizacao3d: 2, alimentador: 3, materiais: 4, duvidas: 5 };
 
-        function imprimirPranchas(somenteIndice) {
+        /** Espera o motor 3D (até `limiteMs`) para a imagem da maquete sair na prancha 03. */
+        async function aguardarMotor3DParaPrancha(limiteMs = 8000) {
+            if (typeof garantirMotor3D !== 'function') return false;
+            try {
+                return await Promise.race([garantirMotor3D(), new Promise(r => setTimeout(() => r(false), limiteMs))]);
+            } catch (e) {
+                return false;                       // sem a biblioteca 3D: a prancha 03 sai sem a imagem
+            }
+        }
+
+        async function imprimirPranchas(somenteIndice) {
             fecharModalImpressaoPDF();
+            const soUmaFolha = somenteIndice !== null && somenteIndice !== undefined;
+            if (!soUmaFolha || somenteIndice === _PRANCHA_POR_ABA.visualizacao3d) await aguardarMotor3DParaPrancha();
             if (!gerarPranchasImpressao()) { window.print(); return; }
             const container = document.getElementById('containerPranchasImpressaoCompleta');
             const folhas = container.querySelectorAll('.folha-prancha-abnt');

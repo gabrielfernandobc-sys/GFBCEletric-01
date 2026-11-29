@@ -10,3 +10,6 @@ node_modules/
 
 # Capturas e rastros dos testes de ponta a ponta que falharam
 testes/e2e/falhas/
+
+# Pacote de distribuição (npm run build:dist)
+dist/

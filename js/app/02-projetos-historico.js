@@ -1622,7 +1622,7 @@
             setupCanvasEvents();
             setupInstalacoesCanvasEvents();
             setupModalPontoEletrico();
-            initThreeEngine();
+            // o motor 3D (three.js) só é carregado ao abrir a maquete ou imprimir as pranchas
 
             // Abre o armazenamento (IndexedDB) e migra os projetos antigos do localStorage
             const estadoArmazenamento = await ArmazenamentoProjetos.iniciar();

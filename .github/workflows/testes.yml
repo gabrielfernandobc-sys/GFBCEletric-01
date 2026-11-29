@@ -57,6 +57,14 @@ jobs:
         run: npm run test:e2e
         env:
           E2E_RASTRO: '1'           # rastro do Playwright de cada teste que falhar
+      # O mesmo roteiro no pacote de distribuição (scripts juntos e minificados, sem arquivos de desenvolvimento)
+      - name: Montar o pacote de distribuição (npm run build:dist)
+        run: npm run build:dist
+      - name: npm run test:e2e no pacote (dist/)
+        run: npm run test:e2e
+        env:
+          E2E_RAIZ: dist
+          E2E_RASTRO: '1'
       # Na falha: capturas de tela (.png) e rastros (.zip, abra com "npx playwright show-trace")
       - name: Publicar capturas e rastros das falhas
         if: failure()
