@@ -46,6 +46,13 @@
             color: rgba(220, 38, 38, 0.16); border: 6px solid rgba(220, 38, 38, 0.16); padding: 6mm 10mm; border-radius: 8px;
         }
         .aviso-prancha { margin: 6px 0 0; font-size: 6.5pt; color: #64748b; line-height: 1.3; }
+        /* plano gratuito (js/app/25-licenca.js): marca d'água nas pranchas e na proposta */
+        .marca-versao-gratuita {
+            position: absolute; left: 0; right: 0; top: 42%; text-align: center; pointer-events: none; z-index: 4;
+            font: 900 48pt/1 sans-serif; letter-spacing: 6px; color: rgba(14, 116, 144, 0.10); transform: rotate(-18deg);
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .aviso-versao-gratuita { position: absolute; right: 10px; bottom: 2px; margin: 0; font-size: 6.5pt; font-weight: 700; color: #0e7490; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .din-rail-bg {
             background: linear-gradient(180deg, #1e293b 0%, #334155 35%, #475569 50%, #334155 65%, #1e293b 100%);
             box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);

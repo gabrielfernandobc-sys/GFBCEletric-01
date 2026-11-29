@@ -92,13 +92,13 @@
             const dataBR = d => String(d).split('-').reverse().join('/');
             const arm = (typeof ArmazenamentoProjetos !== 'undefined') ? ArmazenamentoProjetos.estado() : null;
             const ondeArm = !arm ? '—' : (arm.backend === 'indexeddb' ? 'Banco local do navegador (IndexedDB)' : (arm.backend === 'localStorage' ? 'Armazenamento limitado do navegador (≈ 5 MB)' : 'Somente nesta sessão'));
-            const neo = NBR5410.CONCESSIONARIAS.neoenergia;
             const erros = obterRegistroErros();
             const suporte = Produto.CONTATO_SUPORTE;
             corpo.innerHTML = `
                 <section class="space-y-1">
                     <p class="text-white text-sm font-black">${escHtml(Produto.NOME)}</p>
                     <p class="text-slate-300 text-[11px]">Versão <strong class="font-mono text-amber-300">${escHtml(Produto.VERSAO_APP)}</strong> de ${dataBR(Produto.DATA_VERSAO)}</p>
+                    ${typeof textoSituacaoLicenca === 'function' ? `<p class="text-slate-300 text-[11px]">Licença: ${escHtml(textoSituacaoLicenca())} <button type="button" onclick="fecharSobre(); abrirLicenca()" class="text-sky-300 underline">gerenciar</button></p>` : ''}
                 </section>
                 <section class="space-y-1">
                     <h4 class="text-white font-bold text-xs">Novidades desta versão</h4>
@@ -112,7 +112,7 @@
                     <h4 class="text-white font-bold text-xs">Base técnica</h4>
                     <ul class="list-disc pl-4 text-[11px] text-slate-300 space-y-0.5">
                         <li>ABNT NBR 5410 (instalações elétricas de baixa tensão): Tabelas 35 a 37, 40, 42, 47 e 58.</li>
-                        <li>Categorias de atendimento: ${escHtml(neo.nome)} conforme ${escHtml(neo.fonteCategorias || '—')}; demais distribuidoras com valores de referência a conferir na norma vigente.</li>
+                        <li>Distribuidoras conferidas com a norma oficial: ${Object.values(NBR5410.CONCESSIONARIAS).filter(c => c.fonteCategorias).map(c => `${escHtml(c.nome)} (${escHtml(c.fonteCategorias)})`).join('; ')}. As demais usam valores de referência: confira o padrão de entrada na norma vigente.</li>
                         <li>Tabela de preços de referência: ${escHtml(typeof DATA_TABELA_PRECOS_REFERENCIA !== 'undefined' ? DATA_TABELA_PRECOS_REFERENCIA : '—')}.</li>
                     </ul>
                 </section>

@@ -389,7 +389,8 @@
             const secao = (n, titulo) => `<h2 style="font-size: 10.5pt; margin: 12px 0 5px; padding-bottom: 2px; border-bottom: 1.5px solid #0f172a; color: #0f172a;">${n}. ${titulo}</h2>`;
             let n = 0;
             container.innerHTML = `
-                <div class="folha-proposta" style="background: #fff; color: #0f172a; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; line-height: 1.45;">
+                <div class="folha-proposta" style="position: relative; background: #fff; color: #0f172a; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; line-height: 1.45;">
+                    ${(typeof marcaVersaoGratuitaHtml === 'function') ? marcaVersaoGratuitaHtml() : ''}
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 10px; border-bottom: 3px solid #0f172a;">
                         ${cab}
                         <div style="text-align: right; white-space: nowrap;">

@@ -409,8 +409,12 @@ teste('pendências: o painel junta os avisos do projeto e as ações resolvem', 
         // só erros e avisos (as informações, como o lembrete de cópia de segurança, não contam no botão)
         const resumo = () => (state.pendenciasProjeto || []).filter(p => p.nivel !== 'info').map(p => `${p.nivel}:${p.titulo}`);
         selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+        const comCpfl = resumo();                       // CPFL ainda não conferida com a norma oficial: aviso
+        // CEMIG: categorias conferidas com a ND-5.1 (sem o aviso de valores de referência)
+        const usarCemig = () => { state.concessionariaId = 'cemig'; atualizarTabelas(); };
+        usarCemig();
         const limpo = { lista: resumo(), botao: document.getElementById('btnPendenciasProjeto').textContent.trim() };
-        selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto();
+        selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto(); usarCemig();
         trocarAba('automacao'); alterarAutomacao('nivel', 'completo'); alterarAutomacao('incluir', true); trocarAba('planta');
         const antes = resumo();
         abrirPainelPendencias();
@@ -423,9 +427,12 @@ teste('pendências: o painel junta os avisos do projeto e as ações resolvem', 
         [...document.querySelectorAll('#listaPendenciasProjeto button')].find(b => /Abrir/.test(b.textContent) ) ;
         irParaPendencia('alimentador');
         const fechado = document.getElementById('modalPendencias').classList.contains('hidden');
-        return { limpo, antes, modalAberto, botoesAcao, depois, fechado, aba: document.body.dataset.aba, botaoDepois: document.getElementById('btnPendenciasProjeto').textContent.trim() };
+        const resultado = { comCpfl, limpo, antes, modalAberto, botoesAcao, depois, fechado, aba: document.body.dataset.aba, botaoDepois: document.getElementById('btnPendenciasProjeto').textContent.trim() };
+        state.concessionariaId = 'cpfl'; atualizarTabelas();
+        return resultado;
     });
     assert.deepEqual(errosNovos(), []);
+    assert.deepEqual(r.comCpfl, ['aviso:Padrão de entrada com valores de referência']);
     assert.deepEqual(r.limpo.lista, []);
     assert.equal(r.limpo.botao, 'Sem pendências');
     assert.ok(r.antes.some(p => /^aviso:Padrão de entrada precisa ser trifásico/.test(p)), r.antes.join(' | '));
@@ -1040,7 +1047,7 @@ teste('primeiros passos: tour depois do aceite dos termos (computador e celular)
         assert.equal(passos.versao, require('../../js/produto.js').VERSAO_APP);
 
         // reabertura: sem tour; depois de "atualizar" da 4.1.0, a janela de novidades só com o que mudou
-        await p.evaluate(() => localStorage.setItem('proeletrica_versao_vista', '4.1.0'));
+        await p.evaluate(() => localStorage.setItem('proeletrica_versao_vista', Produto.NOVIDADES[1].versao));   // a versão anterior
         await p.reload({ waitUntil: 'load' });
         await p.waitForFunction(() => window.appPronto === true);
         const nov = await p.evaluate(() => ({ tour: !document.getElementById('camadaTour').classList.contains('hidden'),
@@ -1072,4 +1079,128 @@ teste('primeiros passos: tour depois do aceite dos termos (computador e celular)
     } finally {
         await cel.navegador.close();
     }
+});
+
+teste('preços: planilha da SINAPI do estado e planilha própria, com prévia, e aviso de tabela antiga', async () => {
+    const fs = require('fs');
+    const p = app.pagina;
+    // planilha de Preços de Insumos (formato por estado) gerada com o próprio SheetJS do app
+    const b64 = await p.evaluate(async () => {
+        await Bibliotecas.carregar('xlsx');
+        const linhas = [['PREÇOS DE INSUMOS - MG - MÊS DE COLETA: 10/2026'], [],
+            ['CODIGO', 'DESCRICAO DO INSUMO', 'UNIDADE DE MEDIDA', 'ORIGEM DE PRECO', 'PRECO MEDIANO R$'],
+            ['00000982', 'CABO DE COBRE FLEXIVEL ISOLADO, 2,5 MM2, ANTI-CHAMA 450/750 V, PARA INSTALACOES FIXAS', 'M', 'C', '2,61'],
+            ['00034653', 'DISJUNTOR TIPO DIN/IEC, MONOPOLAR DE 6 ATE 32A', 'UN', 'C', '11,80'],
+            ['00038191', 'TOMADA 2P+T 10A, 250V (APENAS MODULO)', 'UN', 'C', '8,10']];
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(linhas), 'Insumos');
+        return XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
+    });
+    const antes = await p.evaluate(() => { selecionarTemplateNovoProjeto('casa_3q_suite'); confirmarIniciarNovoProjeto(); restaurarPrecosReferencia(); abrirAtualizarPrecos();
+        return { total: state.orcamentoMaoDeObra.totais.material, ref: referenciaTabelaPrecos() }; });
+    const [escolha] = await Promise.all([p.waitForEvent('filechooser'), p.click('label:has(#inputPlanilhaSinapi)')]);
+    await escolha.setFiles({ name: 'SINAPI_Preco_Ref_Insumos_MG_202610_NaoDesonerado.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(b64, 'base64') });
+    await p.waitForSelector('.chkPreviaPreco');
+    const r = await p.evaluate(() => {
+        const previa = { linhas: document.querySelectorAll('.chkPreviaPreco').length, titulo: document.querySelector('#previaPrecos h4').textContent };
+        document.querySelectorAll('.chkPreviaPreco')[2].checked = false;          // desmarca a tomada
+        const n = aplicarPreviaPrecos();
+        const t = state.tabelaPrecos;
+        return { previa, n, cabo: t.cabos['2.5'], disj: t.protecao.disj1p.unit, tomada: t.aparelhagem.tomada10a.unit, fonteAtual: t.fonteAtual, ref: t.referencia,
+            total: state.orcamentoMaoDeObra.totais.material, salvo: exportarSnapshotEstado().tabelaPrecos.referencia };
+    });
+    assert.deepEqual(errosNovos(), []);
+    assert.equal(antes.ref, 'out/2026');
+    assert.deepEqual(r.previa, { linhas: 3, titulo: 'Prévia: SINAPI MG 10/2026 — 3 preço(s) encontrado(s)' });
+    assert.equal(r.n, 2);
+    assert.deepEqual([r.cabo.metro, r.cabo.rolo100, r.cabo.fonte], [2.61, 261, 'SINAPI MG 10/2026 (cód. 00000982)']);
+    assert.equal(r.disj, 11.8);
+    assert.equal(r.tomada, 7.5, 'item desmarcado continua com o preço anterior');
+    assert.deepEqual([r.fonteAtual, r.ref, r.salvo], ['SINAPI MG 10/2026', '10/2026', '10/2026']);
+    assert.ok(r.total < antes.total, 'orçamento recalculado com os preços novos');
+
+    // planilha própria: baixa o modelo, preenche e importa
+    const [modelo] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => baixarModeloPlanilhaPrecos())]);
+    assert.equal(modelo.suggestedFilename(), 'Modelo_precos_PRO-ELETRICA.xlsx');
+    const preenchido = await p.evaluate(b => {
+        const wb = XLSX.read(b, { type: 'base64' });
+        const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        const cab = linhas[0];
+        linhas.find(l => l[0] === 'aparelhagem' && l[1] === 'tomada10a')[5] = '9,40';
+        const novo = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(novo, XLSX.utils.aoa_to_sheet(linhas), 'Preços');
+        return { cab, b64: XLSX.write(novo, { type: 'base64', bookType: 'xlsx' }), cabo: linhas.find(l => l[0] === 'cabos' && l[1] === '2.5')[4] };
+    }, fs.readFileSync(await modelo.path()).toString('base64'));
+    assert.deepEqual(preenchido.cab, ['Categoria', 'Chave', 'Item', 'Unidade', 'Preço atual (R$)', 'Novo preço (R$)']);
+    assert.equal(preenchido.cabo, 2.61, 'o modelo traz os preços atuais do projeto');
+    const [escolha2] = await Promise.all([p.waitForEvent('filechooser'), p.click('label:has(#inputPlanilhaPropria)')]);
+    await escolha2.setFiles({ name: 'Fornecedor Silva.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(preenchido.b64, 'base64') });
+    await p.waitForSelector('.chkPreviaPreco');
+    const r2 = await p.evaluate(() => { const n = aplicarPreviaPrecos(); return { n, tomada: state.tabelaPrecos.aparelhagem.tomada10a, fonteAtual: state.tabelaPrecos.fonteAtual }; });
+    assert.equal(r2.n, require('../../js/precos.js').ITENS.length, 'todos os materiais da tabela na planilha própria');
+    assert.deepEqual([r2.tomada.unit, r2.tomada.fonte, r2.fonteAtual], [9.4, 'Planilha própria (Fornecedor Silva)', 'Planilha própria (Fornecedor Silva)']);
+
+    // tabela com mais de 90 dias: pendência com o atalho
+    const pend = await p.evaluate(() => {
+        state.tabelaPrecos.referencia = '01/2026'; atualizarTabelas();
+        const item = (state.pendenciasProjeto || []).find(x => /Tabela de preços com mais de 90 dias/.test(x.titulo));
+        restaurarPrecosReferencia(); fecharAtualizarPrecos();
+        return item ? { nivel: item.nivel, acao: item.acao && item.acao.chamada } : null;
+    });
+    assert.deepEqual(pend, { nivel: 'info', acao: 'abrirAtualizarPrecos()' });
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('licença: versão gratuita com marca nas saídas; a chave assinada ativa o plano e a adulterada é recusada', async () => {
+    const fs = require('fs');
+    const { criarParDeChaves, emitir } = require('../../scripts/licenca.js');
+    const par = criarParDeChaves();
+    const jwkJson = JSON.stringify(par.publicaJwk);
+    // o servidor de teste troca a chave pública do app (no script solto ou no pacote minificado)
+    const trocarChave = texto => texto.replace(/'PROELETRICA_CHAVE_PUBLICA_NAO_CONFIGURADA'|"PROELETRICA_CHAVE_PUBLICA_NAO_CONFIGURADA"|'\{"kty":"EC","crv":"P-256","x":"[^"]+","y":"[^"]+"\}'/, `'${jwkJson}'`);
+    const novo = await abrirApp({}, { transformarJs: trocarChave });
+    try {
+        const p = novo.pagina;
+        const gratis = await p.evaluate(async () => {
+            await conferirLicencaArmazenada();
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            gerarPranchasImpressao();
+            const folhas = document.querySelectorAll('#containerPranchasImpressaoCompleta .folha-prancha-abnt');
+            gerarPropostaImpressao();
+            return { plano: estadoLicenca().plano, folhasComMarca: [...folhas].filter(f => f.querySelector('.marca-versao-gratuita')).length, folhas: folhas.length,
+                proposta: !!document.querySelector('#containerPropostaImpressao .marca-versao-gratuita'), dxf: JSON.stringify(modeloDxfProjeto()).includes('VERSÃO GRATUITA'),
+                memorial: JSON.stringify(documentoMemorial()).includes('VERSÃO GRATUITA') };
+        });
+        assert.deepEqual(gratis, { plano: 'gratuito', folhasComMarca: gratis.folhas, folhas: gratis.folhas, proposta: true, dxf: true, memorial: true });
+
+        // chave adulterada (outro par de chaves): recusada
+        const falsa = emitir(criarParDeChaves().privadaPem, { titular: 'Pirata', plano: 'escritorio' });
+        const recusa = await p.evaluate(async k => { const r = await ativarLicenca(k); return { valida: r.valida, motivo: r.motivo, plano: estadoLicenca().plano }; }, falsa);
+        assert.deepEqual([recusa.valida, recusa.plano], [false, 'gratuito']);
+        assert.match(recusa.motivo, /Assinatura inválida/);
+
+        // chave verdadeira: ativa, some a marca e continua ativa depois de reabrir
+        const chave = emitir(par.privadaPem, { titular: 'Silva Instalações Elétricas', plano: 'escritorio', validade: '2099-12-31', id: '7' });
+        const ativa = await p.evaluate(async k => {
+            abrirLicenca();
+            document.getElementById('txtChaveLicenca').value = k.slice(0, 50) + '\n' + k.slice(50);
+            const r = await ativarLicenca(document.getElementById('txtChaveLicenca').value);
+            gerarPranchasImpressao();
+            return { valida: r.valida, plano: estadoLicenca().plano, marcas: document.querySelectorAll('#containerPranchasImpressaoCompleta .marca-versao-gratuita').length,
+                janela: document.getElementById('corpoLicenca').textContent.replace(/\s+/g, ' '), situacao: textoSituacaoLicenca() };
+        }, chave);
+        assert.deepEqual([ativa.valida, ativa.plano, ativa.marcas], [true, 'escritorio', 0]);
+        assert.match(ativa.janela, /Licença Escritório ativa.*Titular: Silva Instalações Elétricas.*Válida até 31\/12\/2099 • nº 7/);
+        assert.equal(ativa.situacao, 'Escritório — Silva Instalações Elétricas, válida até 31/12/2099.');
+        await p.reload({ waitUntil: 'load' });
+        await p.waitForFunction(() => window.appPronto === true);
+        const reaberto = await p.evaluate(async () => { await conferirLicencaArmazenada(); abrirSobre(); const t = document.getElementById('corpoSobre').textContent.replace(/\s+/g, ' '); fecharSobre(); return { plano: estadoLicenca().plano, sobre: /Licença: Escritório — Silva/.test(t) }; });
+        assert.deepEqual(reaberto, { plano: 'escritorio', sobre: true });
+        const removida = await p.evaluate(async () => { await removerLicenca(); return estadoLicenca().plano; });
+        assert.equal(removida, 'gratuito');
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+    // sem chave pública configurada (este repositório): licenciamento desligado, sem marca
+    const r = await app.pagina.evaluate(() => ({ plano: estadoLicenca().plano, gratuita: versaoGratuita(), marca: marcaVersaoGratuitaHtml() }));
+    assert.deepEqual(r, { plano: 'sem-licenciamento', gratuita: false, marca: '' });
 });

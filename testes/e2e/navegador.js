@@ -33,7 +33,8 @@ function carregarPlaywright() {
 
 /**
  * Abre o app e devolve { navegador, pagina, erros }. `extra`: opções do contexto (ex.: deviceScaleFactor);
- * `preparo.localStorageInicial`: chaves gravadas no localStorage antes do primeiro carregamento.
+ * `preparo.localStorageInicial`: chaves gravadas no localStorage antes do primeiro carregamento;
+ * `preparo.transformarJs(texto)`: altera o texto dos scripts servidos (ex.: chave pública de licença de teste).
  * `erros` acumula exceções da página, console.error e requisições locais que falharam
  * (as externas, bloqueadas de propósito, não contam).
  */
@@ -96,7 +97,10 @@ async function abrirApp(extra, preparo) {
         if (!arquivo.startsWith(RAIZ_APP + path.sep) || !fs.existsSync(arquivo) || fs.statSync(arquivo).isDirectory()) {
             return rota.fulfill({ status: 404, body: '' });
         }
-        return rota.fulfill({ status: 200, contentType: TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(arquivo) });
+        let corpo = fs.readFileSync(arquivo);
+        // preparo.transformarJs(texto): altera os scripts servidos (ex.: chave pública de licença de teste)
+        if (preparo && preparo.transformarJs && arquivo.endsWith('.js')) corpo = preparo.transformarJs(corpo.toString('utf8'));
+        return rota.fulfill({ status: 200, contentType: TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream', body: corpo });
     });
 
     await pagina.goto(`${ORIGEM}/index.html`, { waitUntil: 'load' });

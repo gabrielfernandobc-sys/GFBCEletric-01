@@ -1250,7 +1250,7 @@
                         + (outra ? ` <button type="button" onclick="alterarRedeTensao('${outra.id}')" class="ml-1 px-2 py-0.5 rounded bg-rose-500 hover:bg-rose-400 text-white font-bold">Usar a rede ${outra.rotulo}</button>` : '') + '</span>');
                 }
                 else if (calculoDemanda.categoriasEstimadas) avisosRede.push(`<span class="block text-amber-400 mt-0.5">Categorias de ${escHtml(conc.nome)} cadastradas para outra rede: limites de demanda estimados para ${rede.rotulo} pela razão das tensões (confira a norma ${escHtml(conc.norma)}).</span>`);
-                notaAlim.innerHTML = `Rede ${rede.rotulo}${calculoDemanda.fonteCategorias ? ` • Categorias: ${escHtml(calculoDemanda.fonteCategorias)}` : ''} • Iz ${alimNBR.izCorrigida.toFixed(0)} A (B1, ${alimNBR.condutoresCarregados} carregados) • ΔV ${alimNBR.quedaPct.toFixed(1)}% (total ${alimNBR.quedaTotalPct.toFixed(1)}% ≤ 5%)`
+                notaAlim.innerHTML = `Rede ${rede.rotulo}${calculoDemanda.fonteCategorias ? ` • Categorias: ${escHtml(calculoDemanda.fonteCategorias)}` : ` • <span class="text-amber-300">Categorias de referência (confira a norma ${escHtml(conc.norma)} vigente)</span>`} • Iz ${alimNBR.izCorrigida.toFixed(0)} A (B1, ${alimNBR.condutoresCarregados} carregados) • ΔV ${alimNBR.quedaPct.toFixed(1)}% (total ${alimNBR.quedaTotalPct.toFixed(1)}% ≤ 5%)`
                     + (alimNBR.aumentouPorNorma ? ` • <span class="text-amber-400">maior que o da concessionária (${calculoDemanda.categoriaAtend.cabo})</span>` : '')
                     + avisosRede.join('')
                     + alimNBR.alertas.map(a => `<span class="block text-rose-400 mt-0.5">${escHtml(a)}</span>`).join('');

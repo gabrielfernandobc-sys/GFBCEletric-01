@@ -13,3 +13,7 @@ testes/e2e/falhas/
 
 # Pacote de distribuição (npm run build:dist)
 dist/
+
+# Chave privada do emissor de licenças (npm run licenca -- criar-chaves): NUNCA no repositório
+licenca-chave-privada.pem
+*.pem

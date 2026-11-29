@@ -204,7 +204,8 @@
             const documentoResp = assinado && resp.documento ? textoSeguro(resp.documento) : '';
             const temAutomacaoPrancha = !!((typeof obterResultadoAutomacao === 'function') && obterResultadoAutomacao());
             const totalFolhas = temAutomacaoPrancha ? 7 : 6;
-            const marcaPreliminar = assinado ? '' : '<div class="marca-estudo-preliminar" aria-hidden="true"><span>ESTUDO PRELIMINAR<br>SEM RESPONSÁVEL TÉCNICO</span></div>';
+            const marcaPreliminar = (assinado ? '' : '<div class="marca-estudo-preliminar" aria-hidden="true"><span>ESTUDO PRELIMINAR<br>SEM RESPONSÁVEL TÉCNICO</span></div>')
+                + ((typeof marcaVersaoGratuitaHtml === 'function') ? marcaVersaoGratuitaHtml() : '');   // plano gratuito (js/app/25-licenca.js)
             const avisoPrancha = (typeof Termos !== 'undefined') ? `<p class="aviso-prancha">${escHtml(Termos.AVISO_PRANCHA)}</p>` : '';
             // Identidade do escritório (js/app/21-escritorio-proposta.js): logotipo e nome no título das folhas
             const cabEscritorio = (typeof cabecalhoEscritorioHtml === 'function') ? cabecalhoEscritorioHtml({ alturaLogo: 40, tamanhoNome: '13pt' }) : null;

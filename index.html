@@ -45,6 +45,9 @@
     <script src="js/proposta.js"></script>
     <script src="js/exportador-dxf.js"></script>
     <script src="js/docx.js"></script>
+    <!-- Atualização de preços (SINAPI e planilha própria) e licença com chave assinada -->
+    <script src="js/precos.js"></script>
+    <script src="js/licenca.js"></script>
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-aba="planta" class="theme-woca-dark bg-slate-950 text-slate-100 font-sans antialiased min-h-screen">
@@ -198,6 +201,12 @@
                             <button onclick="abrirDadosEscritorio(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
                                 <i class="fa-solid fa-building text-amber-400"></i> Dados do Escritório e Logotipo
                             </button>
+                            <button onclick="abrirAtualizarPrecos(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
+                                <i class="fa-solid fa-tags text-emerald-400"></i> Atualizar Preços (SINAPI / Planilha)
+                            </button>
+                            <button onclick="abrirLicenca(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
+                                <i class="fa-solid fa-key text-amber-400"></i> Licença do App
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -292,8 +301,14 @@
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirDadosEscritorio()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
                             <i class="fa-solid fa-building text-amber-400 w-4 text-center"></i><span class="flex-1">Dados do escritório e logotipo</span>
                         </button>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirAtualizarPrecos()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
+                            <i class="fa-solid fa-tags text-emerald-400 w-4 text-center"></i><span class="flex-1">Atualizar preços (SINAPI / planilha)</span>
+                        </button>
                         <div class="my-1 border-t border-slate-800" role="separator"></div>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirSobre()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirLicenca()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-key text-amber-400 w-4 text-center"></i><span class="flex-1">Licença do app</span>
+                        </button>
                             <i class="fa-solid fa-circle-info text-slate-400 w-4 text-center"></i><span class="flex-1">Sobre, licenças e suporte</span>
                         </button>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); iniciarTour()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
@@ -1803,7 +1818,7 @@
                     </div>
                     <div class="w-full lg:w-auto flex flex-col sm:flex-row sm:flex-wrap lg:justify-end gap-2">
                         <!-- Preços -->
-                        <div class="grid grid-cols-3 sm:flex gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800" role="group" aria-label="Preços">
+                        <div class="grid grid-cols-2 sm:flex gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800" role="group" aria-label="Preços">
                             <button id="btnPesquisarInternet" onclick="abrirPesquisaInternet()" class="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-bold px-3 py-2 rounded-lg transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-xs shadow-lg shadow-violet-600/25 active:scale-95" title="Pesquisar os preços dos materiais na internet (Mercado Livre, Google Shopping, Leroy Merlin...)">
                                 <i class="fa-solid fa-magnifying-glass-dollar"></i>
                                 <span>Pesquisar na Internet</span>
@@ -1815,6 +1830,10 @@
                             <button id="btnInserirPrecosManual" onclick="abrirModalPrecosManuais()" class="bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold px-3 py-2 rounded-lg transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-xs active:scale-95" title="Inserir manualmente os valores dos componentes em metros e rolos de 100m">
                                 <i class="fa-solid fa-pen-to-square text-amber-400"></i>
                                 <span>Editar Preços</span>
+                            </button>
+                            <button id="btnAtualizarPrecos" onclick="abrirAtualizarPrecos()" class="bg-slate-800 hover:bg-slate-700 text-emerald-200 font-bold px-3 py-2 rounded-lg transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 text-[11px] sm:text-xs active:scale-95" title="Atualizar a tabela de preços pela SINAPI do estado ou pela planilha do fornecedor">
+                                <i class="fa-solid fa-tags text-emerald-400"></i>
+                                <span>Atualizar Preços</span>
                             </button>
                         </div>
                         <!-- Saída -->
@@ -4530,6 +4549,8 @@
     <script src="js/app/21-escritorio-proposta.js"></script>
     <script src="js/app/22-exportacoes.js"></script>
     <script src="js/app/23-primeiros-passos.js"></script>
+    <script src="js/app/24-precos-atualizacao.js"></script>
+    <script src="js/app/25-licenca.js"></script>
 
     <!-- ========================================== -->
     <!-- MODAL 1: NOVO PROJETO (EM BRANCO OU MODELOS) -->
@@ -4678,6 +4699,33 @@
     <div id="camadaTour" class="hidden fixed inset-0 z-[70] no-print" role="dialog" aria-modal="true" aria-label="Tour de primeiros passos">
         <div id="destaqueTour" class="absolute rounded-xl border-2 border-amber-400 pointer-events-none transition-all duration-200" style="box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.74);"></div>
         <div id="cartaoTour" class="absolute bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-4"></div>
+    </div>
+
+    <!-- ATUALIZAÇÃO DE PREÇOS E LICENÇA (js/app/24-precos-atualizacao.js e 25-licenca.js) -->
+    <div id="modalAtualizarPrecos" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharAtualizarPrecos()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloAtualizarPrecos">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-tags"></i></span>
+                    <h3 id="tituloAtualizarPrecos" class="text-sm font-black text-white">Atualizar a tabela de preços</h3>
+                </div>
+                <button type="button" onclick="fecharAtualizarPrecos()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoAtualizarPrecos" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
+        </div>
+    </div>
+
+    <div id="modalLicenca" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharLicenca()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloLicenca">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-key"></i></span>
+                    <h3 id="tituloLicenca" class="text-sm font-black text-white">Licença do PRO-ELÉTRICA</h3>
+                </div>
+                <button type="button" onclick="fecharLicenca()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoLicenca" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
+        </div>
     </div>
 
     <!-- SOBRE: VERSÃO, LICENÇAS E SUPORTE (js/produto.js + js/app/20-sobre-erros.js) -->

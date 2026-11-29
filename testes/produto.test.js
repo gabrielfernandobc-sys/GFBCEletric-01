@@ -69,7 +69,8 @@ test('novidades: a versão atual abre o registro de mudanças e a comparação d
     assert.ok(P.compararVersoes('4.10.0', '4.9.9') > 0);
     assert.equal(P.compararVersoes('4.2', '4.2.0'), 0);
     assert.ok(P.compararVersoes('4.1.0', '4.2.0') < 0);
-    assert.deepEqual(P.novidadesDesde('4.1.0').map(n => n.versao), ['4.2.0']);
+    assert.deepEqual(P.novidadesDesde(P.NOVIDADES[1].versao).map(n => n.versao), [P.VERSAO_APP]);
+    assert.deepEqual(P.novidadesDesde('4.1.0').map(n => n.versao), ['4.3.0', '4.2.0']);
     assert.equal(P.novidadesDesde(null).length, P.NOVIDADES.length);
     assert.deepEqual(P.novidadesDesde(P.VERSAO_APP), []);
 });

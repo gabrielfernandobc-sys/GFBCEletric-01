@@ -65,6 +65,18 @@
                 } else if (d.categoriasEstimadas) {
                     add('info', 'Categorias da distribuidora estimadas para esta rede', `Os limites de ${d.concessionaria.nome} foram escalados para ${d.rede.rotulo}: confira a norma ${d.concessionaria.norma}.`, 'alimentador');
                 }
+                // distribuidora ainda não conferida com a norma oficial (js/nbr5410.js, PENDENCIAS_NORMAS)
+                if (!d.concessionaria.fonteCategorias) {
+                    add('aviso', 'Padrão de entrada com valores de referência', `As categorias de ${d.concessionaria.nome} não foram conferidas com a norma oficial: confirme a categoria ${d.categoriaAtend.id} (${d.categoriaAtend.disj}, ${d.categoriaAtend.cabo}) na ${d.concessionaria.norma} vigente antes de aprovar o projeto.`, 'alimentador');
+                }
+            }
+            // tabela de preços com mais de 90 dias (js/app/24-precos-atualizacao.js)
+            if (typeof Precos !== 'undefined' && typeof referenciaTabelaPrecos === 'function') {
+                const refPrecos = referenciaTabelaPrecos();
+                if (Precos.tabelaDesatualizada(refPrecos)) {
+                    add('info', 'Tabela de preços com mais de 90 dias', `Referência ${refPrecos} (${Precos.idadeTabelaDias(refPrecos)} dias): atualize pela SINAPI do seu estado ou pela planilha do fornecedor antes de fechar o orçamento.`,
+                        'materiais', { rotulo: 'Atualizar preços', chamada: 'abrirAtualizarPrecos()' });
+                }
             }
             const alim = state.alimentadorNBR;
             if (alim && Array.isArray(alim.alertas)) alim.alertas.forEach(a => add('erro', 'Alimentador do quadro', a, 'alimentador'));
