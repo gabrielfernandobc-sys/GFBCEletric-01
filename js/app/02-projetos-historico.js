@@ -1310,6 +1310,35 @@
         // GESTÃO DA PASTA DE PROJETOS NO DISCO (PASTA 'projetos/')
         // =========================================================================
 
+        /**
+         * Chamada à API do servidor local. No modo rede (--rede), outros aparelhos precisam do PIN
+         * mostrado na janela do servidor: o app pede uma vez e guarda só nesta sessão do navegador.
+         */
+        const CHAVE_PIN_SERVIDOR = 'proeletrica_pin_servidor';
+        async function fetchServidorLocal(url, opcoes = {}, tentativa = 0) {
+            let pin = null;
+            try { pin = sessionStorage.getItem(CHAVE_PIN_SERVIDOR); } catch (e) { pin = null; }
+            const headers = Object.assign({}, opcoes.headers || {}, pin ? { 'X-ProEletrica-Pin': pin } : {});
+            const resp = await fetch(url, Object.assign({}, opcoes, { headers }));
+            if (resp.status === 401 && tentativa < 3) {
+                let dados = {};
+                try { dados = await resp.clone().json(); } catch (e) { dados = {}; }
+                if (dados.precisaPin) {
+                    const digitado = prompt(`${dados.erro || 'PIN necessário.'}\nDigite o PIN mostrado na janela do servidor do PRO-ELÉTRICA:`);
+                    if (digitado && /^\d{6,12}$/.test(digitado.trim())) {
+                        try { sessionStorage.setItem(CHAVE_PIN_SERVIDOR, digitado.trim()); } catch (e) { /* sem sessionStorage */ }
+                        return fetchServidorLocal(url, opcoes, tentativa + 1);
+                    }
+                }
+            }
+            if (resp.status === 429) {
+                let dados = {};
+                try { dados = await resp.clone().json(); } catch (e) { dados = {}; }
+                mostrarNotificacaoToast(dados.erro || 'Muitas tentativas com PIN errado: aguarde alguns minutos.', 'erro');
+            }
+            return resp;
+        }
+
         async function carregarListaProjetosPastaServidor() {
             const container = document.getElementById('listaProjetosPastaServidorContainer');
             if (!container) return;
@@ -1321,7 +1350,7 @@
                 </div>`;
 
             try {
-                const resp = await fetch('/api/projetos');
+                const resp = await fetchServidorLocal('/api/projetos');
                 if (!resp.ok) throw new Error('Servidor retornou status ' + resp.status);
                 const data = await resp.json();
 
@@ -1406,7 +1435,7 @@
             };
 
             try {
-                const resp = await fetch('/api/projetos/salvar', {
+                const resp = await fetchServidorLocal('/api/projetos/salvar', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(dadosCompletos)
@@ -1433,7 +1462,7 @@
             if (!confirm(`Deseja carregar o projeto "${arquivo}" da pasta?\nO trabalho atual não salvo será substituído.`)) return;
 
             try {
-                const resp = await fetch('/api/projetos/carregar?arquivo=' + encodeURIComponent(arquivo));
+                const resp = await fetchServidorLocal('/api/projetos/carregar?arquivo=' + encodeURIComponent(arquivo));
                 if (!resp.ok) throw new Error('Não foi possível carregar o arquivo');
                 const res = await resp.json();
                 if (res.sucesso && res.dados) {
@@ -1456,7 +1485,7 @@
             if (!confirm(`Tem certeza que deseja excluir o arquivo "${arquivo}" da pasta de projetos?`)) return;
 
             try {
-                const resp = await fetch('/api/projetos/excluir', {
+                const resp = await fetchServidorLocal('/api/projetos/excluir', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ arquivo: arquivo })
@@ -1475,7 +1504,7 @@
 
         async function abrirPastaProjetosNoExplorer() {
             try {
-                const resp = await fetch('/api/projetos/abrir_pasta', { method: 'POST' });
+                const resp = await fetchServidorLocal('/api/projetos/abrir_pasta', { method: 'POST' });
                 if (resp.ok) {
                     mostrarNotificacaoToast('Pasta "projetos/" aberta no Explorador de Arquivos do Windows!', 'sucesso');
                 } else {

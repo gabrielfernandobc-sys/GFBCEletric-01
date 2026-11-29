@@ -26,6 +26,8 @@ jobs:
         run: npm ci
       - name: npm test
         run: npm test
+      - name: Testes do servidor local (Python)
+        run: python3 -m unittest discover -s testes -p '*_test.py' -v
       # O CSS do Tailwind é pré-compilado e versionado (o app roda sem build).
       # A compilação leva ~2 s: confere se css/tailwind.css está atualizado com as classes usadas.
       - name: CSS compilado atualizado

@@ -696,3 +696,37 @@ teste('pranchas: sem responsável técnico saem como estudo preliminar; com nome
     assert.match(r.com.carimbo, /Ana Souza — CREA-MG 123456\s*ART\/TRT: ART nº 1420260001234/);
     assert.deepEqual(r.prox, { nome: 'Ana Souza', registro: 'CREA-MG 123456', documento: '', obra: r.nomeProjeto });
 });
+
+teste('servidor local no modo rede: o app pede o PIN uma vez e repete a chamada com ele', async () => {
+    const pedidos = [];
+    await app.pagina.route('**/api/projetos', rota => {
+        const pin = rota.request().headers()['x-proeletrica-pin'];
+        pedidos.push(pin || null);
+        if (pin !== '482913') return rota.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ sucesso: false, erro: 'PIN necessário para acessar os projetos pela rede.', precisaPin: true }) });
+        return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sucesso: true, projetos: [{ arquivo: 'Obra.proeletrica', nome: 'Obra do celular', tamanho_bytes: 1000, modificado_em: '29/11/2026 10:00:00', timestamp: 1, resumo: {} }], pasta: 'projetos' }) });
+    });
+    try {
+        const r = await app.pagina.evaluate(async () => {
+            const pedidosPrompt = [];
+            const original = window.prompt;
+            window.prompt = msg => { pedidosPrompt.push(msg); return '482913'; };
+            try { sessionStorage.removeItem('proeletrica_pin_servidor'); } catch (e) {}
+            const resp = await fetchServidorLocal('/api/projetos');
+            const dados = await resp.json();
+            const segunda = await (await fetchServidorLocal('/api/projetos')).json();   // já com o PIN da sessão
+            window.prompt = original;
+            sessionStorage.removeItem('proeletrica_pin_servidor');
+            return { status: resp.status, nome: dados.projetos[0].nome, segunda: segunda.sucesso, prompts: pedidosPrompt.length, mensagem: pedidosPrompt[0] };
+        });
+        // o navegador registra a resposta 401 no console: é o próprio fluxo do PIN
+        assert.deepEqual(errosNovos().filter(e => !/status of 401/.test(e)), []);
+        assert.equal(r.status, 200);
+        assert.equal(r.nome, 'Obra do celular');
+        assert.ok(r.segunda);
+        assert.equal(r.prompts, 1);                                        // pede uma vez por sessão
+        assert.match(r.mensagem, /PIN/);
+        assert.deepEqual(pedidos, [null, '482913', '482913']);
+    } finally {
+        await app.pagina.unroute('**/api/projetos');
+    }
+});
