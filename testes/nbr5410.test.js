@@ -464,8 +464,8 @@ test('rede: categorias da distribuidora na outra rede são escaladas e marcadas 
     assert.equal(N.categoriasNaRede(celesc, '220/380'), celesc.categorias);   // tabela própria em 220/380 V
     // demanda: mesma carga cabe em categoria menor na rede 220/380 V (≈ 8,2 kVA: 64 A em 127 V, 37 A em 220 V)
     const tues = [{ nome: 'Chuveiro', pot: 5500 }];
-    const d127 = N.calcularDemanda(1000, 2000, tues, 'monofasico', 'neoenergia');
-    const d220 = N.calcularDemanda(1000, 2000, tues, 'monofasico', 'neoenergia', '220/380');
+    const d127 = N.calcularDemanda(1000, 2000, tues, 'monofasico', 'equatorial');
+    const d220 = N.calcularDemanda(1000, 2000, tues, 'monofasico', 'equatorial', '220/380');
     assert.ok(Math.abs(d127.demandaTotalKW - d220.demandaTotalKW) < 1e-9);
     assert.equal(d127.rede.id, '127/220');
     assert.equal(d220.rede.id, '220/380');
@@ -577,7 +577,8 @@ test('categoria: em todas as distribuidoras e redes, nenhuma categoria escolhida
                     const fases = { Monofásico: 1, Bifásico: 2, Trifásico: 3 }[d.categoriaAtend.tipo];
                     const ib = N.arredondar(d.demandaTotalkVA * 1000 / (fases * N.obterRede(rede).fn));
                     assert.ok(ib <= parseFloat(d.categoriaAtend.disj), `${id} ${rede} ${sistema} ${kw} kW → ${d.categoriaAtend.id} ${d.categoriaAtend.disj} com ${ib} A`);
-                    assert.ok(d.demandaTotalkVA <= d.categoriaAtend.kvaMax + 1e-9);
+                    if (d.categoriaAtend.kvaMax !== undefined) assert.ok(d.demandaTotalkVA <= d.categoriaAtend.kvaMax + 1e-9);
+                    if (d.categoriaAtend.kwMax !== undefined) assert.ok(d.cargaInstaladaTotalKW <= d.categoriaAtend.kwMax + 1e-9);
                 }
             }
         }
@@ -600,4 +601,36 @@ test('rede: TUG marcada como tomada de 220 V fica em 220 V nas duas redes (2P em
     assert.equal(N.polosDaCarga(220, 1, '127/220'), '2P');
     assert.equal(N.polosDaCarga(220, 1, '220/380'), '1P');
     assert.equal(N.tensaoNaRede({ tipo: 'TUG', tensao: 220 }, '127/220'), 127);   // sem a marcação: TUG comum
+});
+
+test('categorias oficiais da Neoenergia (DIS-NOR-030 rev. 04, Anexo I, Tabela 1): 127/220 e 380/220 V', () => {
+    const neo = N.CONCESSIONARIAS.neoenergia;
+    assert.match(neo.fonteCategorias, /DIS-NOR-030 rev\. 04/);
+    assert.deepEqual(neo.categorias.map(c => `${c.id} ${c.disj}`), ['M0 40 A', 'M1 50 A', 'B1 50 A', 'T0 50 A', 'T1 63 A', 'T2 100 A', 'T3 125 A', 'T4 200 A']);
+    assert.deepEqual(neo.categorias220380.map(c => `${c.id} ${c.disj}`), ['M2 40 A', 'M3 50 A', 'T5 50 A', 'T6 63 A', 'T7 80 A', 'T8 125 A']);
+    // em 380/220 V não há bifásico urbano: monofásico até 15 kW de carga, depois trifásico pela demanda
+    assert.ok(!neo.categorias220380.some(c => c.tipo === 'Bifásico'));
+    const tabela = N.categoriasNaRede(neo, '220/380');
+    assert.equal(tabela, neo.categorias220380);
+    assert.ok(tabela.every(c => !c.estimada));
+    // casa de 12 kW de carga (mono pela carga instalada; disjuntor 50 A cobre 220 V)
+    const mono = N.calcularDemanda(4000, 4000, [{ nome: 'Chuveiro', pot: 4000 }], 'monofasico', 'neoenergia', '220/380');
+    assert.equal(mono.categoriaAtend.id, 'M3');
+    assert.equal(mono.categoriasEstimadas, false);
+    assert.match(mono.fonteCategorias, /DIS-NOR-030/);
+    // bifásico pedido em 380/220 V vai a trifásico (não existe bifásico nessa tabela)
+    const bi = N.calcularDemanda(4000, 6000, [{ nome: 'Chuveiro', pot: 7500 }, { nome: 'Cooktop', pot: 7200 }], 'bifasico', 'neoenergia', '220/380');
+    assert.equal(bi.categoriaAtend.tipo, 'Trifásico');
+    assert.ok(bi.migrouSistema);
+    // na rede 127/220 V, a mesma carga de 12 kW passa do monofásico (M1 até 10 kW) ao bifásico B1
+    const b127 = N.calcularDemanda(4000, 4000, [{ nome: 'Chuveiro', pot: 4000 }], 'monofasico', 'neoenergia', '127/220');
+    assert.equal(b127.categoriaAtend.id, 'B1');
+    // trifásico pela demanda: 30 kVA em 380/220 V → T5 (até 32 kVA, 50 A)
+    const t = N.calcularDemanda(30000 * 0.95 / 0.86, 0, [], 'trifasico', 'neoenergia', '220/380');
+    assert.ok(['T5', 'T6'].includes(t.categoriaAtend.id), t.categoriaAtend.id);
+});
+
+test('alimentador: seção exigida pela distribuidora acima da tabela do app gera aviso claro', () => {
+    const a = N.dimensionarAlimentador({ inDisjuntor: 200, secaoMinima: 240, sistema: 'trifasico', comprimento: 15, demandaKVA: 60, tensaoFN: 127 });
+    assert.ok(a.alertas.some(x => /exige 240 mm²/.test(x)), a.alertas.join(' | '));
 });

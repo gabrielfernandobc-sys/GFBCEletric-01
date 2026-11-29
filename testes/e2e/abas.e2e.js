@@ -436,3 +436,30 @@ teste('pendências: o painel junta os avisos do projeto e as ações resolvem', 
     assert.equal(r.aba, 'alimentador');
     assert.equal(r.botaoDepois, 'Sem pendências');
 });
+
+teste('Neoenergia na rede 220/380 V: categorias oficiais (DIS-NOR-030) em todos os modelos', async (t) => {
+    const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.filter(id => id !== 'em_branco'));
+    try {
+        for (const id of ids) {
+            await subteste(t, id, async () => {
+                const r = await app.pagina.evaluate((id) => {
+                    selecionarTemplateNovoProjeto(id); confirmarIniciarNovoProjeto();
+                    state.concessionariaId = 'neoenergia'; alterarRedeTensao('220/380');
+                    if (dadosUltimaDemandaCalculada.migrouSistema) aplicarSistemaDaCategoria();
+                    trocarAba('alimentador');
+                    const d = dadosUltimaDemandaCalculada;
+                    return { cat: d.categoriaAtend.id, estimada: d.categoriasEstimadas, nota: document.getElementById('lblNotaAlimentadorNBR').textContent,
+                        erros: (state.pendenciasProjeto || []).filter(p => p.nivel === 'erro').map(p => p.titulo + ': ' + p.detalhe) };
+                }, id);
+                assert.deepEqual(errosNovos(), []);
+                assert.match(r.cat, /^(M2|M3|T5|T6|T7|T8)$/);
+                assert.equal(r.estimada, false);
+                assert.match(r.nota, /DIS-NOR-030/);
+                assert.deepEqual(r.erros, []);
+            });
+        }
+    } finally {
+        await app.pagina.evaluate(() => { state.concessionariaId = 'cpfl'; alterarRedeTensao('127/220'); });
+        errosNovos();
+    }
+});

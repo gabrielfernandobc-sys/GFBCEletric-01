@@ -809,14 +809,30 @@
             ],
             fdAquecimento: [1.00, 0.75, 0.70, 0.66, 0.60, 0.55, 0.50, 0.45, 0.40, 0.38],
             fdArCond: [1.00, 1.00, 0.86, 0.80, 0.75, 0.70, 0.65, 0.60],
+            // Tabelas oficiais: DIS-NOR-030 rev. 04 (11/07/2023), Anexo I, Tabela 1 e Quadro 1.
+            // Monofásico e bifásico pela carga instalada (kW); trifásico pela demanda (kVA), com carga até 75 kW.
+            // Cabo: ramal de distribuição do cliente em cobre PVC (T2: XLPE/HEPR; o ramal de entrada é fornecido
+            // pela distribuidora nas categorias menores). Eletroduto: mínimo da Tabela 2 (PVC ou aço inox).
+            // B1 é a ligação bifásica urbana em 220/127 V.
+            fonteCategorias: 'Neoenergia DIS-NOR-030 rev. 04 (11/07/2023), Anexo I – Tabela 1',
             categorias: [
-                { id: 'Padrão Mono', tipo: 'Monofásico', kvaMax: 9.0, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
-                { id: 'Padrão Bi', tipo: 'Bifásico', kvaMax: 18.0, disj: '50 A', cabo: '10.0 mm²', tubo: '32 mm (1")' },
-                { id: 'Padrão Bi 2', tipo: 'Bifásico', kvaMax: 24.0, disj: '63 A', cabo: '16.0 mm²', tubo: '32 mm (1")' },
-                { id: 'Padrão Tri 1', tipo: 'Trifásico', kvaMax: 32.0, disj: '50 A', cabo: '16.0 mm²', tubo: '40 mm (1.1/4")' },
-                { id: 'Padrão Tri 2', tipo: 'Trifásico', kvaMax: 42.0, disj: '63 A', cabo: '25.0 mm²', tubo: '40 mm (1.1/4")' },
-                { id: 'Padrão Tri 3', tipo: 'Trifásico', kvaMax: 54.0, disj: '80 A', cabo: '35.0 mm²', tubo: '50 mm (1.1/2")' },
-                { id: 'Padrão Tri 4', tipo: 'Trifásico', kvaMax: 68.0, disj: '100 A', cabo: '50.0 mm²', tubo: '50 mm (1.1/2")' }
+                { id: 'M0', tipo: 'Monofásico', kwMax: 5, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
+                { id: 'M1', tipo: 'Monofásico', kwMax: 10, disj: '50 A', cabo: '16.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'B1', tipo: 'Bifásico', kwMax: 18, disj: '50 A', cabo: '16.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'T0', tipo: 'Trifásico', kwMax: 75, kvaMax: 18, disj: '50 A', cabo: '16.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'T1', tipo: 'Trifásico', kwMax: 75, kvaMax: 25, disj: '63 A', cabo: '25.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'T2', tipo: 'Trifásico', kwMax: 75, kvaMax: 38, disj: '100 A', cabo: '50.0 mm²', tubo: '60 mm (2")' },
+                { id: 'T3', tipo: 'Trifásico', kwMax: 75, kvaMax: 47.6, disj: '125 A', cabo: '95.0 mm²', tubo: '75 mm (2.1/2")' },
+                { id: 'T4', tipo: 'Trifásico', kwMax: 75, kvaMax: 75, disj: '200 A', cabo: '240.0 mm²', tubo: '110 mm (4")' }
+            ],
+            // Rede 380/220 V (Coelba, Celpe e Cosern): sem bifásico urbano — de M2/M3 passa a trifásico
+            categorias220380: [
+                { id: 'M2', tipo: 'Monofásico', kwMax: 8, disj: '40 A', cabo: '10.0 mm²', tubo: '25 mm (3/4")' },
+                { id: 'M3', tipo: 'Monofásico', kwMax: 15, disj: '50 A', cabo: '16.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'T5', tipo: 'Trifásico', kwMax: 75, kvaMax: 32, disj: '50 A', cabo: '16.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'T6', tipo: 'Trifásico', kwMax: 75, kvaMax: 42, disj: '63 A', cabo: '25.0 mm²', tubo: '40 mm (1.1/4")' },
+                { id: 'T7', tipo: 'Trifásico', kwMax: 75, kvaMax: 52.7, disj: '80 A', cabo: '35.0 mm²', tubo: '60 mm (2")' },
+                { id: 'T8', tipo: 'Trifásico', kwMax: 75, kvaMax: 75, disj: '125 A', cabo: '95.0 mm²', tubo: '75 mm (2.1/2")' }
             ]
         },
         equatorial: {
@@ -1060,10 +1076,13 @@
      */
     function categoriasNaRede(conc, rede) {
         const r = obterRede(rede);
+        // tabela própria da distribuidora para a rede 220/380 V (ex.: Neoenergia DIS-NOR-030)
+        if (r.id === '220/380' && Array.isArray(conc.categorias220380)) return conc.categorias220380;
         const base = obterRede(conc.redeCategorias || '127/220');
         if (r.id === base.id) return conc.categorias;
         const k = r.fn / base.fn;
-        return conc.categorias.map(c => Object.assign({}, c, { kvaMax: Math.round(c.kvaMax * k * 2) / 2, estimada: true }));
+        const escala = v => (v === undefined ? undefined : Math.round(v * k * 2) / 2);
+        return conc.categorias.map(c => Object.assign({}, c, { kvaMax: escala(c.kvaMax), kwMax: escala(c.kwMax), estimada: true }));
     }
 
     /** Normaliza o sistema de alimentação para 'monofasico' | 'bifasico' | 'trifasico'. */
@@ -1163,7 +1182,10 @@
         const tipoAlvo = sistLimpo === 'trifasico' ? 'Trifásico' : (sistLimpo === 'monofasico' ? 'Monofásico' : 'Bifásico');
         const fasesDoTipo = tipo => tipo === 'Trifásico' ? 3 : (tipo === 'Bifásico' ? 2 : 1);
         const ibFaseCategoria = cat => demandaTotalkVA * 1000 / (fasesDoTipo(cat.tipo) * redeObj.fn);
-        const atende = cat => demandaTotalkVA <= cat.kvaMax + 1e-9 && arredondar(ibFaseCategoria(cat)) <= (parseFloat(cat.disj) || 0);
+        // limites da tabela: demanda (kVA) e/ou carga instalada (kW), conforme a distribuidora
+        const atende = cat => (cat.kvaMax === undefined || demandaTotalkVA <= cat.kvaMax + 1e-9)
+            && (cat.kwMax === undefined || cargaInstaladaTotalKW <= cat.kwMax + 1e-9)
+            && arredondar(ibFaseCategoria(cat)) <= (parseFloat(cat.disj) || 0);
         const ordemTipos = sistLimpo === 'monofasico' ? ['Monofásico', 'Bifásico', 'Trifásico']
             : (sistLimpo === 'bifasico' ? ['Bifásico', 'Trifásico'] : ['Trifásico']);
         let categoriaAtend = null;
@@ -1201,7 +1223,8 @@
             categorias,
             rede: redeObj,
             atendeRede: redesDaConcessionaria(conc).includes(redeObj.id),
-            categoriasEstimadas: categorias !== conc.categorias
+            categoriasEstimadas: categorias.some(c => c.estimada),
+            fonteCategorias: categorias.some(c => c.estimada) ? null : (conc.fonteCategorias || null)
         };
     }
 
@@ -1389,8 +1412,14 @@
         const limite = Math.max(0.5, QUEDA_TENSAO_TOTAL_MAX_PCT - (Number(p.quedaTerminalMaxPct) || 0));
         const alertas = [];
         const minimo = Math.max(Number(p.secaoMinima) || 0, SECAO_MINIMA_FORCA);
+        const maiorSecao = SECOES_PADRONIZADAS[SECOES_PADRONIZADAS.length - 1];
         let idx = SECOES_PADRONIZADAS.findIndex(s => s >= minimo && arredondar(iz(s)) >= inD);
-        if (idx < 0) { idx = SECOES_PADRONIZADAS.length - 1; alertas.push(`Nenhuma seção até ${SECOES_PADRONIZADAS[idx]} mm² atende ${inD} A.`); }
+        if (idx < 0) {
+            idx = SECOES_PADRONIZADAS.length - 1;
+            alertas.push(minimo > maiorSecao
+                ? `A distribuidora exige ${minimo} mm² no alimentador, acima das seções calculadas pelo app (até ${maiorSecao} mm²): siga a seção da norma da distribuidora.`
+                : `Nenhuma seção até ${maiorSecao} mm² atende ${inD} A.`);
+        }
         const porCorrente = SECOES_PADRONIZADAS[idx];
         while (arredondar(queda(SECOES_PADRONIZADAS[idx])) > arredondar(limite) && idx < SECOES_PADRONIZADAS.length - 1) idx++;
         const secao = SECOES_PADRONIZADAS[idx];
