@@ -565,6 +565,64 @@
             }
         }
 
+        // =====================================================================
+        // ARMAZENAMENTO NO NAVEGADOR (js/armazenamento.js): IndexedDB com cópia em memória.
+        // Cada gravação devolve uma Promise: o app só diz "salvo" quando gravou de fato.
+        // =====================================================================
+        const ArmazenamentoProjetos = Armazenamento.criarPadraoNavegador(window);
+        const CHAVE_PROJETOS = 'proeletrica_projetos';                        // índice (sem o estado)
+        const CHAVE_PROJETO_ATIVO = 'proeletrica_projeto_ativo';
+        const chaveEstadoProjeto = id => 'proeletrica_projeto_estado_' + id;
+        const chaveCheckpoints = id => 'proeletrica_checkpoints_' + id;                 // índice (sem o estado)
+        const chaveEstadoCheckpoint = ckptId => 'proeletrica_checkpoint_estado_' + ckptId;
+        const chaveUltimaCopia = id => 'proeletrica_ultima_copia_' + id;
+        const MAX_CHECKPOINTS = 30;
+        let _persistenciaPedida = false;
+
+        function lerJSONArmazenado(chave, padrao) {
+            try { const v = ArmazenamentoProjetos.getItem(chave); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; }
+        }
+        function gravarJSONArmazenado(chave, valor) {
+            return ArmazenamentoProjetos.setItem(chave, JSON.stringify(valor));
+        }
+        /** Na primeira gravação feita pelo usuário, pede ao navegador para não apagar os dados do site. */
+        function pedirPersistenciaArmazenamento() {
+            if (_persistenciaPedida) return;
+            _persistenciaPedida = true;
+            Armazenamento.pedirPersistencia(window);
+        }
+        /** Espera todas as gravações terminarem; rejeita com a primeira falha (para desfazer só depois de todas). */
+        function todasGravadas(promessas) {
+            return Promise.allSettled(promessas).then(rs => {
+                const falha = rs.find(r => r.status === 'rejected');
+                if (falha) throw falha.reason;
+            });
+        }
+        function avisarFalhaGravacao(oQue, erro) {
+            mostrarNotificacaoToast(`${oQue} NÃO foi salvo: ${Armazenamento.descreverErro(erro)}. Baixe uma cópia em arquivo (.proeletrica) pelo menu Arquivo.`, 'erro');
+        }
+
+        /**
+         * Pontos de restauração do projeto aberto (até 30, do mais novo ao mais antigo), sem o estado:
+         * cada estado fica numa chave própria, para salvar um ponto não regravar os outros 29.
+         * Converte o formato antigo, em que a lista trazia o estado de todos os pontos.
+         */
+        function listaCheckpointsProjeto() {
+            const id = state.projetoAtual && state.projetoAtual.id;
+            let lista = id ? lerJSONArmazenado(chaveCheckpoints(id), []) : [];
+            if (!Array.isArray(lista)) return [];
+            if (lista.some(c => c && c.estado)) {
+                lista.forEach(c => {
+                    if (c && c.estado) {
+                        if (!ArmazenamentoProjetos.getItem(chaveEstadoCheckpoint(c.id))) gravarJSONArmazenado(chaveEstadoCheckpoint(c.id), c.estado).catch(() => {});
+                        delete c.estado;
+                    }
+                });
+                gravarJSONArmazenado(chaveCheckpoints(id), lista).catch(() => {});
+            }
+            return lista;
+        }
+
         function salvarPontoRapido(nomePonto = null) {
             const agora = new Date();
             const dataHoraStr = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -588,27 +646,31 @@
                 estado: exportarSnapshotEstado()
             };
 
-            // Carrega checkpoints existentes de LocalStorage
-            let lista = [];
-            try {
-                const salvo = localStorage.getItem('proeletrica_checkpoints_' + state.projetoAtual.id);
-                if (salvo) lista = JSON.parse(salvo);
-            } catch(e) {}
-
-            lista.unshift(novoCheckpoint);
-            if (lista.length > 30) lista = lista.slice(0, 30); // Guarda os últimos 30 checkpoints
-
-            try {
-                localStorage.setItem('proeletrica_checkpoints_' + state.projetoAtual.id, JSON.stringify(lista));
-                // Atualiza lista geral de checkpoints
-                localStorage.setItem('proeletrica_checkpoints_recente', JSON.stringify(lista));
-            } catch(e) {
-                console.warn('LocalStorage cheio ao salvar checkpoint', e);
-            }
-
+            const chave = chaveCheckpoints(state.projetoAtual.id);
+            const anterior = listaCheckpointsProjeto();
+            const textoAnterior = ArmazenamentoProjetos.getItem(chave);
+            const { estado, ...registro } = novoCheckpoint;
+            const lista = [registro].concat(anterior);
+            const descartados = lista.slice(MAX_CHECKPOINTS);                               // fica com os 30 mais recentes
+            const gravacao = todasGravadas([
+                gravarJSONArmazenado(chaveEstadoCheckpoint(registro.id), estado),
+                gravarJSONArmazenado(chave, lista.slice(0, MAX_CHECKPOINTS))
+            ]);
             atualizarBadgePontosSalvos();
             renderizarListaCheckpoints();
-            mostrarNotificacaoToast(`Ponto de restauração "${nome}" salvo!`, 'sucesso');
+            gravacao.then(() => {
+                descartados.forEach(c => ArmazenamentoProjetos.removeItem(chaveEstadoCheckpoint(c.id)).catch(() => {}));
+                pedirPersistenciaArmazenamento();
+                mostrarNotificacaoToast(`Ponto de restauração "${nome}" salvo!`, 'sucesso');
+            }, erro => {
+                // a lista volta ao que continua gravado: não mostra um ponto que não ficou salvo
+                ArmazenamentoProjetos.reverter(chave, textoAnterior);
+                ArmazenamentoProjetos.reverter(chaveEstadoCheckpoint(registro.id), null);
+                atualizarBadgePontosSalvos();
+                renderizarListaCheckpoints();
+                avisarFalhaGravacao(`O ponto de restauração "${nome}"`, erro);
+            });
+            return gravacao;
         }
 
         function salvarPontoRapidoComNome() {
@@ -621,20 +683,15 @@
         }
 
         function restaurarCheckpoint(ckptId) {
-            let lista = [];
-            try {
-                const salvo = localStorage.getItem('proeletrica_checkpoints_' + state.projetoAtual.id) || localStorage.getItem('proeletrica_checkpoints_recente');
-                if (salvo) lista = JSON.parse(salvo);
-            } catch(e) {}
-
-            const ckpt = lista.find(c => c.id === ckptId);
-            if (!ckpt) {
+            const ckpt = listaCheckpointsProjeto().find(c => c.id === ckptId);
+            const estadoCkpt = ckpt ? lerJSONArmazenado(chaveEstadoCheckpoint(ckpt.id), null) : null;
+            if (!ckpt || !estadoCkpt) {
                 alert('Ponto de salvamento não encontrado!');
                 return;
             }
 
             if (confirm(`Deseja restaurar o projeto para "${ckpt.nome}" (${ckpt.dataHora})?\nAs alterações não salvas serão substituídas.`)) {
-                restaurarSnapshotEstado(ckpt.estado);
+                restaurarSnapshotEstado(estadoCkpt);
                 mostrarNotificacaoToast(`Projeto restaurado para: "${ckpt.nome}"`, 'sucesso');
                 fecharModalGerenciarProjetos();
             }
@@ -642,15 +699,9 @@
 
         function excluirCheckpoint(ckptId) {
             if (!confirm('Tem certeza que deseja excluir este Ponto de Salvamento?')) return;
-            let lista = [];
-            try {
-                const chave = 'proeletrica_checkpoints_' + state.projetoAtual.id;
-                const salvo = localStorage.getItem(chave) || localStorage.getItem('proeletrica_checkpoints_recente');
-                if (salvo) lista = JSON.parse(salvo);
-                lista = lista.filter(c => c.id !== ckptId);
-                localStorage.setItem(chave, JSON.stringify(lista));
-                localStorage.setItem('proeletrica_checkpoints_recente', JSON.stringify(lista));
-            } catch(e) {}
+            const lista = listaCheckpointsProjeto().filter(c => c.id !== ckptId);
+            Promise.all([gravarJSONArmazenado(chaveCheckpoints(state.projetoAtual.id), lista), ArmazenamentoProjetos.removeItem(chaveEstadoCheckpoint(ckptId))])
+                .catch(e => avisarFalhaGravacao('A exclusão do ponto de restauração', e));
             atualizarBadgePontosSalvos();
             renderizarListaCheckpoints();
             mostrarNotificacaoToast('Ponto de salvamento excluído.', 'aviso');
@@ -659,23 +710,14 @@
         function atualizarBadgePontosSalvos() {
             const badge = document.getElementById('badgeContagemSalvos');
             if (!badge) return;
-            let count = 0;
-            try {
-                const salvo = localStorage.getItem('proeletrica_checkpoints_' + state.projetoAtual.id) || localStorage.getItem('proeletrica_checkpoints_recente');
-                if (salvo) count = JSON.parse(salvo).length;
-            } catch(e) {}
-            badge.textContent = count;
+            badge.textContent = listaCheckpointsProjeto().length;
         }
 
         function renderizarListaCheckpoints() {
             const container = document.getElementById('listaCheckpointsContainer');
             if (!container) return;
 
-            let lista = [];
-            try {
-                const salvo = localStorage.getItem('proeletrica_checkpoints_' + state.projetoAtual.id) || localStorage.getItem('proeletrica_checkpoints_recente');
-                if (salvo) lista = JSON.parse(salvo);
-            } catch(e) {}
+            const lista = listaCheckpointsProjeto();
 
             if (lista.length === 0) {
                 container.innerHTML = `
@@ -718,14 +760,29 @@
             `).join('');
         }
 
-        // --- GESTÃO DE PROJETOS SALVOS (LOCALSTORAGE) ---
+        // --- GESTÃO DE PROJETOS SALVOS NO NAVEGADOR ---
+
+        /**
+         * Índice dos projetos salvos (sem o estado, que fica numa chave por projeto). Converte o formato
+         * antigo, em que o índice trazia o estado completo de todos os projetos numa chave só.
+         */
+        function lerIndiceProjetosSalvos() {
+            let lista = lerJSONArmazenado(CHAVE_PROJETOS, []);
+            if (!Array.isArray(lista)) lista = [];
+            if (lista.some(p => p && p.estado)) {
+                lista.forEach(p => {
+                    if (p && p.estado) {
+                        if (!ArmazenamentoProjetos.getItem(chaveEstadoProjeto(p.id))) gravarJSONArmazenado(chaveEstadoProjeto(p.id), p.estado).catch(() => {});
+                        delete p.estado;
+                    }
+                });
+                gravarJSONArmazenado(CHAVE_PROJETOS, lista).catch(() => {});
+            }
+            return lista;
+        }
 
         function salvarProjetoAtualNoLocalStorage() {
-            let lista = [];
-            try {
-                const salvo = localStorage.getItem('proeletrica_projetos');
-                if (salvo) lista = JSON.parse(salvo);
-            } catch(e) {}
+            const lista = lerIndiceProjetosSalvos();
 
             state.projetoAtual.ultimaModificacao = new Date().toISOString();
 
@@ -743,8 +800,7 @@
                     comodos: state.comodos.length,
                     pontos: state.pontosEletricos.length,
                     potenciaKva: (totalWatts / 1000).toFixed(2)
-                },
-                estado: exportarSnapshotEstado()
+                }
             };
 
             const idx = lista.findIndex(p => p.id === registro.id);
@@ -754,55 +810,79 @@
                 lista.unshift(registro);
             }
 
-            try {
-                localStorage.setItem('proeletrica_projetos', JSON.stringify(lista));
-            } catch(e) {
-                console.warn('Erro ao salvar em localStorage', e);
-            }
-
+            const textoIndice = ArmazenamentoProjetos.getItem(CHAVE_PROJETOS);
+            const textoEstado = ArmazenamentoProjetos.getItem(chaveEstadoProjeto(registro.id));
+            const gravacao = todasGravadas([
+                gravarJSONArmazenado(chaveEstadoProjeto(registro.id), exportarSnapshotEstado()),
+                gravarJSONArmazenado(CHAVE_PROJETOS, lista)
+            ]);
             renderizarListaProjetosSalvos();
             salvarProjetoSilencioso();
-            mostrarNotificacaoToast(`Projeto "${registro.nome}" gravado no navegador!`, 'sucesso');
+            gravacao.then(() => {
+                pedirPersistenciaArmazenamento();
+                mostrarNotificacaoToast(`Projeto "${registro.nome}" gravado no navegador!`, 'sucesso');
+            }, erro => {
+                // a lista de projetos volta ao que continua gravado
+                ArmazenamentoProjetos.reverter(CHAVE_PROJETOS, textoIndice);
+                ArmazenamentoProjetos.reverter(chaveEstadoProjeto(registro.id), textoEstado);
+                renderizarListaProjetosSalvos();
+                avisarFalhaGravacao(`O projeto "${registro.nome}"`, erro);
+            });
+            return gravacao;
         }
 
-        function atualizarIndicadorSalvamento(texto = null) {
+        /**
+         * Indicador do topo: "Salvo às …" só depois de gravar de fato; "Salvando…" enquanto grava;
+         * vermelho "Não salvo" quando a gravação falha (clique: baixar uma cópia em arquivo).
+         */
+        function atualizarIndicadorSalvamento(texto = null, erro = null) {
             const el = document.getElementById('txtStatusSalvamento');
+            const caixa = document.getElementById('indicadorStatusSalvamento');
+            const icone = caixa && caixa.querySelector('i');
+            const ok = !erro;
+            if (caixa) {
+                caixa.className = `hidden xl:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${ok ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' : 'text-red-300 bg-red-500/15 border-red-500/50 cursor-pointer'}`;
+                caixa.title = ok ? '' : 'Clique para baixar uma cópia do projeto (.proeletrica)';
+                caixa.onclick = ok ? null : () => exportarArquivoProjeto();
+            }
+            if (icone) icone.className = ok ? 'fa-solid fa-circle-check text-emerald-400' : 'fa-solid fa-triangle-exclamation text-red-300';
             if (el) {
                 const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                el.textContent = texto || ('Salvo às ' + hora);
+                el.textContent = erro ? `Não salvo: ${Armazenamento.descreverErro(erro)}` : (texto || ('Salvo às ' + hora));
             }
         }
 
+        let _falhaAutosaveAvisada = false;
         function salvarProjetoSilencioso() {
-            try {
-                const snapshot = exportarSnapshotEstado();
-                localStorage.setItem('proeletrica_projeto_ativo', JSON.stringify({
-                    id: state.projetoAtual?.id || 'proj_ativo',
-                    nome: state.projetoAtual?.nome || 'Projeto Residencial',
-                    timestamp: Date.now(),
-                    estado: snapshot
-                }));
+            let snapshot;
+            try { snapshot = exportarSnapshotEstado(); } catch (e) { console.warn('Não foi possível montar o projeto para salvar:', e); return Promise.resolve(); }
+            const gravacao = gravarJSONArmazenado(CHAVE_PROJETO_ATIVO, {
+                id: state.projetoAtual?.id || 'proj_ativo',
+                nome: state.projetoAtual?.nome || 'Projeto Residencial',
+                timestamp: Date.now(),
+                estado: snapshot
+            });
+            gravacao.then(() => {
+                _falhaAutosaveAvisada = false;
                 atualizarIndicadorSalvamento();
-            } catch(e) {
-                // Silencioso caso cota de storage local esteja cheia
-            }
+            }, erro => {
+                atualizarIndicadorSalvamento(null, erro);
+                // um aviso por sequência de falhas (o salvamento automático roda a cada edição)
+                if (!_falhaAutosaveAvisada) { _falhaAutosaveAvisada = true; avisarFalhaGravacao('O salvamento automático', erro); }
+            });
+            return gravacao;
         }
 
         function carregarProjetoSalvo(projId) {
-            let lista = [];
-            try {
-                const salvo = localStorage.getItem('proeletrica_projetos');
-                if (salvo) lista = JSON.parse(salvo);
-            } catch(e) {}
-
-            const proj = lista.find(p => p.id === projId);
-            if (!proj) {
+            const proj = lerIndiceProjetosSalvos().find(p => p.id === projId);
+            const estadoSalvo = proj ? lerJSONArmazenado(chaveEstadoProjeto(proj.id), null) : null;
+            if (!proj || !estadoSalvo) {
                 alert('Projeto não encontrado!');
                 return;
             }
 
             if (confirm(`Deseja abrir o projeto "${proj.nome}"?\nO trabalho atual será substituído.`)) {
-                restaurarSnapshotEstado(proj.estado);
+                restaurarSnapshotEstado(estadoSalvo);
                 mostrarNotificacaoToast(`Projeto "${proj.nome}" carregado com sucesso!`, 'sucesso');
                 fecharModalGerenciarProjetos();
             }
@@ -810,13 +890,9 @@
 
         function excluirProjetoSalvo(projId) {
             if (!confirm('Deseja realmente apagar este projeto salvo da memória do navegador?')) return;
-            let lista = [];
-            try {
-                const salvo = localStorage.getItem('proeletrica_projetos');
-                if (salvo) lista = JSON.parse(salvo);
-                lista = lista.filter(p => p.id !== projId);
-                localStorage.setItem('proeletrica_projetos', JSON.stringify(lista));
-            } catch(e) {}
+            const lista = lerIndiceProjetosSalvos().filter(p => p.id !== projId);
+            Promise.all([gravarJSONArmazenado(CHAVE_PROJETOS, lista), ArmazenamentoProjetos.removeItem(chaveEstadoProjeto(projId))])
+                .catch(e => avisarFalhaGravacao('A exclusão do projeto', e));
             renderizarListaProjetosSalvos();
             mostrarNotificacaoToast('Projeto excluído da memória.', 'aviso');
         }
@@ -824,12 +900,9 @@
         function renderizarListaProjetosSalvos() {
             const container = document.getElementById('listaProjetosLocalStorageContainer');
             if (!container) return;
+            atualizarUsoArmazenamento();
 
-            let lista = [];
-            try {
-                const salvo = localStorage.getItem('proeletrica_projetos');
-                if (salvo) lista = JSON.parse(salvo);
-            } catch(e) {}
+            const lista = lerIndiceProjetosSalvos();
 
             if (lista.length === 0) {
                 container.innerHTML = `
@@ -893,7 +966,24 @@
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+            if (state.projetoAtual && state.projetoAtual.id) ArmazenamentoProjetos.setItem(chaveUltimaCopia(state.projetoAtual.id), String(Date.now())).catch(() => {});
+            if (typeof renderizarPendencias === 'function') renderizarPendencias();
             mostrarNotificacaoToast(`Arquivo "${nomeArquivo}" baixado com sucesso!`, 'sucesso');
+        }
+
+        /** Uso do armazenamento do navegador, mostrado em "Meus projetos". */
+        function atualizarUsoArmazenamento() {
+            const lbl = document.getElementById('lblUsoArmazenamento');
+            if (!lbl) return;
+            const est = ArmazenamentoProjetos.estado();
+            const mb = v => (v / 1048576).toFixed(v < 10485760 ? 1 : 0).replace('.', ',');
+            const projeto = ArmazenamentoProjetos.tamanhoAproximado();
+            Armazenamento.estimarUso(window).then(u => {
+                const onde = est.backend === 'indexeddb' ? 'banco local do navegador (IndexedDB)' : (est.backend === 'localStorage' ? 'armazenamento limitado do navegador (≈ 5 MB)' : 'memória desta sessão (não fica salvo)');
+                lbl.innerHTML = `<i class="fa-solid fa-database text-sky-400"></i> Projetos e pontos de restauração: ${mb(projeto)} MB no ${onde}` +
+                    (u && u.cota ? ` • espaço do site: ${mb(u.uso)} de ${mb(u.cota)} MB` : '') +
+                    (est.aviso ? `<span class="block text-amber-300 mt-0.5">${escHtml(est.aviso)}</span>` : '');
+            });
         }
 
         function importarArquivoProjeto(event) {
@@ -1220,6 +1310,35 @@
         // GESTÃO DA PASTA DE PROJETOS NO DISCO (PASTA 'projetos/')
         // =========================================================================
 
+        /**
+         * Chamada à API do servidor local. No modo rede (--rede), outros aparelhos precisam do PIN
+         * mostrado na janela do servidor: o app pede uma vez e guarda só nesta sessão do navegador.
+         */
+        const CHAVE_PIN_SERVIDOR = 'proeletrica_pin_servidor';
+        async function fetchServidorLocal(url, opcoes = {}, tentativa = 0) {
+            let pin = null;
+            try { pin = sessionStorage.getItem(CHAVE_PIN_SERVIDOR); } catch (e) { pin = null; }
+            const headers = Object.assign({}, opcoes.headers || {}, pin ? { 'X-ProEletrica-Pin': pin } : {});
+            const resp = await fetch(url, Object.assign({}, opcoes, { headers }));
+            if (resp.status === 401 && tentativa < 3) {
+                let dados = {};
+                try { dados = await resp.clone().json(); } catch (e) { dados = {}; }
+                if (dados.precisaPin) {
+                    const digitado = prompt(`${dados.erro || 'PIN necessário.'}\nDigite o PIN mostrado na janela do servidor do PRO-ELÉTRICA:`);
+                    if (digitado && /^\d{6,12}$/.test(digitado.trim())) {
+                        try { sessionStorage.setItem(CHAVE_PIN_SERVIDOR, digitado.trim()); } catch (e) { /* sem sessionStorage */ }
+                        return fetchServidorLocal(url, opcoes, tentativa + 1);
+                    }
+                }
+            }
+            if (resp.status === 429) {
+                let dados = {};
+                try { dados = await resp.clone().json(); } catch (e) { dados = {}; }
+                mostrarNotificacaoToast(dados.erro || 'Muitas tentativas com PIN errado: aguarde alguns minutos.', 'erro');
+            }
+            return resp;
+        }
+
         async function carregarListaProjetosPastaServidor() {
             const container = document.getElementById('listaProjetosPastaServidorContainer');
             if (!container) return;
@@ -1231,7 +1350,7 @@
                 </div>`;
 
             try {
-                const resp = await fetch('/api/projetos');
+                const resp = await fetchServidorLocal('/api/projetos');
                 if (!resp.ok) throw new Error('Servidor retornou status ' + resp.status);
                 const data = await resp.json();
 
@@ -1316,7 +1435,7 @@
             };
 
             try {
-                const resp = await fetch('/api/projetos/salvar', {
+                const resp = await fetchServidorLocal('/api/projetos/salvar', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(dadosCompletos)
@@ -1343,7 +1462,7 @@
             if (!confirm(`Deseja carregar o projeto "${arquivo}" da pasta?\nO trabalho atual não salvo será substituído.`)) return;
 
             try {
-                const resp = await fetch('/api/projetos/carregar?arquivo=' + encodeURIComponent(arquivo));
+                const resp = await fetchServidorLocal('/api/projetos/carregar?arquivo=' + encodeURIComponent(arquivo));
                 if (!resp.ok) throw new Error('Não foi possível carregar o arquivo');
                 const res = await resp.json();
                 if (res.sucesso && res.dados) {
@@ -1366,7 +1485,7 @@
             if (!confirm(`Tem certeza que deseja excluir o arquivo "${arquivo}" da pasta de projetos?`)) return;
 
             try {
-                const resp = await fetch('/api/projetos/excluir', {
+                const resp = await fetchServidorLocal('/api/projetos/excluir', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ arquivo: arquivo })
@@ -1385,7 +1504,7 @@
 
         async function abrirPastaProjetosNoExplorer() {
             try {
-                const resp = await fetch('/api/projetos/abrir_pasta', { method: 'POST' });
+                const resp = await fetchServidorLocal('/api/projetos/abrir_pasta', { method: 'POST' });
                 if (resp.ok) {
                     mostrarNotificacaoToast('Pasta "projetos/" aberta no Explorador de Arquivos do Windows!', 'sucesso');
                 } else {
@@ -1490,7 +1609,7 @@
             if (typeof pedirRenderizacao3D === 'function') pedirRenderizacao3D(20);
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             setupNavegacaoAbas();
             setupModoCalculo();
             setupFerramentasCAD();
@@ -1503,12 +1622,24 @@
             setupCanvasEvents();
             setupInstalacoesCanvasEvents();
             setupModalPontoEletrico();
-            initThreeEngine();
+            // o motor 3D (three.js) só é carregado ao abrir a maquete ou imprimir as pranchas
+
+            // Abre o armazenamento (IndexedDB) e migra os projetos antigos do localStorage
+            const estadoArmazenamento = await ArmazenamentoProjetos.iniciar();
+            ArmazenamentoProjetos.aoMudarEstado(e => {
+                if (!e.pendentes && typeof renderizarPendencias === 'function') renderizarPendencias();
+            });
+            if (ArmazenamentoProjetos.getItem('proeletrica_checkpoints_recente') !== null) {
+                ArmazenamentoProjetos.removeItem('proeletrica_checkpoints_recente').catch(() => {});   // cópia duplicada do formato antigo
+            }
+            lerIndiceProjetosSalvos();                    // índice antigo com o estado de todos os projetos → chaves separadas
+            if (estadoArmazenamento.migradas) mostrarNotificacaoToast(`Projetos salvos movidos para o novo armazenamento do navegador (${estadoArmazenamento.migradas} itens).`, 'sucesso');
+            if (estadoArmazenamento.aviso) mostrarNotificacaoToast(estadoArmazenamento.aviso, 'aviso');
 
             // Restaura automaticamente a última sessão ativa para literalmente voltar de onde parou
             let restaurouSessao = false;
             try {
-                const salvoAtivo = localStorage.getItem('proeletrica_projeto_ativo');
+                const salvoAtivo = ArmazenamentoProjetos.getItem(CHAVE_PROJETO_ATIVO);
                 if (salvoAtivo) {
                     const parsed = JSON.parse(salvoAtivo);
                     if (parsed && parsed.estado) {
@@ -1527,6 +1658,11 @@
             }
 
             setupImportDragAndDrop();
+            sincronizarNomeProjetoHeader();
+            atualizarBadgePontosSalvos();
+            // sinal para os testes e para os módulos que dependem do projeto já aberto
+            window.appPronto = true;
+            document.dispatchEvent(new CustomEvent('proeletrica:pronto'));
         });
 
         // NAVEGAÇÃO DE ABAS

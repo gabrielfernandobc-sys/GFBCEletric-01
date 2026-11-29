@@ -1,0 +1,100 @@
+/* =============================================================================
+   PRO-ELÉTRICA CAD — DADOS DO PRODUTO
+   -----------------------------------------------------------------------------
+   Versão do app (a mesma do package.json e do cache do service worker — um teste
+   confere), licenças de terceiros, contato de suporte e as funções puras do
+   registro de erros e do relatório que o usuário baixa para enviar ao suporte.
+
+   Uso no navegador:  <script src="js/produto.js"></script>  →  window.Produto
+   Uso no Node.js:    const Produto = require('./js/produto.js');
+   ============================================================================= */
+(function (raiz, fabrica) {
+    'use strict';
+    const modulo = fabrica();
+    if (typeof module === 'object' && module.exports) module.exports = modulo;
+    else raiz.Produto = modulo;
+})(typeof self !== 'undefined' ? self : this, function () {
+    'use strict';
+
+    const NOME = 'PRO-ELÉTRICA CAD NBR 5410';
+    const VERSAO_APP = '4.1.0';
+    const DATA_VERSAO = '2026-11-29';
+
+    /**
+     * Contato de suporte mostrado no app. Preencha antes de distribuir: com e-mail, o "Relatar um
+     * problema" abre o e-mail já com o resumo; sem ele, o usuário só baixa o relatório.
+     */
+    const CONTATO_SUPORTE = Object.freeze({ email: null, site: null });
+
+    /** Bibliotecas de terceiros distribuídas com o app e suas licenças (textos em libs/). */
+    const LICENCAS = Object.freeze([
+        { nome: 'three.js (r128) e OrbitControls', uso: 'Maquete 3D', licenca: 'MIT', arquivo: 'libs/LICENSE-three.txt', site: 'https://threejs.org' },
+        { nome: 'Font Awesome Free 6.4.0', uso: 'Ícones', licenca: 'Ícones CC BY 4.0, fontes SIL OFL 1.1, código MIT', arquivo: 'libs/fontawesome/LICENSE.txt', site: 'https://fontawesome.com' },
+        { nome: 'SheetJS Community Edition 0.20.2', uso: 'Exportação para Excel', licenca: 'Apache 2.0', arquivo: 'libs/LICENSE-sheetjs.txt', site: 'https://sheetjs.com' },
+        { nome: 'Tailwind CSS 3.4.19', uso: 'Estilos (CSS compilado)', licenca: 'MIT', arquivo: 'libs/LICENCAS-TERCEIROS.txt', site: 'https://tailwindcss.com' }
+    ]);
+
+    const MAX_ERROS = 50;
+
+    /**
+     * Acrescenta um erro ao registro (o mais novo no fim), sem passar de MAX_ERROS; erros iguais em
+     * sequência viram um só, com a contagem (evita encher o registro com um erro em laço).
+     */
+    function registrarErro(lista, erro, quando) {
+        const base = Array.isArray(lista) ? lista.slice() : [];
+        const e = erro || {};
+        const item = {
+            quando: quando || new Date().toISOString(),
+            mensagem: String(e.mensagem || e.message || 'Erro desconhecido').slice(0, 500),
+            origem: String(e.origem || '').slice(0, 200),
+            pilha: String(e.pilha || e.stack || '').split('\n').slice(0, 8).join('\n').slice(0, 1500),
+            aba: String(e.aba || '').slice(0, 40),
+            versao: VERSAO_APP,
+            vezes: 1
+        };
+        const ultimo = base[base.length - 1];
+        if (ultimo && ultimo.mensagem === item.mensagem && ultimo.origem === item.origem) {
+            base[base.length - 1] = Object.assign({}, ultimo, { vezes: (ultimo.vezes || 1) + 1, quando: item.quando });
+            return base;
+        }
+        base.push(item);
+        return base.slice(-MAX_ERROS);
+    }
+
+    /**
+     * Relatório para o suporte. Só leva o projeto se o usuário marcar (o projeto pode ter dados do
+     * cliente: endereço, nomes); sem isso, só dados técnicos do app e do navegador.
+     */
+    function montarRelatorio(p) {
+        const op = p || {};
+        const rel = {
+            produto: NOME,
+            versao: VERSAO_APP,
+            dataVersao: DATA_VERSAO,
+            geradoEm: op.agora || new Date().toISOString(),
+            ambiente: Object.assign({}, op.ambiente || {}),
+            armazenamento: op.armazenamento || null,
+            descricao: String(op.descricao || '').slice(0, 4000),
+            erros: Array.isArray(op.erros) ? op.erros.slice(-MAX_ERROS) : []
+        };
+        if (op.incluirProjeto && op.projeto) rel.projeto = op.projeto;
+        return rel;
+    }
+
+    /** Texto curto do relatório para o corpo do e-mail ao suporte. */
+    function resumoRelatorio(rel) {
+        const r = rel || {};
+        const erros = r.erros || [];
+        const linhas = [
+            `${r.produto} ${r.versao} (${r.dataVersao})`,
+            `Navegador: ${(r.ambiente && r.ambiente.navegador) || '—'}`,
+            `Erros registrados: ${erros.length}`
+        ];
+        erros.slice(-3).forEach(e => linhas.push(`- ${e.quando}: ${e.mensagem}${e.origem ? ` (${e.origem})` : ''}`));
+        if (r.descricao) linhas.push('', 'Descrição:', r.descricao);
+        linhas.push('', 'Anexe o arquivo do relatório baixado pelo app.');
+        return linhas.join('\n');
+    }
+
+    return Object.freeze({ NOME, VERSAO_APP, DATA_VERSAO, CONTATO_SUPORTE, LICENCAS, MAX_ERROS, registrarErro, montarRelatorio, resumoRelatorio });
+});

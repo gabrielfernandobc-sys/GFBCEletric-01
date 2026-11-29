@@ -219,7 +219,7 @@
                 resposta = { sucesso: false, erro: 'A busca automática precisa do servidor local (iniciar_servidor.bat). Use os links das lojas.', indisponivel: true };
             } else {
                 try {
-                    const resp = await fetch('/api/pesquisar-preco?limite=20&q=' + encodeURIComponent(g.consulta), { cache: 'no-store' });
+                    const resp = await fetchServidorLocal('/api/pesquisar-preco?limite=20&q=' + encodeURIComponent(g.consulta), { cache: 'no-store' });
                     resposta = resp.ok ? await resp.json()
                         : { sucesso: false, erro: 'A busca automática precisa do servidor local (iniciar_servidor.bat). Use os links das lojas.', indisponivel: true };
                 } catch (err) {

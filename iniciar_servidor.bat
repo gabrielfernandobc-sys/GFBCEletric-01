@@ -6,6 +6,9 @@ cls
 echo ====================================================================
 echo   Iniciando Servidor Web Local - PRO-ELÉTRICA CAD NBR 5410
 echo ====================================================================
+echo   Por padrao o servidor atende so este computador.
+echo   Para abrir no celular/tablet na mesma rede Wi-Fi, use iniciar_servidor_rede.bat
+echo   (o servidor mostra um PIN que o app pede nos outros aparelhos).
 echo.
 
 rem Use a variavel PY_EXE para apontar um Python especifico, se necessario:
