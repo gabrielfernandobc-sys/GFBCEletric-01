@@ -233,10 +233,12 @@ teste('cálculo determinístico: o primeiro cálculo de um projeto novo, o recá
 });
 
 teste('padrão de entrada: o disjuntor geral cobre a corrente de demanda em todos os modelos', async (t) => {
-    const ids = await app.pagina.evaluate(() => ModelosProjeto.ORDEM.slice());
+    // CEMIG: fatores e categorias conferidos com a ND-5.1 (a CPFL usa valores de referência — ver o fim do teste)
+    const ids = await app.pagina.evaluate(() => { state.concessionariaId = 'cemig'; return ModelosProjeto.ORDEM.slice(); });
     for (const id of ids) {
         await subteste(t, id, async () => {
             const r = await app.pagina.evaluate((id) => {
+                state.concessionariaId = 'cemig';
                 selecionarTemplateNovoProjeto(id); confirmarIniciarNovoProjeto(); trocarAba('alimentador');
                 const d = dadosUltimaDemandaCalculada, a = state.alimentadorNBR;
                 const res = { ib: a.ib, disj: parseInt(d.categoriaAtend.disj, 10), alertas: a.alertas, migrou: d.migrouSistema,
@@ -258,6 +260,180 @@ teste('padrão de entrada: o disjuntor geral cobre a corrente de demanda em todo
                 assert.equal(r.depois.naoConformes, 0);
             }
         });
+    }
+    // com valores de referência (CPFL: fatores da região e categorias de referência), a casa grande passa da
+    // maior categoria: o app não esconde — mostra a maior categoria e a pendência para consultar a distribuidora
+    const cpfl = await app.pagina.evaluate(() => {
+        state.concessionariaId = 'cpfl';
+        selecionarTemplateNovoProjeto('sobrado_3suites'); confirmarIniciarNovoProjeto(); trocarAba('alimentador');
+        const d = dadosUltimaDemandaCalculada;
+        return { excede: d.excedeCategorias, pend: coletarPendenciasProjeto().filter(p => p.nivel === 'erro').map(p => p.titulo) };
+    });
+    if (cpfl.excede) assert.ok(cpfl.pend.includes('Demanda acima da maior categoria da distribuidora'), cpfl.pend.join(' | '));
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('zoom na planta: Ctrl + roda centrado no cursor, sem zoom da página, limites, enquadrar e cliques precisos', async () => {
+    const p = app.pagina;
+    await p.evaluate(() => {
+        selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+        trocarAba('planta');
+        document.getElementById('cadCanvas').scrollIntoView({ block: 'center' });
+        enquadrarPlantaCad();
+        window.__rodas = [];
+        document.addEventListener('wheel', e => window.__rodas.push({ ctrl: e.ctrlKey, cancelado: e.defaultPrevented }), { passive: true });
+    });
+    // centro de um cômodo (coordenadas da tela) e do QDT, e a escala atual
+    const medir = () => p.evaluate(() => {
+        const c = document.getElementById('cadCanvas');
+        const r = c.getBoundingClientRect();
+        const kx = r.width / larguraLogicaCanvas(c), ky = r.height / alturaLogicaCanvas(c);
+        const cm = state.comodos.find(x => x.pavimentoId === state.pavimentoAtivoId);
+        const q = state.qdtPos;
+        return {
+            escala: state.escala, zoomPagina: window.visualViewport ? window.visualViewport.scale : 1, dpr: window.devicePixelRatio,
+            comodo: { x: r.left + (cm.x + cm.largura * state.escala / 2) * kx, y: r.top + (cm.y + cm.comprimento * state.escala / 2) * ky },
+            qdt: { x: r.left + (q.x + q.w / 2) * kx, y: r.top + (q.y + q.h / 2) * ky, borda: r.left + (q.x + q.w) * kx },
+            limites: limitesZoomCad(), canvas: { x: r.left, y: r.top, w: r.width, h: r.height }
+        };
+    });
+    const ultimaRoda = () => p.evaluate(() => window.__rodas[window.__rodas.length - 1]);
+    const rodaComCtrl = async (x, y, dy, vezes) => {
+        await p.mouse.move(x, y);
+        await p.keyboard.down('Control');
+        for (let i = 0; i < (vezes || 1); i++) await p.mouse.wheel(0, dy);
+        await p.keyboard.up('Control');
+        await p.evaluate(() => new Promise(r => requestAnimationFrame(() => r())));
+    };
+    const perto = (a, b, tol, msg) => assert.ok(Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol, `${msg}: ${JSON.stringify(a)} × ${JSON.stringify(b)}`);
+
+    // Ctrl + roda sobre a planta: aproxima mantendo o ponto sob o cursor, e a página não amplia
+    const a = await medir();
+    await rodaComCtrl(a.comodo.x, a.comodo.y, -200);
+    const b = await medir();
+    assert.ok(b.escala > a.escala * 1.1, `aproximou: ${a.escala} → ${b.escala}`);
+    perto(b.comodo, a.comodo, 0.6, 'o centro do cômodo sob o cursor ficou parado');
+    assert.deepEqual(await ultimaRoda(), { ctrl: true, cancelado: true }, 'o zoom da página foi bloqueado só aqui');
+    assert.deepEqual([b.zoomPagina, b.dpr], [a.zoomPagina, a.dpr]);
+    // pinça do touchpad = Ctrl + roda em passos pequenos: zoom suave, no mesmo ponto
+    await rodaComCtrl(b.comodo.x, b.comodo.y, -4, 10);
+    const pinca = await medir();
+    assert.ok(pinca.escala > b.escala && pinca.escala < b.escala * 1.12, `pinça suave: ${b.escala} → ${pinca.escala}`);
+    perto(pinca.comodo, b.comodo, 0.6, 'pinça do touchpad no mesmo ponto');
+    // afastar
+    await rodaComCtrl(b.comodo.x, b.comodo.y, 200);
+    const c = await medir();
+    assert.ok(c.escala < pinca.escala, 'afastou');
+    perto(c.comodo, a.comodo, 0.6, 'afastar também mantém o ponto');
+
+    // sem Ctrl a roda continua como antes (nada de zoom); com Ctrl fora da planta, a planta não muda
+    await p.mouse.move(c.comodo.x, c.comodo.y);
+    await p.mouse.wheel(0, -200);
+    await p.evaluate(() => window.scrollTo(0, window.scrollY));
+    const semCtrl = await p.evaluate(() => ({ escala: state.escala, roda: window.__rodas[window.__rodas.length - 1] }));
+    assert.equal(semCtrl.escala, c.escala);
+    assert.deepEqual(semCtrl.roda, { ctrl: false, cancelado: false });
+    await p.evaluate(() => { document.getElementById('cadCanvas').scrollIntoView({ block: 'center' }); });
+    const fora = await p.evaluate(() => { const h = document.querySelector('header') || document.body; const r = h.getBoundingClientRect(); return { x: r.left + 20, y: Math.max(5, r.top + 10) }; });
+    const antesFora = (await medir()).escala;
+    await rodaComCtrl(fora.x, fora.y, -200);
+    assert.equal((await medir()).escala, antesFora, 'Ctrl + roda fora da planta não mexe no zoom da planta');
+    assert.equal((await ultimaRoda()).cancelado, false, 'fora da planta o navegador continua livre');
+
+    // limites: o máximo (90 px/m) e o mínimo, sem perder o ponto sob o cursor
+    const d = await medir();
+    await rodaComCtrl(d.comodo.x, d.comodo.y, -500, 30);
+    const max = await medir();
+    assert.equal(max.escala, 90);
+    perto(max.comodo, d.comodo, 0.6, 'no limite máximo o ponto continua parado');
+    await rodaComCtrl(max.comodo.x, max.comodo.y, 500, 40);
+    const min = await medir();
+    assert.equal(min.escala, min.limites.minimo);
+    assert.ok(min.limites.minimo >= 2 && min.limites.minimo <= 15);
+    assert.equal(await p.evaluate(() => { ajustarZoomCad(1000); const e = state.escala; ajustarZoomCad(0.0001); return [e, state.escala === limitesZoomCad().minimo]; }).then(v => v.join()), '90,true');
+
+    // enquadrar: a planta inteira dentro do canvas
+    const quadro = await p.evaluate(() => {
+        document.getElementById('btnEnquadrarCad').click();
+        const cx = caixaConteudoProjeto(), c = document.getElementById('cadCanvas');
+        return { cx, w: larguraLogicaCanvas(c), h: alturaLogicaCanvas(c), escala: state.escala, limites: limitesZoomCad() };
+    });
+    assert.ok(quadro.cx.minX >= 0 && quadro.cx.minY >= 0 && quadro.cx.maxX <= quadro.w && quadro.cx.maxY <= quadro.h, JSON.stringify(quadro));
+    assert.ok(quadro.escala >= quadro.limites.minimo && quadro.escala <= 90);
+
+    // clique preciso em qualquer zoom: o QDT é "pego" 2 px dentro da borda e não 2 px fora
+    for (const dy of [-500, 500]) {
+        const e0 = await medir();
+        await rodaComCtrl(e0.qdt.x, e0.qdt.y, dy, 30);
+        const e1 = await medir();
+        for (const [dx, esperado] of [[-2, 'qdt'], [2, null]]) {
+            await p.mouse.move(e1.qdt.borda + dx, e1.qdt.y);
+            await p.mouse.down();
+            const pegou = await p.evaluate(() => (state.arrastando && state.arrastando.tipo) || null);
+            await p.mouse.up();
+            // fora do QDT o clique cai no que está embaixo (o cômodo), nunca no QDT
+            if (esperado) assert.equal(pegou, esperado, `escala ${e1.escala}, dentro da borda do QDT`);
+            else assert.notEqual(pegou, 'qdt', `escala ${e1.escala}, fora da borda do QDT`);
+        }
+    }
+    await p.evaluate(() => resetarZoomCad());
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('zoom no celular: pinça com dois dedos amplia a planta (não a página), arrasto com dois dedos move e um dedo não dá zoom', async () => {
+    const cel = await abrirApp({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    try {
+        const p = cel.pagina;
+        await p.evaluate(() => {
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            trocarAba('planta');
+            document.getElementById('cadCanvas').scrollIntoView({ block: 'center' });
+            enquadrarPlantaCad();
+            window.__toques = [];
+            document.addEventListener('touchmove', e => window.__toques.push(e.defaultPrevented), { passive: true });
+        });
+        const cdp = await cel.contexto.newCDPSession(p);
+        const toque = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((t, i) => ({ x: t.x, y: t.y, id: i, radiusX: 2, radiusY: 2, force: 1 })) });
+        const medir = () => p.evaluate(() => {
+            const c = document.getElementById('cadCanvas');
+            const r = c.getBoundingClientRect();
+            const kx = r.width / larguraLogicaCanvas(c), ky = r.height / alturaLogicaCanvas(c);
+            const cm = state.comodos.find(x => x.pavimentoId === state.pavimentoAtivoId);
+            return { escala: state.escala, zoomPagina: window.visualViewport.scale, toque: getComputedStyle(c).touchAction,
+                centro: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+                comodo: { x: r.left + (cm.x + cm.largura * state.escala / 2) * kx, y: r.top + (cm.y + cm.comprimento * state.escala / 2) * ky } };
+        });
+        const a = await medir();
+        assert.equal(a.toque, 'none', 'o canvas não deixa o navegador tratar os gestos');
+        // pinça: dois dedos se afastando em volta do centro do canvas
+        const m = a.centro;
+        await toque('touchStart', [{ x: m.x - 30, y: m.y }, { x: m.x + 30, y: m.y }]);
+        for (let i = 1; i <= 8; i++) await toque('touchMove', [{ x: m.x - 30 - i * 6, y: m.y }, { x: m.x + 30 + i * 6, y: m.y }]);
+        await toque('touchEnd', []);
+        const b = await medir();
+        const razao = b.escala / a.escala;
+        assert.ok(razao > 2 && razao < 2.8, `pinça ampliou a planta ${razao.toFixed(2)}×`);
+        assert.equal(b.zoomPagina, 1, 'a página não foi ampliada');
+        assert.ok((await p.evaluate(() => window.__toques)).every(Boolean), 'todos os toques na planta foram tratados pelo app');
+        // centrada entre os dedos: o centro do cômodo se afasta do meio dos dedos na mesma razão
+        const esperado = { x: m.x + (a.comodo.x - m.x) * razao, y: m.y + (a.comodo.y - m.y) * razao };
+        assert.ok(Math.abs(b.comodo.x - esperado.x) < 3 && Math.abs(b.comodo.y - esperado.y) < 3, `${JSON.stringify(b.comodo)} × ${JSON.stringify(esperado)}`);
+        // arrasto com dois dedos: move a planta sem mudar o zoom
+        await toque('touchStart', [{ x: m.x - 40, y: m.y }, { x: m.x + 40, y: m.y }]);
+        for (let i = 1; i <= 5; i++) await toque('touchMove', [{ x: m.x - 40 + i * 8, y: m.y + i * 4 }, { x: m.x + 40 + i * 8, y: m.y + i * 4 }]);
+        await toque('touchEnd', []);
+        const c = await medir();
+        assert.equal(c.escala, b.escala);
+        assert.ok(Math.abs(c.comodo.x - b.comodo.x - 40) < 2 && Math.abs(c.comodo.y - b.comodo.y - 20) < 2, `moveu ${c.comodo.x - b.comodo.x}, ${c.comodo.y - b.comodo.y}`);
+        // um dedo: continua sendo toque de desenho/seleção (sem zoom nem página ampliada)
+        await toque('touchStart', [{ x: m.x, y: m.y + 150 }]);
+        await toque('touchMove', [{ x: m.x + 5, y: m.y + 152 }]);
+        await toque('touchEnd', []);
+        const d = await medir();
+        assert.deepEqual([d.escala, d.zoomPagina], [c.escala, 1]);
+        assert.deepEqual(cel.erros, []);
+    } finally {
+        await cel.navegador.close();
     }
 });
 
@@ -358,6 +534,71 @@ teste('novo projeto: distribuidora e rede escolhidas no modal, com a rede sugeri
     }
 });
 
+teste('fatores de demanda: UF sugere a distribuidora, fonte de cada fator no memorial, na prancha e nas pendências', async () => {
+    const fs = require('fs');
+    try {
+        const r = await app.pagina.evaluate(() => {
+            const selU = () => document.getElementById('selNovoProjetoUf');
+            const selC = () => document.getElementById('selNovoProjetoConcessionaria');
+            const selR = () => document.getElementById('selNovoProjetoRede');
+            abrirModalNovoProjeto();
+            const ufs = [...selU().querySelectorAll('optgroup')].map(g => g.label);
+            const sugestoes = {};
+            for (const uf of ['BA', 'MG', 'SC', 'CE', 'SP']) { selU().value = uf; aoTrocarUfNovoProjeto(); sugestoes[uf] = [selC().value, selR().value]; }
+            // a UF sugere; o usuário confirma ou troca (SP → sugere CPFL; escolhe a Neoenergia Elektro)
+            selU().value = 'BA'; aoTrocarUfNovoProjeto();
+            const dica = document.getElementById('lblDicaRedeNovoProjeto').textContent.replace(/\s+/g, ' ');
+            const grupos = [...selC().querySelectorAll('optgroup')].map(g => g.label);
+            selecionarTemplateNovoProjeto('casa_popular_2q');
+            confirmarIniciarNovoProjeto();
+            const bahia = { uf: state.ufProjeto, conc: state.concessionariaId, rede: redeAtivaProjeto().id };
+            atualizarTabelas();
+            abrirModalMemoriaDemanda();
+            const memoria = document.getElementById('conteudoMemoriaDemanda').textContent.replace(/\s+/g, ' ');
+            const selos = [...document.querySelectorAll('#conteudoMemoriaDemanda .selo-origem-fator')].map(e => e.dataset.origem);
+            fecharModalMemoriaDemanda();
+            gerarPranchasImpressao();
+            const prancha = (document.querySelector('#containerPranchasImpressaoCompleta .demanda-prancha') || {}).textContent || '';
+            const pendNeo = coletarPendenciasProjeto().map(p => p.titulo);
+            // CPFL em SP: sem PDF, referência regional do Sudeste (CEMIG ND-5.1), marcada como referência
+            state.concessionariaId = 'cpfl'; state.ufProjeto = 'SP'; atualizarTabelas();
+            gerarPranchasImpressao();
+            const pranchaCpfl = (document.querySelector('#containerPranchasImpressaoCompleta .demanda-prancha') || {}).textContent || '';
+            const pendCpfl = coletarPendenciasProjeto().filter(p => /Fatores de demanda/.test(p.titulo)).map(p => p.detalhe);
+            abrirModalConcessionaria();
+            const lista = document.getElementById('gridConcessionarias').textContent.replace(/\s+/g, ' ');
+            fecharModalConcessionaria();
+            return { ufs, sugestoes, dica, grupos, bahia, memoria, selos, prancha, pendNeo, pranchaCpfl, pendCpfl, lista };
+        });
+        assert.deepEqual(errosNovos(), []);
+        assert.deepEqual(r.ufs, ['Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul']);
+        assert.deepEqual(r.sugestoes, { BA: ['neoenergia', '127/220'], MG: ['cemig', '127/220'], SC: ['celesc', '220/380'], CE: ['enel_ce', '220/380'], SP: ['cpfl', '127/220'] });
+        assert.match(r.dica, /Sugerida para BA — confirme.*Fatores de demanda: norma conferida \(Neoenergia DIS-NOR-030\)/);
+        assert.equal(r.grupos[0], 'Atendem BA');
+        assert.deepEqual(r.bahia, { uf: 'BA', conc: 'neoenergia', rede: '127/220' });
+        assert.match(r.memoria, /Fatores de demanda: Neoenergia DIS-NOR-030, Tabela 6/);
+        assert.match(r.memoria, /Tabela 6, pág\. 58 — conferida em 29\/11\/2026/);
+        assert.ok(r.selos.includes('norma'));
+        assert.match(r.prancha, /DEMANDA PROVÁVEL: \d+,\d{2} kVA — NEOENERGIA.*Fatores de demanda: Neoenergia DIS-NOR-030, Tabela 6/);
+        assert.ok(!r.pendNeo.includes('Fatores de demanda não conferidos com a norma'), r.pendNeo.join(' | '));
+        assert.match(r.pranchaCpfl, /Fatores de demanda: valor de referência — confira com a norma da concessionária\./);
+        assert.equal(r.pendCpfl.length, 1);
+        assert.match(r.pendCpfl[0], /CPFL Energia \/ RGE sem conferência no PDF da norma \(valores de referência regional \(Sudeste\)\): Iluminação e tomadas/);
+        assert.match(r.lista, /Grupo: CPFL Energia.*Fatores de demanda: referência regional \(Sudeste\) — CEMIG ND-5\.1/);
+        // memorial .docx: tabela com a fonte de cada fator
+        const p = app.pagina;
+        await p.evaluate(() => { state.concessionariaId = 'neoenergia'; state.ufProjeto = 'BA'; atualizarTabelas(); });
+        const [docx] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { exportarMemorialDocx(); })]);
+        const doc = lerZipArmazenado(fs.readFileSync(await docx.path()))['word/document.xml'].toString('utf8');
+        assert.match(doc, /Fonte do fator/);
+        assert.match(doc, /Neoenergia DIS-NOR-030 \(rev\. 04, aprovada em 11\/07\/2023\), Tabela 6, pág\. 58/);
+        assert.match(doc, /Fatores de demanda: Neoenergia DIS-NOR-030/);
+    } finally {
+        await app.pagina.evaluate(() => { state.concessionariaId = 'cpfl'; state.ufProjeto = null; alterarRedeTensao('127/220'); atualizarTabelas(); });
+        errosNovos();
+    }
+});
+
 teste('rede: volta exata para 127/220 V e TUG de 220 V com circuito próprio', async () => {
     try {
         const r = await app.pagina.evaluate(() => {
@@ -432,7 +673,7 @@ teste('pendências: o painel junta os avisos do projeto e as ações resolvem', 
         return resultado;
     });
     assert.deepEqual(errosNovos(), []);
-    assert.deepEqual(r.comCpfl, ['aviso:Padrão de entrada com valores de referência']);
+    assert.deepEqual(r.comCpfl, ['aviso:Padrão de entrada com valores de referência', 'aviso:Fatores de demanda não conferidos com a norma']);
     assert.deepEqual(r.limpo.lista, []);
     assert.equal(r.limpo.botao, 'Sem pendências');
     assert.ok(r.antes.some(p => /^aviso:Padrão de entrada precisa ser trifásico/.test(p)), r.antes.join(' | '));
@@ -607,7 +848,7 @@ test('salvamento: projetos do formato antigo (localStorage) migram para o Indexe
         assert.deepEqual(r.checkpoints, ['Antes da reforma']);
         assert.ok(r.estadoSeparado);
         assert.ok(r.recenteRemovido);
-        assert.deepEqual(r.localStorage, ['proeletrica_aceite_termos', 'proeletrica_tema', 'proeletrica_tour_visto', 'proeletrica_versao_vista']);   // só preferências ficam no localStorage
+        assert.deepEqual(r.localStorage, ['proeletrica_aceite_termos', 'proeletrica_maior_data', 'proeletrica_tema', 'proeletrica_tour_visto', 'proeletrica_versao_vista']);   // só preferências ficam no localStorage
         // o projeto salvo abre a partir do estado separado
         const aberto = await outro.pagina.evaluate((id) => {
             renderizarListaProjetosSalvos();
@@ -1354,6 +1595,106 @@ teste('ativação online: limite de computadores, vaga trocada, uso sem internet
         for (const c of [computadorA, computadorB, computadorC]) assert.deepEqual(c.erros, []);
     } finally {
         await Promise.all([computadorA, computadorB, computadorC].map(c => c.navegador.close()));
+    }
+});
+
+teste('ativação: renova sozinha a cada poucas horas com o app aberto; conferência da licença guardada em cache', async () => {
+    const { criarParDeChaves, emitir } = require('../../scripts/licenca.js');
+    const { criarServico } = require('../../servidor_ativacao/regras.js');
+    const { armazenamentoNaMemoria } = require('../../servidor_ativacao/armazenamento.js');
+    const { criarAplicacao } = require('../../servidor_ativacao/servidor.js');
+    const parLicenca = criarParDeChaves(), parAtivacao = criarParDeChaves();
+    const SERVIDOR = 'http://ativacao.pro-eletrica.teste';
+    let deslocamentoMs = 0;
+    const servico = criarServico({ armazenamento: armazenamentoNaMemoria(), chavePrivadaAtivacao: parAtivacao.privadaPem, chavePublicaLicenca: parLicenca.publicaJwk, agora: () => new Date(Date.now() + deslocamentoMs) });
+    const aplicacao = criarAplicacao({ servico, limitePorMinuto: 1000 });
+    let pedidos = 0;
+    const rotaAtivacao = async rota => {
+        pedidos++;
+        const req = rota.request();
+        const r = await aplicacao.responder({ metodo: req.method(), caminho: new URL(req.url()).pathname, cabecalhos: await req.allHeaders(), corpo: req.postData() || '', ip: 'e2e' });
+        return rota.fulfill({ status: r.status, headers: r.cabecalhos, body: r.corpo });
+    };
+    const sentinela = (texto, nome, valor) => texto.split(`'${nome}'`).join(`'${valor}'`).split(`"${nome}"`).join(`'${valor}'`);
+    const transformarJs = t => sentinela(sentinela(sentinela(t, 'PROELETRICA_CHAVE_PUBLICA_NAO_CONFIGURADA', JSON.stringify(parLicenca.publicaJwk)),
+        'PROELETRICA_CHAVE_ATIVACAO_NAO_CONFIGURADA', JSON.stringify(parAtivacao.publicaJwk)), 'PROELETRICA_SERVIDOR_ATIVACAO_NAO_CONFIGURADO', SERVIDOR);
+    const chave = emitir(parLicenca.privadaPem, { titular: 'Escritório Longo', plano: 'profissional', id: '20261129-LONGO' });
+    const novo = await abrirApp({}, { transformarJs, rotas: [[`${SERVIDOR}/**`, rotaAtivacao]], relogio: {} });
+    try {
+        const p = novo.pagina;
+        const ativo = await p.evaluate(async k => { const r = await ativarLicenca(k); return { status: r.ativacao.status, token: lerAtivacao().token }; }, chave);
+        assert.equal(ativo.status, 200);
+        // cache: várias saídas seguidas conferem a chave e o comprovante uma vez só; trocar a chave confere de novo
+        const cache = await p.evaluate(k => {
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            const a = estatisticasConferenciaLicenca();
+            for (let i = 0; i < 3; i++) { gerarPranchasImpressao(); conferirLicencaParaSaida(); }
+            const b = estatisticasConferenciaLicenca();
+            const t0 = performance.now();
+            for (let i = 0; i < 20; i++) conferirLicencaParaSaida();
+            const ms = (performance.now() - t0) / 20;
+            localStorage.setItem('proeletrica_licenca', k.slice(0, 20) + (k[20] === 'A' ? 'B' : 'A') + k.slice(21));   // dados adulterados
+            const trocada = conferirLicencaParaSaida();
+            const c = estatisticasConferenciaLicenca();
+            localStorage.setItem('proeletrica_licenca', k);
+            return { novas: b.verificacoes - a.verificacoes, acertos: b.acertos - a.acertos, ms, depoisDaTroca: c.verificacoes - b.verificacoes, marcou: trocada.gratuita };
+        }, chave);
+        assert.ok(cache.novas <= 2, `conferências refeitas: ${cache.novas}`);
+        assert.ok(cache.acertos >= 4, `vindas do cache: ${cache.acertos}`);
+        assert.ok(cache.ms < 5, `conferência com cache em ${cache.ms.toFixed(2)} ms`);
+        assert.ok(cache.depoisDaTroca >= 1 && cache.marcou, 'chave trocada: conferida de novo e marcada');
+        // 16 dias depois, com o app aberto: o intervalo de poucas horas renova o comprovante sem reabrir
+        const antes = pedidos;
+        deslocamentoMs = 16 * 86400000;
+        await p.clock.fastForward(16 * 86400000);
+        await p.waitForFunction(t => (lerAtivacao() || {}).token !== t, ativo.token, { timeout: 10000 });
+        const depois = await p.evaluate(() => ({ ativo: estadoLicenca().ativo, expira: estadoLicenca().ativacao.ativacao.expira }));
+        assert.ok(pedidos > antes, 'pediu a renovação ao servidor');
+        assert.equal(depois.ativo, true);
+        assert.ok(depois.expira > new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10), depois.expira);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+});
+
+teste('relógio atrasado e versão nova: aviso sem travar; "Nova versão disponível — recarregar" quando o service worker baixa a versão', async () => {
+    const amanha = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    const novo = await abrirApp({}, { localStorageInicial: { proeletrica_maior_data: amanha } });
+    try {
+        const r = await novo.pagina.evaluate(() => {
+            selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+            gerarPranchasImpressao();
+            const aviso = (document.getElementById('avisoRelogioAtrasado') || {}).textContent || '';
+            abrirLicenca();
+            const naJanela = !!document.getElementById('avisoRelogioLicenca');
+            fecharLicenca();
+            const pend = coletarPendenciasProjeto().filter(p => /Relógio/.test(p.titulo)).map(p => `${p.nivel}:${p.titulo}`);
+            // service worker: só avisa quando a versão nova termina de baixar e já havia uma versão antes
+            const simular = havia => {
+                document.getElementById('avisoNovaVersao')?.remove();
+                const reg = new EventTarget(); reg.waiting = null; reg.installing = null;
+                observarAtualizacaoServiceWorker(reg, () => havia);
+                const nova = new EventTarget(); nova.state = 'installing';
+                reg.installing = nova; reg.dispatchEvent(new Event('updatefound'));
+                const baixando = !!document.getElementById('avisoNovaVersao');
+                nova.state = 'installed'; nova.dispatchEvent(new Event('statechange'));
+                const el = document.getElementById('avisoNovaVersao');
+                return { baixando, texto: el ? el.textContent.trim() : null, botao: el ? el.querySelector('button').textContent : null };
+            };
+            const versao = { atualizacao: simular(true), primeiraInstalacao: simular(false) };
+            document.getElementById('avisoNovaVersao')?.remove();
+            return { aviso, naJanela, pend, versao, pranchas: document.querySelectorAll('#containerPranchasImpressaoCompleta .folha-prancha-abnt').length };
+        });
+        assert.match(r.aviso, /relógio deste computador parece atrasado/);
+        assert.ok(r.naJanela);
+        assert.deepEqual(r.pend, ['aviso:Relógio do computador atrasado']);
+        assert.ok(r.pranchas > 0, 'o app continua gerando as saídas');
+        assert.deepEqual(r.versao.atualizacao, { baixando: false, texto: 'Nova versão disponívelRecarregar', botao: 'Recarregar' });
+        assert.equal(r.versao.primeiraInstalacao.texto, null);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
     }
 });
 

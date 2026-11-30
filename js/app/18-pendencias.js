@@ -69,6 +69,17 @@
                 if (!d.concessionaria.fonteCategorias) {
                     add('aviso', 'Padrão de entrada com valores de referência', `As categorias de ${d.concessionaria.nome} não foram conferidas com a norma oficial: confirme a categoria ${d.categoriaAtend.id} (${d.categoriaAtend.disj}, ${d.categoriaAtend.cabo}) na ${d.concessionaria.norma} vigente antes de aprovar o projeto.`, 'alimentador');
                 }
+                // fatores de demanda usados no projeto que ainda não vêm do PDF conferido da norma (norma > conhecido > referência)
+                if (d.fatores && d.fatores.pendentes.length) {
+                    const pend = d.fatores.pendentes;
+                    const como = d.fatores.via === 'distribuidora' ? 'valores de referência' : `valores de referência ${d.fatores.viaTexto}`;
+                    add('aviso', 'Fatores de demanda não conferidos com a norma', `${pend.length} fator(es) de ${d.concessionaria.nome} sem conferência no PDF da norma (${como}): ${pend.map(f => f.nome).join('; ')}. Confira com a norma da concessionária antes de aprovar o projeto.`, 'alimentador');
+                }
+            }
+            // relógio do computador que voltou no tempo (js/app/25-licenca.js): aviso, sem travar
+            if (typeof conferirRelogio === 'function') {
+                const rel = conferirRelogio();
+                if (rel.atrasado) add('aviso', 'Relógio do computador atrasado', textoRelogioAtrasado(rel), 'arquivos');
             }
             // tabela de preços com mais de 90 dias (js/app/24-precos-atualizacao.js)
             if (typeof Precos !== 'undefined' && typeof referenciaTabelaPrecos === 'function') {

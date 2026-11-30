@@ -229,3 +229,66 @@ test('ativação: configuração do servidor, par de chaves e gravação da chav
     const ignorado = fs.readFileSync(require.resolve('../.gitignore'), 'utf8');
     assert.ok(ignorado.includes('ativacao-chave-privada.pem') && ignorado.includes('servidor_ativacao/dados/'));
 });
+
+test('ativação: suporte — suspeitos em todas as licenças, anotação no "ver" e backup do arquivo de dados', async () => {
+    const { servico } = montar();
+    const k = chave();
+    await servico.ativar({ chave: k, dispositivo: { id: ID_A, nome: 'Escritório' } });
+    for (let i = 0; i < 9; i++) await servico.ativar({ chave: k, dispositivo: { id: ID_A }, renovacao: true });
+    await servico.ativar({ chave: chave({ id: 'L-2' }), dispositivo: { id: ID_B, nome: 'Casa' } });
+    const s = await servico.admin.suspeitos();
+    assert.deepEqual(s.corpo.suspeitos.map(x => [x.licenca, x.nome, x.renovacoes30]), [['L-1', 'Escritório', 10]]);
+    const anot = await servico.admin.anotacao('L-1', { texto: 'Cliente trocou de notebook em 11/2026\u0007' });
+    assert.equal(anot.corpo.anotacao, 'Cliente trocou de notebook em 11/2026');
+    assert.equal((await servico.admin.ver('L-1')).corpo.anotacao, 'Cliente trocou de notebook em 11/2026');
+    assert.equal((await servico.admin.anotacao('L-1', { texto: '' })).corpo.anotacao, '');
+    const b = await servico.admin.backup();
+    assert.deepEqual(Object.keys(b.corpo.licencas).sort(), ['L-1', 'L-2']);
+    assert.ok(Array.isArray(b.corpo.eventos) && b.corpo.versao === 1);
+
+    // a linha de comando do suporte (admin.js) falando com o servidor HTTP
+    const { principal, COMANDOS } = require('../servidor_ativacao/admin.js');
+    const adminToken = 'token-de-suporte-com-mais-de-24-caracteres';
+    const servidor = criarServidorHttp(criarAplicacao({ servico, adminToken, limitePorMinuto: 1000 }), {});
+    await new Promise(ok => servidor.listen(0, '127.0.0.1', ok));
+    const env = { SERVIDOR_ATIVACAO: `http://127.0.0.1:${servidor.address().port}`, ADMIN_TOKEN: adminToken };
+    const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'admin-'));
+    try {
+        const saida = [];
+        const rodar = async (...args) => { saida.length = 0; await principal(args, env, { escrever: l => saida.push(l) }); return saida.join('\n'); };
+        assert.match(await rodar('suspeitos'), /^L-1\t[0-9a-f]{16}\t10 renovações em 30 dias\tEscritório\tSilva Instalações$/);
+        assert.match(await rodar('anotar', 'L-1', 'Ligou', 'pedindo', 'mais', 'uma', 'vaga'), /Anotação: Ligou pedindo mais uma vaga/);
+        assert.match(await rodar('ver', 'L-1'), /Anotação: Ligou pedindo mais uma vaga[\s\S]*⚠ 10 renovações em 30 dias[\s\S]*suporte-anotacao/);
+        const arquivo = path.join(pasta, 'copia.json');
+        assert.match(await rodar('backup', arquivo), /Cópia salva em .*copia\.json \(2 licenças\)/);
+        assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(arquivo, 'utf8')).licencas).sort(), ['L-1', 'L-2']);
+        assert.match(await rodar('listar'), /L-1\t1\/2\tprofissional\tativa/);
+        await assert.rejects(rodar('apagar', 'L-1'), /Comando desconhecido/);
+        assert.deepEqual([...COMANDOS].sort(), ['anotar', 'backup', 'liberar', 'limite', 'listar', 'reativar', 'revogar', 'suspeitos', 'ver']);
+        const backupHttp = await fetch(`${env.SERVIDOR_ATIVACAO}/v1/admin/backup`, { headers: { Authorization: `Bearer ${adminToken}` } });
+        assert.match(backupHttp.headers.get('content-disposition'), /attachment; filename="ativacoes-backup-\d{4}-\d{2}-\d{2}\.json"/);
+        assert.equal((await fetch(`${env.SERVIDOR_ATIVACAO}/v1/admin/backup`)).status, 401);
+    } finally {
+        await new Promise(ok => servidor.close(ok));
+        fs.rmSync(pasta, { recursive: true, force: true });
+    }
+});
+
+test('guia do administrador: todo comando citado existe no admin.js, no scripts/licenca.js e no package.json', () => {
+    const guia = fs.readFileSync(path.join(__dirname, '..', 'servidor_ativacao', 'GUIA-DO-ADMINISTRADOR.md'), 'utf8');
+    const pacote = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    const admin = require('../servidor_ativacao/admin.js').COMANDOS;
+    const licenca = require('../scripts/licenca.js').COMANDOS;
+    const citados = { scripts: new Set(), admin: new Set(), licenca: new Set() };
+    for (const m of guia.matchAll(/npm run ([\w:-]+)(?: -- ([\w-]+))?/g)) {
+        citados.scripts.add(m[1]);
+        if (m[1] === 'ativacao:admin' && m[2]) citados.admin.add(m[2]);
+        if (m[1] === 'licenca' && m[2]) citados.licenca.add(m[2]);
+    }
+    for (const s of citados.scripts) assert.ok(pacote.scripts[s], `npm run ${s} não existe no package.json`);
+    for (const c of citados.admin) assert.ok(admin.includes(c), `ativacao:admin ${c} não existe no admin.js`);
+    for (const c of citados.licenca) assert.ok(licenca.includes(c), `licenca ${c} não existe no scripts/licenca.js`);
+    // o guia cobre todos os comandos do suporte
+    for (const c of admin) assert.ok(citados.admin.has(c), `o guia não explica "ativacao:admin -- ${c}"`);
+    assert.ok(citados.admin.size >= 9 && citados.licenca.size >= 3);
+});

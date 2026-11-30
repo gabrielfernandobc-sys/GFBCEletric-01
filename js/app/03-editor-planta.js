@@ -44,13 +44,18 @@
         // =========================================================================
         // ZOOM COM AJUSTE PROPORCIONAL DE TODOS OS LANÇAMENTOS (CÔMODOS, PONTOS, CABOS E TERRENO)
         // =========================================================================
+        // Limites do zoom (escala em px por metro): até 90 px/m ao aproximar; ao afastar, 15 px/m
+        // ou menos se for preciso para ver o lote inteiro (chácaras e lotes grandes no celular)
+        const ZOOM_ESCALA_MAXIMA = 90;
+        function limitesZoomCad() {
+            const caber = escalaParaCaberNaTela();
+            return { minimo: Math.max(2, Math.min(15, caber ? caber * 0.85 : 15)), maximo: ZOOM_ESCALA_MAXIMA };
+        }
+
         function ajustarZoomCad(fator, centroX = null, centroY = null) {
             const antigaEscala = state.escala || 35.0;
-            // Limites: até 90 px/m ao aproximar; ao afastar, 15 px/m ou menos se for
-            // preciso para ver o lote inteiro (chácaras e lotes grandes no celular)
-            const caber = escalaParaCaberNaTela();
-            const escalaMinima = Math.max(2, Math.min(15, caber ? caber * 0.85 : 15));
-            const novaEscala = Math.max(escalaMinima, Math.min(90, Math.round(antigaEscala * fator * 100) / 100));
+            const limites = limitesZoomCad();
+            const novaEscala = Math.max(limites.minimo, Math.min(limites.maximo, Math.round(antigaEscala * fator * 100) / 100));
             const ratio = novaEscala / antigaEscala;
 
             if (Math.abs(ratio - 1.0) < 0.001) return;
@@ -423,41 +428,70 @@
             desenharInstalacoes();
         }
 
-        // SUPORTE A ZOOM COM SCROLL DO MOUSE (WHEEL) NOS CANVASES
-        // Conforme solicitado: apenas dá zoom em tela cheia E se a tecla CTRL estiver apertada (CTRL + Scroll)
+        /** Enquadra a planta inteira (lote, cômodos do andar e quadro) no canvas visível, dentro dos limites do zoom. */
+        function enquadrarPlantaCad() {
+            const visivel = ['cadCanvas', 'instalacoesCanvas'].find(id => document.getElementById(id)?.offsetParent) || 'cadCanvas';
+            const caber = escalaParaCaberNaTela(visivel);
+            if (caber && state.escala) {
+                const limites = limitesZoomCad();
+                const alvo = Math.max(limites.minimo, Math.min(limites.maximo, caber));
+                if (Math.abs(alvo - state.escala) > 0.01) ajustarZoomCad(alvo / state.escala);
+            }
+            centralizarProjetoNoCanvas(visivel);
+            desenharCAD();
+            desenharInstalacoes();
+        }
+
+        /** Ponto do evento em coordenadas lógicas do canvas (as mesmas do desenho e dos cliques). */
+        function pontoLogicoNoCanvas(canvas, clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (clientX - rect.left) * larguraLogicaCanvas(canvas) / rect.width,
+                y: (clientY - rect.top) * alturaLogicaCanvas(canvas) / rect.height
+            };
+        }
+
+        /**
+         * Fator de zoom de um evento de roda: a roda do mouse anda ~100 por "dente" (fator ~1,12) e a
+         * pinça do touchpad chega como Ctrl + roda com passos pequenos e frequentes (zoom suave).
+         */
+        function fatorZoomRoda(e) {
+            const passo = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+            return Math.max(0.5, Math.min(2, Math.exp(-passo * 0.00113)));
+        }
+
+        // ZOOM COM CTRL + RODA (E PINÇA DO TOUCHPAD) SOBRE A PLANTA
+        // Ctrl + roda sobre o canvas: zoom centrado no cursor e sem ampliar a página (preventDefault só
+        // aqui dentro; fora da planta o navegador continua dando zoom na página). A roda sem Ctrl não muda.
         function habilitarZoomMouseWheel(canvasId) {
             const canvas = document.getElementById(canvasId);
-            if (!canvas) return;
+            if (!canvas || canvas.dataset.zoomRoda) return;
+            canvas.dataset.zoomRoda = '1';
 
             canvas.addEventListener('wheel', (e) => {
-                // Verifica se o canvas está em modo de tela cheia (variável global ou classe no container)
-                const container = canvas.closest('.viewport-fullscreen-mode');
-                const ehFullscreen = !!(typeof viewportFullscreenAtivo !== 'undefined' && viewportFullscreenAtivo) || !!container;
-                const segurandoCtrl = e.ctrlKey || e.metaKey;
-
-                // Se NÃO estiver em tela cheia, permite rolagem natural da página sem travar
-                if (!ehFullscreen) {
+                if (!(e.ctrlKey || e.metaKey)) {
+                    // em tela cheia, lembra como aproximar (sem mudar o comportamento da roda)
+                    if (canvas.closest('.viewport-fullscreen-mode')) mostrarDicaZoomFullscreen(canvas, 'Ctrl + roda do mouse (ou pinça) para aproximar e afastar');
                     return;
                 }
-
-                // Se estiver em tela cheia, só aplica zoom se CTRL estiver apertado
-                if (!segurandoCtrl) {
-                    e.preventDefault();
-                    mostrarDicaZoomFullscreen(canvas, 'Pressione CTRL + Scroll para aproximar/afastar');
-                    return;
-                }
-
-                // Em tela cheia + CTRL: executa o zoom suave centrado no cursor do mouse
                 e.preventDefault();
-                const rect = canvas.getBoundingClientRect();
-                const scaleX = larguraLogicaCanvas(canvas) / rect.width;
-                const scaleY = alturaLogicaCanvas(canvas) / rect.height;
-                const mouseX = (e.clientX - rect.left) * scaleX;
-                const mouseY = (e.clientY - rect.top) * scaleY;
-
-                const fator = e.deltaY < 0 ? 1.12 : 0.89;
-                ajustarZoomCad(fator, mouseX, mouseY);
+                const p = pontoLogicoNoCanvas(canvas, e.clientX, e.clientY);
+                ajustarZoomCad(fatorZoomRoda(e), p.x, p.y);
             }, { passive: false });
+
+            // Safari (macOS/iOS): a pinça chega como "gesture"; sem isto ela ampliaria a página
+            let escalaGesto = 1;
+            canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); escalaGesto = 1; }, { passive: false });
+            canvas.addEventListener('gesturechange', (e) => {
+                e.preventDefault();
+                const escala = Number(e.scale) || 1;
+                const fator = escala / escalaGesto;
+                escalaGesto = escala;
+                if (Math.abs(fator - 1) < 0.002) return;
+                const p = pontoLogicoNoCanvas(canvas, e.clientX, e.clientY);
+                ajustarZoomCad(fator, p.x, p.y);
+            }, { passive: false });
+            canvas.addEventListener('gestureend', (e) => { e.preventDefault(); }, { passive: false });
         }
 
         function mostrarDicaZoomFullscreen(canvas, mensagem) {
@@ -786,11 +820,15 @@
             let pinchInitialDist = null;
             let lastTouchDist = null;
             let touchPanLastPos = null;
+            // depois de um gesto de dois dedos, o dedo que fica na tela não desenha nem arrasta
+            // até todos os dedos saírem (senão a planta "pulava" ao terminar a pinça)
+            let gestoDoisDedos = false;
 
             canvas.addEventListener('touchstart', (e) => {
-                if (e.touches.length === 2) {
+                if (e.touches.length >= 2) {
                     // PINCH-TO-ZOOM & PAN COM 2 DEDOS (MOBILE / TABLET)
                     e.preventDefault();
+                    gestoDoisDedos = true;
                     const t1 = e.touches[0];
                     const t2 = e.touches[1];
                     pinchInitialDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
@@ -802,6 +840,7 @@
                     return;
                 }
                 if (e.touches.length === 1) {
+                    if (gestoDoisDedos) { e.preventDefault(); return; }
                     const t = e.touches[0];
                     const rect = canvas.getBoundingClientRect();
                     const scaleX = larguraLogicaCanvas(canvas) / rect.width;
@@ -838,7 +877,7 @@
             }, { passive: false });
 
             canvas.addEventListener('touchmove', (e) => {
-                if (e.touches.length === 2 && lastTouchDist && touchPanLastPos) {
+                if (e.touches.length >= 2 && lastTouchDist && touchPanLastPos) {
                     // EXECUTA PINCH TO ZOOM & PAN PROPORCIONAL COM 2 DEDOS
                     e.preventDefault();
                     const t1 = e.touches[0];
@@ -876,6 +915,7 @@
                     return;
                 }
                 if (e.touches.length === 1) {
+                    if (gestoDoisDedos) { e.preventDefault(); return; }
                     const t = e.touches[0];
                     const simulatedEvent = new MouseEvent('mousemove', {
                         clientX: t.clientX,
@@ -887,13 +927,16 @@
                 }
             }, { passive: false });
 
-            canvas.addEventListener('touchend', (e) => {
+            const fimToque = (e) => {
                 pinchInitialDist = null;
                 lastTouchDist = null;
                 touchPanLastPos = null;
+                if (e.touches.length === 0) gestoDoisDedos = false;
                 const simulatedEvent = new MouseEvent('mouseup', { bubbles: true });
                 canvas.dispatchEvent(simulatedEvent);
-            }, { passive: false });
+            };
+            canvas.addEventListener('touchend', fimToque, { passive: false });
+            canvas.addEventListener('touchcancel', fimToque, { passive: false });
         }
 
         // =========================================================================
@@ -1024,6 +1067,9 @@
             // Vincula touch nos canvases
             vincularEventosTouchCanvas('cadCanvas', false);
             vincularEventosTouchCanvas('instalacoesCanvas', true);
+            // Ctrl + roda e pinça do touchpad (zoom centrado no cursor)
+            habilitarZoomMouseWheel('cadCanvas');
+            habilitarZoomMouseWheel('instalacoesCanvas');
     
             const btns = document.querySelectorAll('.tab-btn');
             btns.forEach(btn => {

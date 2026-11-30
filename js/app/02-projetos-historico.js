@@ -121,6 +121,7 @@
                 // Infraestrutura Elétrica e Concessionária
                 tipoPassagemCabos: state.tipoPassagemCabos || 'teto',
                 concessionariaId: state.concessionariaId || 'cpfl',
+                ufProjeto: state.ufProjeto || null,
                 comprimentosManuaisCircuitos: JSON.parse(JSON.stringify(state.comprimentosManuaisCircuitos || {})),
                 cargasFormulario: JSON.parse(JSON.stringify(state.cargasFormulario || [])),
 
@@ -259,6 +260,7 @@
             } else if (snapshot.projeto && snapshot.projeto.concessionaria) {
                 state.concessionariaId = snapshot.projeto.concessionaria;
             }
+            state.ufProjeto = snapshot.ufProjeto && NBR5410.REGIAO_DA_UF[snapshot.ufProjeto] ? snapshot.ufProjeto : null;
             if (snapshot.comprimentosManuaisCircuitos) state.comprimentosManuaisCircuitos = JSON.parse(JSON.stringify(snapshot.comprimentosManuaisCircuitos));
             if (snapshot.cargasFormulario) state.cargasFormulario = JSON.parse(JSON.stringify(snapshot.cargasFormulario));
 
@@ -1022,16 +1024,29 @@
             if (modal) modal.classList.remove('hidden');
         }
 
-        /** Distribuidora e rede do novo projeto: começam com as do projeto atual. */
+        /** UF, distribuidora e rede do novo projeto: começam com as do projeto atual. */
         function preencherRedeNovoProjeto() {
+            const selU = document.getElementById('selNovoProjetoUf');
             const selC = document.getElementById('selNovoProjetoConcessionaria');
             const selR = document.getElementById('selNovoProjetoRede');
             if (!selC || !selR) return;
-            selC.innerHTML = Object.values(NBR5410.CONCESSIONARIAS)
-                .map(c => `<option value="${c.id}">${escHtml(c.nome)} — ${escHtml(c.ufs.join(', '))} (${escHtml(c.tensao)})${NBR5410.situacaoNorma(c).verificada ? ' — norma conferida' : ' — valores de referência'}</option>`).join('');
+            const uf = ufDoProjeto();
+            if (selU) { selU.innerHTML = opcoesUfHtml('UF da obra (opcional)'); selU.value = uf || ''; }
+            selC.innerHTML = opcoesDistribuidorasHtml(uf);
             selC.value = NBR5410.CONCESSIONARIAS[state.concessionariaId] ? state.concessionariaId : 'cpfl';
             selR.value = redeAtivaProjeto().id;
             atualizarDicaRedeNovoProjeto();
+        }
+
+        /** A UF sugere a distribuidora (a primeira que atende a UF) e a rede dela; o usuário confirma ou troca. */
+        function aoTrocarUfNovoProjeto() {
+            const selU = document.getElementById('selNovoProjetoUf');
+            const selC = document.getElementById('selNovoProjetoConcessionaria');
+            if (!selU || !selC) return;
+            const uf = selU.value || null;
+            selC.innerHTML = opcoesDistribuidorasHtml(uf);
+            if (uf) selC.value = NBR5410.distribuidoraSugerida(uf);
+            aoTrocarConcessionariaNovoProjeto();
         }
 
         /** Ao trocar a distribuidora, sugere a rede que ela atende (Celesc: 220/380 V; CPFL: 127/220 V). */
@@ -1054,10 +1069,17 @@
             const redes = NBR5410.redesDaConcessionaria(conc);
             const rede = NBR5410.obterRede(selR.value);
             const atende = redes.includes(rede.id);
+            const uf = (document.getElementById('selNovoProjetoUf') || {}).value || null;
+            const sugerida = uf ? NBR5410.distribuidoraSugerida(uf) : null;
+            const situacaoF = NBR5410.situacaoFatores(conc.id, uf);
+            const linhaUf = uf ? (conc.ufs.includes(uf)
+                ? `${sugerida === conc.id ? 'Sugerida para ' + escHtml(uf) + ' — confirme' : 'Atende ' + escHtml(uf)}. `
+                : `<span class="text-amber-300">${escHtml(conc.nome)} não atende ${escHtml(uf)}: confirme a distribuidora.</span> `) : '';
+            const linhaFatores = `<span id="lblFatoresNovoProjeto" class="block mt-0.5 ${situacaoF.origemGeral === 'norma' ? 'text-emerald-300' : 'text-amber-300'}">Fatores de demanda: ${escHtml(rotuloFatoresDistribuidora(conc.id, uf).replace(/^fatores: /, ''))}.</span>`;
             lbl.className = `sm:col-span-2 text-[11px] ${atende ? 'text-slate-400' : 'text-amber-300'}`;
-            lbl.innerHTML = atende
-                ? `<i class="fa-solid fa-circle-info text-sky-400"></i> ${escHtml(conc.nome)} atende em ${escHtml(redes.map(r => NBR5410.obterRede(r).rotulo).join(' ou '))}. Rede ${rede.rotulo}: TUGs e iluminação em ${rede.fn} V; aparelhos de 220 V ${rede.fn === 220 ? 'entre fase e neutro' : 'entre fases'}.`
-                : `<i class="fa-solid fa-triangle-exclamation"></i> ${escHtml(conc.nome)} informa ${escHtml(conc.tensao)}: confirme com a distribuidora se a rede ${rede.rotulo} existe no local.`;
+            lbl.innerHTML = (atende
+                ? `<i class="fa-solid fa-circle-info text-sky-400"></i> ${linhaUf}${escHtml(conc.nome)} atende em ${escHtml(redes.map(r => NBR5410.obterRede(r).rotulo).join(' ou '))}. Rede ${rede.rotulo}: TUGs e iluminação em ${rede.fn} V; aparelhos de 220 V ${rede.fn === 220 ? 'entre fase e neutro' : 'entre fases'}.`
+                : `<i class="fa-solid fa-triangle-exclamation"></i> ${linhaUf}${escHtml(conc.nome)} informa ${escHtml(conc.tensao)}: confirme com a distribuidora se a rede ${rede.rotulo} existe no local.`) + linhaFatores;
         }
 
         // Cores dos cartões de modelo (classes literais para o Tailwind compilado encontrar)
@@ -1131,7 +1153,8 @@
             const modalNP = document.getElementById('modalNovoProjeto');
             const escolhaRede = (modalNP && !modalNP.classList.contains('hidden')) ? {
                 conc: (document.getElementById('selNovoProjetoConcessionaria') || {}).value,
-                rede: (document.getElementById('selNovoProjetoRede') || {}).value
+                rede: (document.getElementById('selNovoProjetoRede') || {}).value,
+                uf: (document.getElementById('selNovoProjetoUf') || {}).value || null
             } : null;
 
             // Salva um ponto automático do projeto anterior se tiver cômodos
@@ -1181,6 +1204,7 @@
             state.automacao = null;               // automação do projeto anterior não vale para o novo
             if (escolhaRede) {
                 if (NBR5410.CONCESSIONARIAS[escolhaRede.conc]) state.concessionariaId = escolhaRede.conc;
+                state.ufProjeto = escolhaRede.uf && NBR5410.REGIAO_DA_UF[escolhaRede.uf] ? escolhaRede.uf : null;
                 if (escolhaRede.rede) obterParametrosNBR().redeTensao = NBR5410.obterRede(escolhaRede.rede).id;
                 if (typeof sincronizarControlesParametrosNBR === 'function') sincronizarControlesParametrosNBR();
             }

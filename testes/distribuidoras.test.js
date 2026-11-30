@@ -40,6 +40,6 @@ test('CEMIG ND-5.1: Tabela 10 aplica um só fator sobre toda a carga de ilumina�
     assert.equal(doisChuveiros.parcelaB.fd, 0.92);
     const dezesseisAr = Array.from({ length: 16 }, (_, i) => ({ nome: `Ar condicionado ${i}`, pot: 1000 }));
     assert.equal(N.calcularDemanda(1000, 0, dezesseisAr, 'trifasico', 'cemig').parcelaC.fd, 0.43);
-    // as outras distribuidoras continuam por faixas acumuladas
-    assert.ok(N.calcularDemanda(6000, 0, [], 'monofasico', 'cpfl').parcelaA.memoria.length > 1);
+    // a tabela genérica do app (referência nacional) continua por faixas acumuladas
+    assert.ok(N.calcularDemanda(6000, 0, [], 'monofasico', 'prodist_nacional').parcelaA.memoria.length > 1);
 });

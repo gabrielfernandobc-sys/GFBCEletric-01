@@ -31,7 +31,7 @@
      * Sempre aceitos: arquivo local, app instalado, localhost, 127.0.0.1, IPs da rede local e nomes .local.
      */
     const ORIGENS_AUTORIZADAS = Object.freeze([]);
-    const VERSAO_APP = '4.5.0';
+    const VERSAO_APP = '4.6.0';
     const DATA_VERSAO = '2026-11-29';
 
     /**
@@ -62,6 +62,13 @@
 
     /** Registro de mudanças (a mais nova primeiro): janela "Novidades" e seção do "Sobre". */
     const NOVIDADES = Object.freeze([
+        Object.freeze({ versao: '4.6.0', data: '2026-11-29', itens: Object.freeze([
+            'Zoom na planta com Ctrl + roda do mouse (ou pinça do touchpad) no ponto do cursor; no celular, pinça e arrasto com dois dedos sem ampliar a página; botão Enquadrar.',
+            'Fatores de demanda por distribuidora com a origem de cada valor: norma conferida (CEMIG ND-5.1 e Neoenergia DIS-NOR-030), valor conhecido ou valor de referência do grupo ou da região.',
+            'Novo Projeto: a UF da obra sugere a distribuidora; distribuidoras organizadas por região, UF e grupo econômico.',
+            'Memorial, quadro de cargas e pendências citam a fonte de cada fator de demanda.',
+            'Aviso de nova versão ao baixar a atualização, renovação da ativação com o app aberto e aviso de relógio do computador atrasado.'
+        ]) }),
         Object.freeze({ versao: '4.5.0', data: '2026-11-29', itens: Object.freeze([
             'Ativação online (quando a sua cópia usa): cada licença vale para um número de computadores (Profissional 2, Escritório 5, ou o da sua chave).',
             'Ative o computador uma vez com internet; depois o app funciona sem internet e renova a ativação sozinho quando houver conexão.',

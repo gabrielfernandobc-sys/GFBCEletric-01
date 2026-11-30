@@ -580,6 +580,7 @@
                                 <i class="fa-solid fa-magnifying-glass-minus"></i>
                             </button>
                             <button onclick="resetarZoomCad()" class="px-2 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-600 dark:text-amber-300 font-bold text-[10px] flex items-center justify-center transition active:scale-90" title="Centralizar e redefinir zoom padrão"><span class="lbl-zoom-cad-pct">100%</span></button>
+                            <button id="btnEnquadrarCad" onclick="enquadrarPlantaCad()" class="px-2 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[10px] flex items-center gap-1 transition active:scale-90" title="Enquadrar: ajusta a planta inteira à tela (zoom também com Ctrl + roda do mouse ou pinça)"><i class="fa-solid fa-vector-square"></i> <span class="hidden sm:inline">Enquadrar</span></button>
                             <div class="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
                             <button id="btnFullscreenCad" onclick="toggleFullscreenViewport('cad')" class="px-2.5 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition shadow active:scale-90" title="Expandir Planta Baixa 2D em Tela Cheia">
                                 <i class="fa-solid fa-expand"></i> <span class="hidden sm:inline text-[11px]">Tela Cheia</span>
@@ -656,7 +657,7 @@
                             </div>
                         </div>
 
-                        <canvas id="cadCanvas" width="900" height="520" class="w-full h-[520px]"></canvas>
+                        <canvas id="cadCanvas" width="900" height="520" class="w-full h-[520px] touch-none"></canvas>
                     </div>
 
                     <!-- BARRA DE STATUS DE TRANSIÇÕES COM LEGENDA TÉCNICA -->
@@ -844,6 +845,7 @@
                                 <i class="fa-solid fa-magnifying-glass-minus"></i>
                             </button>
                             <button onclick="resetarZoomCad()" class="px-2 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-600 dark:text-amber-300 font-bold text-[10px] flex items-center justify-center transition active:scale-90" title="100%"><span class="lbl-zoom-cad-pct">100%</span></button>
+                            <button id="btnEnquadrarInstalacoes" onclick="enquadrarPlantaCad()" class="px-2 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[10px] flex items-center gap-1 transition active:scale-90" title="Enquadrar: ajusta a planta inteira à tela (zoom também com Ctrl + roda do mouse ou pinça)"><i class="fa-solid fa-vector-square"></i> <span class="hidden sm:inline">Enquadrar</span></button>
                             <button onclick="centralizarProjetoNoCanvas('instalacoesCanvas'); desenharInstalacoes();" class="px-2 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-600 dark:text-sky-300 font-bold text-[10px] flex items-center gap-1 transition active:scale-90" title="Centralizar Desenho na Tela"><i class="fa-solid fa-arrows-to-dot"></i> <span class="hidden sm:inline">Centralizar</span></button>
                             <div class="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
                             <button id="btnFullscreenInstalacoes" onclick="toggleFullscreenViewport('instalacoes')" class="px-2.5 h-7 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition shadow active:scale-90" title="Expandir Passagem de Cabos e Eletrodutos em Tela Cheia">
@@ -851,7 +853,7 @@
                             </button>
                         </div>
 
-                        <canvas id="instalacoesCanvas" width="1120" height="620" class="w-full h-[620px] cursor-crosshair"></canvas>
+                        <canvas id="instalacoesCanvas" width="1120" height="620" class="w-full h-[620px] cursor-crosshair touch-none"></canvas>
 
                         <div id="dicaModoInstalacoes" class="absolute bottom-14 left-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2 pointer-events-none shadow-lg">
                             <i class="fa-solid fa-info-circle text-sky-500"></i>
@@ -4581,6 +4583,10 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block min-w-0 sm:col-span-2">
+                        <span class="block font-bold text-slate-300 mb-1.5">Estado (UF) da obra — sugere a distribuidora:</span>
+                        <select id="selNovoProjetoUf" onchange="aoTrocarUfNovoProjeto()" class="w-full max-w-full bg-slate-950 border border-slate-700 text-white rounded-xl p-3 outline-none focus:ring-1 focus:ring-emerald-400"></select>
+                    </label>
                     <label class="block min-w-0">
                         <span class="block font-bold text-slate-300 mb-1.5">Distribuidora de energia:</span>
                         <select id="selNovoProjetoConcessionaria" onchange="aoTrocarConcessionariaNovoProjeto()" class="w-full max-w-full truncate bg-slate-950 border border-slate-700 text-white rounded-xl p-3 outline-none focus:ring-1 focus:ring-emerald-400"></select>

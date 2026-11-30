@@ -163,4 +163,7 @@ async function principal(argv) {
 
 if (require.main === module) principal(process.argv.slice(2)).catch(e => { console.error('Erro:', e.message); process.exitCode = 1; });
 
-module.exports = { criarParDeChaves, gravarChavePublicaNoCodigo, gravarChaveAtivacaoNoCodigo, emitir, revogarNoCodigo, arquivoVersionavel };
+/** Comandos aceitos (o teste do GUIA-DO-ADMINISTRADOR.md confere que todo comando citado existe). */
+const COMANDOS = Object.freeze(['criar-chaves', 'criar-chaves-ativacao', 'emitir', 'conferir', 'revogar']);
+
+module.exports = { COMANDOS, criarParDeChaves, gravarChavePublicaNoCodigo, gravarChaveAtivacaoNoCodigo, emitir, revogarNoCodigo, arquivoVersionavel };

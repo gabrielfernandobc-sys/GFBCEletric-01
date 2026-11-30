@@ -14,6 +14,10 @@
         const CHAVE_DISPOSITIVO = 'proeletrica_dispositivo';
         const CHAVE_ATIVACAO = 'proeletrica_ativacao';
         const TEMPO_LIMITE_ATIVACAO_MS = 10000;
+        // sessões longas: confere a renovação a cada poucas horas com o app aberto (só fala com o servidor se precisar)
+        const INTERVALO_RENOVACAO_ATIVACAO_MS = 3 * 3600000;
+        // maior data já vista neste computador (relógio que volta no tempo: aviso, sem travar)
+        const CHAVE_MAIOR_DATA = 'proeletrica_maior_data';
         let _estadoLicenca = { configurado: Licenca.chavePublicaConfigurada(), valida: false, licenca: null, motivo: null, conferida: false };
         let _conferenciaLicenca = null;
         // última resposta do servidor de ativação (lista de computadores da licença) e pedido em andamento
@@ -81,12 +85,37 @@
             } catch (e) { /* vale só nesta sessão */ }
         }
 
+        // Cache das conferências (cada uma custa ~22 ms em JavaScript puro): o resultado vale enquanto a
+        // chave, o comprovante, o computador e o dia não mudarem — trocar qualquer um deles confere de novo.
+        const _cacheConferencia = { licenca: null, ativacao: null, verificacoes: 0, acertos: 0 };
+        function hojeIso() { return new Date().toISOString().slice(0, 10); }
+        function verificarLicencaComCache(chave) {
+            const k = `${chave}|${hojeIso()}`;
+            if (_cacheConferencia.licenca && _cacheConferencia.licenca.k === k) { _cacheConferencia.acertos++; return _cacheConferencia.licenca.r; }
+            _cacheConferencia.verificacoes++;
+            const r = Licenca.verificarSincrono(chave);
+            _cacheConferencia.licenca = { k, r };
+            return r;
+        }
+        function verificarAtivacaoComCache(token, licencaId, dispositivoId) {
+            const k = `${token}|${licencaId}|${dispositivoId}|${hojeIso()}`;
+            if (_cacheConferencia.ativacao && _cacheConferencia.ativacao.k === k) { _cacheConferencia.acertos++; return _cacheConferencia.ativacao.r; }
+            _cacheConferencia.verificacoes++;
+            const r = Licenca.verificarAtivacaoSincrona(token, { licencaId, dispositivoId });
+            _cacheConferencia.ativacao = { k, r };
+            return r;
+        }
+        /** Quantas conferências foram feitas de fato e quantas vieram do cache (diagnóstico e testes). */
+        function estatisticasConferenciaLicenca() {
+            return { verificacoes: _cacheConferencia.verificacoes, acertos: _cacheConferencia.acertos };
+        }
+
         /** Confere o comprovante de ativação deste computador para a licença (síncrono, sem internet). */
         function conferirAtivacaoDeste(licenca) {
             if (!ativacaoExigida()) return { exigida: false, valida: true };
             if (!licenca) return { exigida: true, valida: false, motivo: null };
             const reg = lerAtivacao() || {};
-            const r = Licenca.verificarAtivacaoSincrona(reg.token, { licencaId: licenca.id, dispositivoId: dispositivoAtual().id });
+            const r = verificarAtivacaoComCache(reg.token, licenca.id, dispositivoAtual().id);
             const saida = Object.assign({ exigida: true, desativado: !!reg.desativado }, r);
             if (!r.valida && reg.desativado && reg.motivo) saida.motivo = reg.motivo;
             return saida;
@@ -140,7 +169,7 @@
         function conferirLicencaParaSaida() {
             const origem = conferirOrigem();
             const configurado = Licenca.chavePublicaConfigurada();
-            const r = configurado ? Licenca.verificarSincrono(lerChaveLicencaArmazenada()) : { valida: false };
+            const r = configurado ? verificarLicencaComCache(lerChaveLicencaArmazenada()) : { valida: false };
             let licenca = configurado && r.valida ? r.licenca : null;
             let naoAtivado = false;
             if (licenca && !conferirAtivacaoDeste(licenca).valida) { licenca = null; naoAtivado = true; }
@@ -286,8 +315,41 @@
             if (a.valida && !a.renovar) return null;
             return ativarComputador({ silenciosa: true, renovacao: true });
         }
-        document.addEventListener('proeletrica:pronto', () => { sincronizarAtivacao(); });
+        document.addEventListener('proeletrica:pronto', () => {
+            sincronizarAtivacao();
+            setInterval(() => { sincronizarAtivacao(); }, INTERVALO_RENOVACAO_ATIVACAO_MS);
+        });
         window.addEventListener('online', () => { sincronizarAtivacao(); });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizarAtivacao(); });
+
+        // ---------------------------------------------------------------- relógio atrasado
+        /**
+         * Guarda a maior data já vista e compara com a de hoje: relógio que voltou mais de 1 dia no tempo
+         * gera aviso (no topo, na janela Licença e nas pendências), sem travar nada.
+         */
+        function conferirRelogio() {
+            const hoje = hojeIso();
+            let maior = null;
+            try { maior = localStorage.getItem(CHAVE_MAIOR_DATA); } catch (e) { maior = null; }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(maior || '')) maior = null;
+            const atrasado = !!maior && Licenca.somarDias(hoje, 1) < maior;
+            if (!maior || hoje > maior) { try { localStorage.setItem(CHAVE_MAIOR_DATA, hoje); } catch (e) { /* sem localStorage */ } }
+            return { atrasado, hoje, maior: maior && maior > hoje ? maior : hoje };
+        }
+        function textoRelogioAtrasado(r) {
+            return `O relógio deste computador parece atrasado: hoje ele marca ${r.hoje.split('-').reverse().join('/')}, mas o app já foi usado aqui em ${r.maior.split('-').reverse().join('/')}. Acerte a data e a hora do sistema (as datas dos documentos e da licença dependem dela).`;
+        }
+        document.addEventListener('proeletrica:pronto', () => {
+            const r = conferirRelogio();
+            if (!r.atrasado || document.getElementById('avisoRelogioAtrasado')) return;
+            const barra = document.createElement('div');
+            barra.id = 'avisoRelogioAtrasado';
+            barra.setAttribute('role', 'status');
+            barra.className = 'no-print fixed top-14 left-1/2 -translate-x-1/2 z-[65] bg-amber-950/95 border border-amber-500 text-amber-100 text-[11px] rounded-2xl shadow-2xl px-4 py-2 flex items-center gap-3 max-w-[92vw]';
+            barra.innerHTML = `<i class="fa-solid fa-clock text-amber-400"></i><span>${escHtml(textoRelogioAtrasado(r))}</span><button type="button" class="text-amber-300 hover:text-white" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>`;
+            barra.querySelector('button').onclick = () => barra.remove();
+            document.body.appendChild(barra);
+        });
 
         async function ativarLicenca(texto) {
             const r = await Licenca.verificar(texto);
@@ -401,6 +463,7 @@
             const l = e.licenca;
             const exigida = ativacaoExigida();
             corpo.innerHTML = `
+                ${conferirRelogio().atrasado ? `<p id="avisoRelogioLicenca" class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-200"><i class="fa-solid fa-clock"></i> ${escHtml(textoRelogioAtrasado(conferirRelogio()))}</p>` : ''}
                 <section class="rounded-xl border ${e.valida ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-amber-500/40 bg-amber-500/10'} p-3 text-[11px] text-slate-200 space-y-1">
                     ${e.plano === 'sem-licenciamento'
                         ? '<p>O licenciamento ainda não foi configurado nesta cópia do app: tudo funciona sem chave.</p>'
