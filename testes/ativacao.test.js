@@ -292,3 +292,20 @@ test('guia do administrador: todo comando citado existe no admin.js, no scripts/
     for (const c of admin) assert.ok(citados.admin.has(c), `o guia não explica "ativacao:admin -- ${c}"`);
     assert.ok(citados.admin.size >= 9 && citados.licenca.size >= 3);
 });
+
+test('ativação: atrás de proxy, o limite por IP usa o último X-Forwarded-For (o primeiro o cliente forja)', async () => {
+    const { servico } = montar();
+    const app = criarAplicacao({ servico, limitePorMinuto: 2 });
+    const servidor = criarServidorHttp(app, { trustProxy: true });
+    await new Promise(ok => servidor.listen(0, '127.0.0.1', ok));
+    const base = `http://127.0.0.1:${servidor.address().port}`;
+    try {
+        const pedir = (i, real) => fetch(`${base}/v1/saude`, { headers: { 'X-Forwarded-For': `10.0.0.${i}, ${real}` } });
+        assert.equal((await pedir(1, '203.0.113.9')).status, 200);
+        assert.equal((await pedir(2, '203.0.113.9')).status, 200);
+        assert.equal((await pedir(3, '203.0.113.9')).status, 429, 'IP falso na frente não escapa do limite');
+        assert.equal((await pedir(4, '203.0.113.10')).status, 200, 'outro cliente real tem a própria cota');
+    } finally {
+        await new Promise(ok => servidor.close(ok));
+    }
+});
