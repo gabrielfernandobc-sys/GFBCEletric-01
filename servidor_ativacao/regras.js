@@ -21,6 +21,9 @@ const { registrarEvento } = require('./armazenamento.js');
 const DIA_MS = 86400000;
 const ID_DISPOSITIVO = /^[A-Za-z0-9_-]{8,64}$/;
 const ID_LICENCA = /^[A-Za-z0-9._-]{1,40}$/;
+// nomes que, como chave de objeto, chegam ao protótipo (dados.licencas['__proto__'] é Object.prototype)
+const IDS_RESERVADOS = new Set(['__proto__', 'constructor', 'prototype', 'hasOwnProperty', 'toString', 'valueOf']);
+const idLicencaValido = id => typeof id === 'string' && ID_LICENCA.test(id) && !IDS_RESERVADOS.has(id);
 // renovações de um mesmo computador em 30 dias acima disto: indício de comprovante copiado para outras máquinas
 const RENOVACOES_SUSPEITAS = 8;
 const MAXIMO_REMOVIDOS = 200;
@@ -31,7 +34,9 @@ function referencia(licencaId, dispositivoId) {
 }
 
 function limparNome(nome) {
-    return String(nome || '').replace(/[\u0000-\u001f\u007f<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Computador sem nome';
+    // controles C0/C1 (sequências de terminal no admin.js), marcas de direção do texto (nome invertido na
+    // lista) e os caracteres que abririam HTML
+    return String(nome || '').replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Computador sem nome';
 }
 
 function inteiro(valor, padrao, minimo, maximo) {
@@ -70,8 +75,12 @@ function criarServico(config) {
         registrarEvento(dados, Object.assign({ em: agoraIso(), tipo, licenca: licencaId }, ref ? { ref } : {}, extra || {}));
     }
 
+    /** Registro da licença só se for do próprio objeto (nunca do protótipo). */
+    const registroExistente = id => (idLicencaValido(id) && Object.prototype.hasOwnProperty.call(dados.licencas, id) ? dados.licencas[id] : undefined);
+
     function registro(licencaId, licenca) {
-        let r = dados.licencas[licencaId];
+        if (!idLicencaValido(licencaId)) throw new Error('Número de licença inválido.');
+        let r = registroExistente(licencaId);
         if (!r) {
             r = dados.licencas[licencaId] = { titular: '', plano: '', computadores: null, validade: null, limiteAdmin: null, revogada: false, dispositivos: [], desativacoes: [], removidos: [], criadoEm: agoraIso() };
         }
@@ -114,10 +123,10 @@ function criarServico(config) {
 
     async function conferirChave(chave) {
         if (typeof chave !== 'string' || !chave || chave.length > 2000) return { erro: erro(400, 'pedido_invalido', 'Chave de licença ausente ou inválida.') };
-        const revogadasServidor = Object.keys(dados.licencas).filter(id => dados.licencas[id].revogada);
+        const revogadasServidor = Object.keys(dados.licencas).filter(id => registroExistente(id) && dados.licencas[id].revogada);
         const r = await Licenca.verificar(chave, { chavePublica: chavePublicaLicenca, hoje: hoje(), subtle, revogadas: Licenca.LICENCAS_REVOGADAS.concat(revogadasServidor) });
         if (!r.valida) return { erro: erro(403, /revogada/.test(r.motivo || '') ? 'revogada' : 'licenca_invalida', r.motivo || 'Chave de licença inválida.') };
-        if (!ID_LICENCA.test(r.licenca.id)) return { erro: erro(403, 'licenca_invalida', 'Chave sem número de licença válido: peça uma nova chave ao suporte.') };
+        if (!idLicencaValido(r.licenca.id)) return { erro: erro(403, 'licenca_invalida', 'Chave sem número de licença válido: peça uma nova chave ao suporte.') };
         return { licenca: r.licenca };
     }
 
@@ -232,6 +241,8 @@ function criarServico(config) {
         };
     }
 
+    const idInvalido = id => (idLicencaValido(id) ? null : erro(400, 'pedido_invalido', 'Número de licença inválido.'));
+
     const admin = {
         listar() {
             const licencas = Object.keys(dados.licencas).sort().map(id => {
@@ -242,7 +253,7 @@ function criarServico(config) {
             return Promise.resolve(resposta(200, { licencas }));
         },
         ver(id) {
-            const r = dados.licencas[id];
+            const r = registroExistente(id);
             if (!r) return Promise.resolve(erro(404, 'nao_encontrada', `Nenhuma ativação registrada para a licença nº ${id}.`));
             const eventos = dados.eventos.filter(e => e.licenca === id).slice(-100);
             return Promise.resolve(resposta(200, Object.assign(detalhe(id, r), { eventos })));
@@ -260,6 +271,7 @@ function criarServico(config) {
         /** corpo: { texto } — anotação do suporte na licença (vazio apaga), mostrada no "ver". */
         async anotacao(id, corpo) {
             const texto = String((corpo && corpo.texto) || '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 500);
+            if (idInvalido(id)) return idInvalido(id);
             const r = registro(id);
             r.anotacao = texto;
             evento('suporte-anotacao', id);
@@ -272,7 +284,7 @@ function criarServico(config) {
         },
         /** corpo: { ref? } — sem ref, solta todos os computadores e zera as trocas (recomeço). Não conta troca. */
         async liberar(id, corpo) {
-            const r = dados.licencas[id];
+            const r = registroExistente(id);
             if (!r) return erro(404, 'nao_encontrada', `Nenhuma ativação registrada para a licença nº ${id}.`);
             const ref = corpo && corpo.ref ? String(corpo.ref) : null;
             if (ref) {
@@ -291,6 +303,7 @@ function criarServico(config) {
         async limite(id, corpo) {
             const valor = corpo ? corpo.computadores : undefined;
             if (valor !== null && !(Number.isInteger(valor) && valor >= 1 && valor <= 1000)) return erro(400, 'pedido_invalido', 'computadores: inteiro de 1 a 1000, ou null para voltar ao limite da chave.');
+            if (idInvalido(id)) return idInvalido(id);
             const r = registro(id);
             r.limiteAdmin = valor;
             evento('suporte-limite', id, null, { computadores: valor });
@@ -299,6 +312,7 @@ function criarServico(config) {
         },
         /** Bloqueia a licença: nenhum computador ativa nem renova (os já ativados param quando o comprovante vencer). */
         async revogar(id) {
+            if (idInvalido(id)) return idInvalido(id);
             const r = registro(id);
             r.revogada = true;
             evento('suporte-revogou', id);
@@ -306,6 +320,7 @@ function criarServico(config) {
             return resposta(200, detalhe(id, r));
         },
         async reativar(id) {
+            if (idInvalido(id)) return idInvalido(id);
             const r = registro(id);
             r.revogada = false;
             evento('suporte-reativou', id);

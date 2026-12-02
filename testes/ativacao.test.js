@@ -309,3 +309,36 @@ test('ativação: atrás de proxy, o limite por IP usa o último X-Forwarded-For
         await new Promise(ok => servidor.close(ok));
     }
 });
+
+test('ativação: números de licença que chegariam ao protótipo (__proto__, constructor) são recusados', async () => {
+    const { servico } = montar();
+    // chave assinada com id "__proto__": não ocupa vaga nem polui Object.prototype
+    const r = await servico.ativar({ chave: chave({ id: '__proto__' }), dispositivo: { id: ID_A, nome: 'x' } });
+    assert.equal(r.status, 403);
+    assert.equal(({}).titular, undefined);
+    assert.equal(({}).dispositivos, undefined);
+    // suporte: o mesmo vale para as rotas de administração
+    for (const id of ['__proto__', 'constructor', 'prototype']) {
+        assert.equal((await servico.admin.ver(id)).status, 404, id);
+        assert.equal((await servico.admin.liberar(id, {})).status, 404, id);
+        assert.equal((await servico.admin.revogar(id)).status, 400, id);
+        assert.equal((await servico.admin.limite(id, { computadores: 3 })).status, 400, id);
+        assert.equal((await servico.admin.anotacao(id, { texto: 'x' })).status, 400, id);
+    }
+    assert.equal(({}).revogada, undefined);
+    assert.equal(({}).limiteAdmin, undefined);
+    assert.deepEqual((await servico.admin.listar()).corpo.licencas, []);
+});
+
+test('ativação: nome do computador sem controles de terminal nem marcas de direção do texto', () => {
+    assert.equal(limparNome('Note\u009b31m\u001b[2J <b>"x"</b>'), 'Note31m[2J bx/b');
+    assert.equal(limparNome('abc‮gpj.exe'), 'abcgpj.exe');
+});
+
+test('ativação: o admin só manda o token por HTTPS (ou para este computador)', () => {
+    const { conferirEndereco } = require('../servidor_ativacao/admin.js');
+    assert.throws(() => conferirEndereco('http://ativacao.exemplo.com.br'), /https/);
+    assert.throws(() => conferirEndereco('nao é endereço'), /inválido/);
+    assert.equal(conferirEndereco('https://ativacao.exemplo.com.br').hostname, 'ativacao.exemplo.com.br');
+    assert.equal(conferirEndereco('http://127.0.0.1:8787').hostname, '127.0.0.1');
+});
