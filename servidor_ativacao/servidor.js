@@ -22,7 +22,8 @@
      TROCAS_POR_30_DIAS              3    (desativações por licença em 30 dias)
      LIMITE_POR_MINUTO               30   (pedidos por IP por minuto)
      ADMIN_TOKEN                     liga as rotas de suporte (24+ caracteres aleatórios)
-     TRUST_PROXY                     1 para usar o IP de X-Forwarded-For (atrás de proxy)
+     TRUST_PROXY                     1 para usar o IP de X-Forwarded-For (atrás de proxy; vale o último
+                                     valor, o que o proxy acrescentou — o primeiro o cliente pode forjar)
    ============================================================================= */
 'use strict';
 const http = require('http');
@@ -164,7 +165,7 @@ function criarServidorHttp(aplicacao, opcoes) {
         req.on('error', () => { recusado = true; });
         req.on('end', async () => {
             if (recusado) return;
-            const encaminhado = trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
+            const encaminhado = trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : '';
             const r = await aplicacao.responder({
                 metodo: req.method, caminho: req.url, cabecalhos: req.headers,
                 corpo: Buffer.concat(partes).toString('utf8'), ip: encaminhado || req.socket.remoteAddress

@@ -25,6 +25,9 @@
 
     /**
      * Bibliotecas e seus arquivos, na ordem em que precisam ser executados.
+     * `integridade`: hash SRI (sha384) de cada CDN — o navegador recusa o arquivo se a CDN entregar
+     * outra coisa (CDN invadida ou trocada). É o hash da cópia em libs/, idêntica à publicada no npm
+     * (three@0.128.0 e xlsx 0.20.2); um teste confere que os hashes batem com as cópias locais.
      * `pronto(g)`: a biblioteca já está disponível no escopo global `g`.
      * `opcional`: sem ele a biblioteca ainda funciona (OrbitControls só gira a câmera com o mouse).
      */
@@ -33,11 +36,13 @@
             descricao: 'Motor da maquete 3D (three.js r128)',
             arquivos: Object.freeze([
                 Object.freeze({
-                    fontes: Object.freeze(['libs/three.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js']),
+                    fontes: Object.freeze(['libs/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js']),
+                    integridade: Object.freeze({ 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js': 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu' }),
                     pronto: g => typeof g.THREE !== 'undefined'
                 }),
                 Object.freeze({
                     fontes: Object.freeze(['libs/OrbitControls.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js']),
+                    integridade: Object.freeze({ 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js': 'sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf' }),
                     pronto: g => !!(g.THREE && g.THREE.OrbitControls),
                     opcional: true
                 })
@@ -48,6 +53,7 @@
             arquivos: Object.freeze([
                 Object.freeze({
                     fontes: Object.freeze(['libs/xlsx.full.min.js', 'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js']),
+                    integridade: Object.freeze({ 'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js': 'sha384-gx12pQMMYnabkTgbCHqqrT65RwDnXI/f/dU2H9JUmT0KUeiMF5bf+yroQBmX0Nuk' }),
                     pronto: g => typeof g.XLSX !== 'undefined'
                 })
             ])
@@ -72,9 +78,15 @@
         const libs = op.bibliotecas || BIBLIOTECAS;
         const promessas = {};
 
-        function injetar(src) {
+        function injetar(src, integridade) {
             return new Promise((resolve, reject) => {
                 const s = doc.createElement('script');
+                // CDN: só executa se o arquivo for exatamente o esperado (SRI); sem hash, CDN não é usada
+                if (/^https?:/i.test(src)) {
+                    if (!integridade) { reject(new Error(`Sem hash de integridade para ${src}`)); return; }
+                    s.integrity = integridade;
+                    s.crossOrigin = 'anonymous';
+                }
                 let relogio = null;
                 const terminar = (erro) => {
                     if (relogio) clearTimeout(relogio);
@@ -97,7 +109,7 @@
             let ultimoErro = null;
             for (const src of arq.fontes) {
                 try {
-                    await injetar(src);
+                    await injetar(src, arq.integridade && arq.integridade[src]);
                     if (arq.pronto(g)) return;
                     ultimoErro = new Error(`${src} carregou, mas a biblioteca não ficou disponível`);
                 } catch (e) { ultimoErro = e; }

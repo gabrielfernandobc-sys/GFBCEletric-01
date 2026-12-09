@@ -148,13 +148,13 @@ class ChromeDevToolsClient:
 def verificar_ou_iniciar_servidor():
     """Garante que o servidor_local.py está ativo."""
     try:
-        urllib.request.urlopen(f"http://127.0.0.1:{PORTA_SERVIDOR}/api/status", timeout=1.0)
+        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORTA_SERVIDOR}/api/status", headers={"X-ProEletrica-App": "1"}), timeout=1.0)
         return None
     except Exception:
         proc = subprocess.Popen([sys.executable, "servidor_local.py"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(30):
             try:
-                urllib.request.urlopen(f"http://127.0.0.1:{PORTA_SERVIDOR}/api/status", timeout=0.5)
+                urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORTA_SERVIDOR}/api/status", headers={"X-ProEletrica-App": "1"}), timeout=0.5)
                 break
             except Exception:
                 time.sleep(0.2)
@@ -266,9 +266,9 @@ def executar_suite_testes():
                 ("Exportação Excel (.xlsx com SheetJS)", "typeof exportarParaExcel === 'function' ? 'SheetJS integrado OK' : 'Ausente'"),
             ]),
             ("8. PERSISTÊNCIA & SERVIDOR LOCAL REST", [
-                ("Status da API Servidor Local", "(async function(){ const r = await fetch('/api/status'); const j = await r.json(); return 'Servidor ' + j.status + ', ' + j.total_projetos + ' projetos salvos'; })()"),
-                ("Gravação de Projeto na Pasta projetos/", "(async function(){ const r = await fetch('/api/projetos/salvar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nomeArquivo: 'Projeto_Validacao_Suite', projeto: {nome: 'Projeto Validacao Suite'}, estado: exportarSnapshotEstado()})}); const j = await r.json(); return j.sucesso ? 'Salvo com sucesso: ' + j.arquivo : 'Erro'; })()"),
-                ("Exclusão de Arquivo Temporário", "(async function(){ const r = await fetch('/api/projetos/excluir', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({arquivo: 'Projeto_Validacao_Suite.proeletrica'})}); const j = await r.json(); return j.sucesso ? 'Excluído com sucesso' : 'Erro'; })()"),
+                ("Status da API Servidor Local", "(async function(){ const r = await fetchServidorLocal('/api/status'); const j = await r.json(); return 'Servidor ' + j.status + ', ' + j.total_projetos + ' projetos salvos'; })()"),
+                ("Gravação de Projeto na Pasta projetos/", "(async function(){ const r = await fetchServidorLocal('/api/projetos/salvar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nomeArquivo: 'Projeto_Validacao_Suite', projeto: {nome: 'Projeto Validacao Suite'}, estado: exportarSnapshotEstado()})}); const j = await r.json(); return j.sucesso ? 'Salvo com sucesso: ' + j.arquivo : 'Erro'; })()"),
+                ("Exclusão de Arquivo Temporário", "(async function(){ const r = await fetchServidorLocal('/api/projetos/excluir', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({arquivo: 'Projeto_Validacao_Suite.proeletrica'})}); const j = await r.json(); return j.sucesso ? 'Excluído com sucesso' : 'Erro'; })()"),
                 ("Preservação Fiel do Lote no Salvamento/Restauração", "(function(){ state.terreno = {ativo: true, largura: 5.0, comprimento: 25.0, recuoFrontal: 4.0, recuoLateral: 0, recuoFundos: 3.0, x: 60, y: 60, customizado: true}; const snap = exportarSnapshotEstado(); state.terreno = null; restaurarSnapshotEstado(snap); return (state.terreno && state.terreno.largura === 5.0 && state.terreno.comprimento === 25.0) ? 'Lote 5x25m preservado integralmente' : 'Falha'; })()"),
             ]),
             ("9. LIMITES DAS NORMAS BRASILEIRAS (NBR 5410)", [

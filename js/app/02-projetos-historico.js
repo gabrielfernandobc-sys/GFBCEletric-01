@@ -45,17 +45,27 @@
             return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
         }
 
-        const _MAPA_TEXTO_SEGURO = { '<': '‹', '>': '›', '"': '”', "'": '’', '`': 'ˋ' };
+        // Também neutraliza:
+        //  - "&" que começa uma referência de caractere (&#39; &quot; &lt;...): dentro de um atributo
+        //    onclick="f('...')" o navegador decodifica a referência ANTES de rodar o JavaScript, e um
+        //    &#39; virava uma aspa de verdade, saindo da string;
+        //  - "\" (barra invertida): em onclick="f('a\', 'b')" ela escapa a aspa e junta os argumentos.
+        // A exceção das imagens (data URL) vale só para data URL em base64, que não tem nenhum
+        // caractere perigoso — antes qualquer texto começando com "data:" passava sem tratamento.
+        const _MAPA_TEXTO_SEGURO = { '<': '‹', '>': '›', '"': '”', "'": '’', '`': 'ˋ', '\\': '∖', '&': '＆' };
+        const _DATA_URL_BASE64 = /^data:[A-Za-z0-9.+/-]+(;[A-Za-z0-9.+=-]+)*;base64,[A-Za-z0-9+/=]*$/;
         function textoSeguro(v) {
-            if (typeof v !== 'string' || v.startsWith('data:')) return v;
-            return v.replace(/[<>"'`]/g, c => _MAPA_TEXTO_SEGURO[c]);
+            if (typeof v !== 'string' || _DATA_URL_BASE64.test(v)) return v;
+            return v.replace(/[<>"'`\\]|&(?=[#A-Za-z])/g, c => _MAPA_TEXTO_SEGURO[c]);
         }
+        // chaves que mexeriam no protótipo dos objetos do estado (arquivo de projeto adulterado)
+        const _CHAVES_PROIBIDAS = new Set(['__proto__', 'constructor', 'prototype']);
         function sanitizarTextosProfundo(v) {
             if (typeof v === 'string') return textoSeguro(v);
             if (Array.isArray(v)) return v.map(sanitizarTextosProfundo);
             if (v && typeof v === 'object') {
                 const o = {};
-                Object.keys(v).forEach(k => { o[textoSeguro(k)] = sanitizarTextosProfundo(v[k]); });
+                Object.keys(v).forEach(k => { if (!_CHAVES_PROIBIDAS.has(k)) o[textoSeguro(k)] = sanitizarTextosProfundo(v[k]); });
                 return o;
             }
             return v;
@@ -1342,7 +1352,8 @@
         async function fetchServidorLocal(url, opcoes = {}, tentativa = 0) {
             let pin = null;
             try { pin = sessionStorage.getItem(CHAVE_PIN_SERVIDOR); } catch (e) { pin = null; }
-            const headers = Object.assign({}, opcoes.headers || {}, pin ? { 'X-ProEletrica-Pin': pin } : {});
+            // X-ProEletrica-App: o servidor local recusa chamadas à API sem ele (proteção contra CSRF)
+            const headers = Object.assign({}, opcoes.headers || {}, { 'X-ProEletrica-App': '1' }, pin ? { 'X-ProEletrica-Pin': pin } : {});
             const resp = await fetch(url, Object.assign({}, opcoes, { headers }));
             if (resp.status === 401 && tentativa < 3) {
                 let dados = {};
