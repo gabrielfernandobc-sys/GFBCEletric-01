@@ -18,6 +18,7 @@ import tempfile
 import shutil
 import hmac
 import secrets
+import re
 import threading
 import time
 from urllib.parse import unquote, parse_qs, urlparse, quote
@@ -52,6 +53,26 @@ ARQUIVOS_DESENVOLVIMENTO = {
     'tailwind.src.css'
 }
 
+# Pastas servidas (o resto só pela API ou nada). Lista do que PODE, e não do que não pode: no
+# Windows o disco ignora maiúsculas, pontos no fim e aceita nomes curtos (SERVID~1), e uma lista
+# de proibidos era contornada com /SERVIDOR_ATIVACAO/..., /projetos./... ou /SERVID~1/...
+PASTAS_ESTATICAS = {'css', 'js', 'libs'}
+# Cada parte do caminho: letras, números, "_", "-" e pontos no meio (nada de "..", "~", ":", "\\",
+# espaço ou ponto no fim).
+PARTE_CAMINHO_SEGURA = re.compile(r'^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$')
+
+
+def caminho_estatico_permitido(caminho):
+    """O arquivo do app pode ser servido? (caminho já decodificado, começando por /)"""
+    partes = [p for p in caminho.split('/') if p]
+    if not partes or any(not PARTE_CAMINHO_SEGURA.match(p) for p in partes):
+        return False
+    if len(partes) > 1 and partes[0] not in PASTAS_ESTATICAS:
+        return False
+    if partes[-1].lower() in ARQUIVOS_DESENVOLVIMENTO:
+        return False
+    return os.path.splitext(partes[-1])[1].lower() in EXTENSOES_ESTATICAS
+
 os.makedirs(PASTA_PROJETOS, exist_ok=True)
 
 # ---------------------------------------------------------------------------
@@ -64,18 +85,29 @@ os.makedirs(PASTA_PROJETOS, exist_ok=True)
 CABECALHO_PIN = 'X-ProEletrica-Pin'
 MAX_TENTATIVAS_PIN = 8
 BLOQUEIO_PIN_SEGUNDOS = 300
+# Somando todos os aparelhos: quem troca de IP na rede não ganha tentativas novas.
+# Passou disto dentro de BLOQUEIO_PIN_SEGUNDOS, a rede toda espera (este computador continua usando).
+MAX_FALHAS_PIN_GLOBAIS = 40
+
+# Cabeçalho que o app manda em toda chamada à API. Um formulário ou imagem de outro site não
+# consegue mandar cabeçalho próprio, e um fetch de outro site com ele precisa da pré-verificação
+# CORS (OPTIONS), que este servidor recusa: barra CSRF mesmo com Origin "null" (iframe sandbox).
+CABECALHO_APP = 'X-ProEletrica-App'
 
 
 class ControleAcesso:
     """Regras de acesso à API: este computador sempre; outros aparelhos só no modo rede e com o PIN."""
 
-    def __init__(self, modo_rede=False, pin=None, max_tentativas=MAX_TENTATIVAS_PIN, bloqueio_segundos=BLOQUEIO_PIN_SEGUNDOS, relogio=time.monotonic):
+    def __init__(self, modo_rede=False, pin=None, max_tentativas=MAX_TENTATIVAS_PIN, bloqueio_segundos=BLOQUEIO_PIN_SEGUNDOS, relogio=time.monotonic,
+                 max_falhas_globais=MAX_FALHAS_PIN_GLOBAIS):
         self.modo_rede = bool(modo_rede)
         self.pin = str(pin) if pin else None
         self.max_tentativas = max_tentativas
         self.bloqueio_segundos = bloqueio_segundos
+        self.max_falhas_globais = max_falhas_globais
         self.relogio = relogio
         self._falhas = {}          # ip → (tentativas erradas, bloqueado até)
+        self._falhas_globais = []  # momentos das tentativas erradas de todos os aparelhos
         self._trava = threading.Lock()
 
     @staticmethod
@@ -96,11 +128,17 @@ class ControleAcesso:
             tentativas, ate = self._falhas.get(ip, (0, 0))
             if ate and agora < ate:
                 return False, 429, f'Muitas tentativas com PIN errado: aguarde {int(ate - agora) + 1} s.'
-            if pin_enviado and hmac.compare_digest(str(pin_enviado).strip(), self.pin):
+            self._falhas_globais = [t for t in self._falhas_globais if agora - t < self.bloqueio_segundos]
+            if len(self._falhas_globais) >= self.max_falhas_globais:
+                espera = int(self._falhas_globais[0] + self.bloqueio_segundos - agora) + 1
+                return False, 429, f'Muitas tentativas com PIN errado na rede: aguarde {espera} s.'
+            enviado = str(pin_enviado).strip().encode('utf-8') if pin_enviado else b''
+            if enviado and hmac.compare_digest(enviado, self.pin.encode('utf-8')):
                 self._falhas.pop(ip, None)
                 return True, 200, 'pin'
             if not pin_enviado:
                 return False, 401, 'PIN necessário para acessar os projetos pela rede.'
+            self._falhas_globais.append(agora)
             tentativas += 1
             ate = agora + self.bloqueio_segundos if tentativas >= self.max_tentativas else 0
             self._falhas[ip] = (0 if ate else tentativas, ate)
@@ -297,17 +335,25 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             self.responder_json(status, {'sucesso': False, 'erro': motivo, 'precisaPin': status == 401})
         return ok
 
-    def validar_origem(self):
+    def validar_origem(self, api=False):
         """Recusa requisições vindas de outros sites (CSRF) e Hosts desconhecidos.
-        Retorna True se a requisição pode prosseguir; caso contrário já respondeu 403."""
+        Na API exige também o cabeçalho do app (CABECALHO_APP) e recusa Origin "null" e
+        Sec-Fetch-Site cross-site. Retorna True se pode prosseguir; caso contrário já respondeu 403."""
         host = self.headers.get('Host', '')
         if not host_permitido(host):
             self.responder_json(403, {'sucesso': False, 'erro': 'Host não permitido.'})
             return False
         origem = self.headers.get('Origin')
+        if origem == 'null' and api:
+            self.responder_json(403, {'sucesso': False, 'erro': 'Origem não permitida.'})
+            return False
         if origem and origem != 'null':
             if urlparse(origem).netloc.lower() != host.lower():
                 self.responder_json(403, {'sucesso': False, 'erro': 'Origem não permitida.'})
+                return False
+        if api:
+            if self.headers.get('Sec-Fetch-Site', '').lower() == 'cross-site' or self.headers.get(CABECALHO_APP) != '1':
+                self.responder_json(403, {'sucesso': False, 'erro': 'Pedido de fora do app recusado.'})
                 return False
         return True
 
@@ -325,11 +371,12 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(corpo)
 
     def do_GET(self):
-        if not self.validar_origem():
-            return
         parsed = urlparse(self.path)
         caminho = unquote(parsed.path)
-        if caminho.startswith('/api/') and not self.autorizar_api():
+        api = caminho.startswith('/api/')
+        if not self.validar_origem(api):
+            return
+        if api and not self.autorizar_api():
             return
 
         # Rota de status do servidor e pasta
@@ -419,15 +466,10 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             self.path = '/index.html'
             caminho = '/index.html'
 
-        # Arquivos estáticos: bloqueia pastas/arquivos ocultos (.git, .env), a pasta
-        # de projetos (acessível apenas pela API), as pastas de desenvolvimento
-        # (node_modules, scripts, testes, servidor_ativacao, normas) e extensões fora da lista permitida.
-        partes = [p for p in caminho.split('/') if p]
-        ext = os.path.splitext(caminho)[1].lower()
-        if (any(p.startswith('.') for p in partes)
-                or (partes and partes[0] in ('projetos', 'node_modules', 'scripts', 'testes', 'dist', 'servidor_ativacao', 'normas'))
-                or (partes and partes[-1].lower() in ARQUIVOS_DESENVOLVIMENTO)
-                or ext not in EXTENSOES_ESTATICAS):
+        # Arquivos estáticos: só os da raiz e das pastas do app (css, js, libs), com nomes simples e
+        # extensões da lista. Ficam de fora .git, projetos (só pela API), scripts, testes,
+        # servidor_ativacao, normas, node_modules, dist e os arquivos de desenvolvimento.
+        if not caminho_estatico_permitido(caminho):
             self.send_error(404, 'Arquivo não encontrado')
             return
 
@@ -437,11 +479,13 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
         self.send_error(405)
 
     def do_POST(self):
-        if not self.validar_origem():
-            return
         parsed = urlparse(self.path)
         caminho = unquote(parsed.path)
-        if caminho.startswith('/api/') and not self.autorizar_api():
+        # Só a API aceita POST: recusa antes de ler o corpo (até 50 MB) de quem nem passou pelo PIN
+        if not caminho.startswith('/api/'):
+            self.responder_json(404, {'sucesso': False, 'erro': 'Rota não encontrada'})
+            return
+        if not self.validar_origem(True) or not self.autorizar_api():
             return
 
         try:

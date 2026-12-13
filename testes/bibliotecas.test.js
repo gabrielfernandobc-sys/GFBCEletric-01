@@ -15,9 +15,11 @@ const raiz = path.join(__dirname, '..');
 function ambiente(comportamento) {
     const g = {};
     const injetados = [];
+    const scripts = [];
     const head = {
         appendChild(s) {
             injetados.push(s.src);
+            scripts.push(s);
             s.parentNode = head;
             setTimeout(() => {
                 const c = comportamento(s.src);
@@ -29,7 +31,7 @@ function ambiente(comportamento) {
         removeChild(s) { s.parentNode = null; }
     };
     const documento = { head, createElement: () => ({}) };
-    return { g, injetados, documento };
+    return { g, injetados, scripts, documento };
 }
 const defineThree = g => { g.THREE = { REVISION: '128' }; };
 const defineOrbit = g => { g.THREE.OrbitControls = function () {}; };
@@ -58,7 +60,7 @@ test('bibliotecas: sem a cópia local usa a CDN; se tudo falhar, rejeita e a pr�
     });
     const c = criarCarregador(amb.g, { documento: amb.documento });
     semRede = true;
-    await assert.rejects(c.carregar('three'), /Não foi possível carregar https:\/\/cdnjs/);
+    await assert.rejects(c.carregar('three'), /Não foi possível carregar https:\/\/cdn\.jsdelivr/);
     assert.equal(c.estado().three, 'não carregada');
     semRede = false;
     assert.equal(await c.carregar('three'), true);
@@ -108,4 +110,23 @@ test('bibliotecas: SheetJS 0.20.2 distribuído sem alterações (SHA-256 registr
     assert.match(arquivo.toString('utf8', 0, 200), /SheetJS/);
     assert.ok(arquivo.includes('version="0.20.2"'), 'versão do SheetJS');
     assert.match(fs.readFileSync(path.join(raiz, 'libs', 'LICENSE-sheetjs.txt'), 'utf8'), /Apache License\s+Version 2\.0/);
+});
+
+test('bibliotecas: toda CDN reserva tem hash SRI igual ao da cópia em libs/ e o script injetado o leva', async () => {
+    const crypto = require('crypto');
+    Object.values(BIBLIOTECAS).forEach(lib => lib.arquivos.forEach(a => {
+        const local = a.fontes.find(f => !/^https?:/.test(f));
+        const hash = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(path.join(__dirname, '..', local))).digest('base64');
+        a.fontes.filter(f => /^https?:/.test(f)).forEach(cdn => assert.equal((a.integridade || {})[cdn], hash, cdn));
+    }));
+    const amb = ambiente(src => (src.startsWith('libs/') ? 'erro' : (/three\.min/.test(src) ? defineThree : defineOrbit)));
+    const c = criarCarregador(amb.g, { documento: amb.documento });
+    await c.carregar('three');
+    const cdn = amb.scripts.filter(s => /^https:/.test(s.src));
+    assert.ok(cdn.length >= 1);
+    cdn.forEach(s => { assert.match(s.integrity, /^sha384-/); assert.equal(s.crossOrigin, 'anonymous'); });
+    // CDN sem hash não é usada
+    const amb2 = ambiente(() => defineThree);
+    const c2 = criarCarregador(amb2.g, { documento: amb2.documento, bibliotecas: { t: { arquivos: [{ fontes: ['https://cdn.exemplo/x.js'], pronto: g => !!g.THREE }] } } });
+    await assert.rejects(c2.carregar('t'), /Sem hash de integridade/);
 });

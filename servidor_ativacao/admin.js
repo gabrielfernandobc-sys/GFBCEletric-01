@@ -21,7 +21,19 @@ const path = require('path');
 /** Comandos aceitos (o teste do GUIA-DO-ADMINISTRADOR.md confere que todo comando citado existe). */
 const COMANDOS = Object.freeze(['listar', 'ver', 'suspeitos', 'liberar', 'limite', 'anotar', 'revogar', 'reativar', 'backup']);
 
+/** O token de administração só vai por HTTPS (ou para este computador, em testes). */
+function conferirEndereco(servidor) {
+    let u;
+    try { u = new URL(servidor); } catch (e) { throw new Error(`SERVIDOR_ATIVACAO inválido: ${servidor}`); }
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) {
+        throw new Error('SERVIDOR_ATIVACAO precisa ser https:// — o ADMIN_TOKEN não pode passar pela internet sem criptografia.');
+    }
+    return u;
+}
+
 async function chamar(servidor, token, metodo, caminho, corpo) {
+    conferirEndereco(servidor);
     const r = await fetch(new URL(caminho, servidor), {
         method: metodo,
         headers: Object.assign({ Authorization: `Bearer ${token}` }, corpo ? { 'Content-Type': 'application/json' } : {}),
@@ -99,4 +111,4 @@ async function principal(argv, env, opcoes) {
 
 if (require.main === module) principal(process.argv.slice(2), process.env).catch(e => { console.error('Erro:', e.message); process.exitCode = 1; });
 
-module.exports = { principal, chamar, COMANDOS };
+module.exports = { principal, chamar, conferirEndereco, COMANDOS };

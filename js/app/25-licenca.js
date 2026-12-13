@@ -437,8 +437,8 @@
                         <span><strong>${escHtml(d.nome)}</strong>${d.este ? ' <span class="text-emerald-300">(este computador)</span>' : ''}
                             <span class="block text-[10px] text-slate-500">ativado em ${escHtml(dataBr(d.ativadoEm))} • vale até ${escHtml(dataBr(d.expira))}</span></span>
                         ${d.este ? '' : (a.valida
-                            ? `<button type="button" onclick="desativarOutroComputador('${escHtml(d.ref)}')" class="${botao} bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Desativar</button>`
-                            : `<button type="button" onclick="usarVagaDoComputador('${escHtml(d.ref)}')" class="${botao} bg-amber-500 hover:bg-amber-400 text-slate-950">Usar a vaga deste</button>`)}
+                            ? `<button type="button" onclick="desativarOutroComputador(${argJsEmAtributo(d.ref)})" class="${botao} bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Desativar</button>`
+                            : `<button type="button" onclick="usarVagaDoComputador(${argJsEmAtributo(d.ref)})" class="${botao} bg-amber-500 hover:bg-amber-400 text-slate-950">Usar a vaga deste</button>`)}
                     </li>`).join('')}</ul>`
                 : `<button type="button" onclick="carregarComputadores()" class="${botao} bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"><i class="fa-solid fa-desktop"></i> Ver os computadores da licença</button>`;
             return `

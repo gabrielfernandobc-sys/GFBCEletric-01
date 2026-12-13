@@ -64,7 +64,7 @@ node servidor_ativacao/servidor.js
 | `TROCAS_POR_30_DIAS` | `3` | Desativações por licença a cada 30 dias. |
 | `LIMITE_POR_MINUTO` | `30` | Pedidos por IP por minuto. |
 | `ADMIN_TOKEN` | — | Liga as rotas de suporte. Use 24 ou mais caracteres aleatórios. |
-| `TRUST_PROXY` | — | Use `1` atrás de proxy reverso, para limitar os pedidos pelo IP real (`X-Forwarded-For`). |
+| `TRUST_PROXY` | — | Use `1` atrás de proxy reverso, para limitar os pedidos pelo IP real (último valor de `X-Forwarded-For`, o que o proxy acrescenta; o primeiro pode ser forjado pelo cliente). |
 | `CHAVE_PUBLICA_LICENCA` | — | JWK das licenças, se `js/licenca.js` não for junto. |
 
 Ao iniciar, o servidor confere se a chave privada corresponde à chave pública gravada em

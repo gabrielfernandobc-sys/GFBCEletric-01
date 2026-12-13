@@ -948,8 +948,10 @@ teste('pranchas: sem responsável técnico saem como estudo preliminar; com nome
 teste('servidor local no modo rede: o app pede o PIN uma vez e repete a chamada com ele', async () => {
     const pedidos = [];
     await app.pagina.route('**/api/projetos', rota => {
-        const pin = rota.request().headers()['x-proeletrica-pin'];
+        const cab = rota.request().headers();
+        const pin = cab['x-proeletrica-pin'];
         pedidos.push(pin || null);
+        if (cab['x-proeletrica-app'] !== '1') return rota.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ sucesso: false, erro: 'Pedido de fora do app recusado.' }) });
         if (pin !== '482913') return rota.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ sucesso: false, erro: 'PIN necessário para acessar os projetos pela rede.', precisaPin: true }) });
         return rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sucesso: true, projetos: [{ arquivo: 'Obra.proeletrica', nome: 'Obra do celular', tamanho_bytes: 1000, modificado_em: '29/11/2026 10:00:00', timestamp: 1, resumo: {} }], pasta: 'projetos' }) });
     });
@@ -977,6 +979,44 @@ teste('servidor local no modo rede: o app pede o PIN uma vez e repete a chamada 
     } finally {
         await app.pagina.unroute('**/api/projetos');
     }
+});
+
+teste('arquivo de projeto adulterado não executa código (data:, entidades HTML e barra invertida)', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        window.__xss = 0;
+        const ativo = state.pavimentoAtivoId;
+        const comodo = (id, nome) => ({ id, nome, pavimentoId: ativo, x: 60, y: 60, largura: 3, comprimento: 3, area: 9, perimetro: 12, tipo: 'sala' });
+        const snapshot = JSON.parse(JSON.stringify(exportarSnapshotEstado()));
+        snapshot.comodos = [
+            comodo('c1', 'data:<img src=x onerror="window.__xss=1">'),   // texto começando com data: (zero clique)
+            comodo('&#39;);window.__xss=2;//', 'Sala')                    // entidade que vira aspa dentro do onclick
+        ];
+        restaurarSnapshotEstado(snapshot);
+        trocarAba('instalacoes');
+        await new Promise(ok => setTimeout(ok, 300));
+        document.querySelectorAll('#listaComodos [onclick*="toggleFixarComodos"]').forEach(b => b.click());
+        // barra invertida: em f('a\', 'b') ela juntaria os dois argumentos e o resto viraria código
+        const div = document.createElement('div');
+        div.innerHTML = `<button onclick="togglePavimentoUnidade('${textoSeguro('\\')}', '${textoSeguro(');window.__xss=3;//')}', false)">x</button>`;
+        document.body.appendChild(div);
+        try { div.querySelector('button').click(); } catch (e) { /* só importa se o código injetado rodou */ }
+        div.remove();
+        // chave __proto__ num JSON de projeto não muda o protótipo do objeto restaurado
+        const limpo = sanitizarTextosProfundo(JSON.parse('{"a":1,"__proto__":{"poluido":true}}'));
+        return {
+            xss: window.__xss, nome: state.comodos[0].nome, botoes: document.querySelectorAll('#listaComodos [onclick*="toggleFixarComodos"]').length,
+            prototipo: Object.getPrototypeOf(limpo) === Object.prototype && limpo.poluido === undefined,
+            imagem: textoSeguro('data:image/png;base64,iVBORw0KGgo=')
+        };
+    });
+    errosNovos();
+    assert.equal(r.xss, 0, 'nenhum código do arquivo executou');
+    assert.equal(r.botoes, 2, 'os botões dos dois cômodos foram clicados');
+    assert.ok(!r.nome.includes('<'), 'o nome que começava com data: também é tratado');
+    assert.ok(r.prototipo);
+    assert.equal(r.imagem, 'data:image/png;base64,iVBORw0KGgo=', 'imagem em data URL base64 continua intacta');
+    await app.pagina.evaluate(() => { selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto(); });
+    errosNovos();
 });
 
 teste('sobre e suporte: versão, licenças, registro de erros e relatório (sem o projeto, salvo se pedido)', async () => {
