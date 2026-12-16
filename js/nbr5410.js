@@ -261,12 +261,14 @@
     }
 
     /**
-     * Corrente de projeto da carga (A): monofásica ou bifásica Ib = P / V;
-     * trifásica equilibrada Ib = P / (√3 · V), com V a tensão entre fases.
+     * Corrente de projeto da carga (A): monofásica ou bifásica Ib = P / (V · cos φ);
+     * trifásica equilibrada Ib = P / (√3 · V · cos φ), com V a tensão entre fases.
+     * Sem `fp`, cos φ = 1 (potência já em VA).
      */
-    function correnteDaCarga(potW, tensaoV, fases) {
+    function correnteDaCarga(potW, tensaoV, fases, fp) {
         const P = Number(potW) || 0, V = Number(tensaoV) || 220;
-        return Number(fases) === 3 ? P / (Math.sqrt(3) * V) : P / V;
+        const cosFi = Number(fp) > 0 && Number(fp) <= 1 ? Number(fp) : 1;
+        return Number(fases) === 3 ? P / (Math.sqrt(3) * V * cosFi) : P / (V * cosFi);
     }
 
     /** Rede de BT pelo id ('127/220' | '220/380') ou pelas premissas; padrão 127/220 V. */
@@ -356,6 +358,17 @@
     }
 
     /**
+     * cos φ adotado para um aparelho cadastrado pela potência ativa (W): 1 nas cargas
+     * resistivas e nos carregadores veiculares (cadastrados pela corrente, P = V · I, com
+     * cos φ ≈ 1); 0,95 nas demais — o mesmo fator da demanda (kVA = kW / 0,95).
+     */
+    function fatorPotenciaCarga(nome) {
+        const n = (nome || '').toLowerCase();
+        if (ehCargaResistiva(n) || n.includes('carregador veicular') || n.includes('wallbox') || correntePorFaseNoNome(n) !== null) return 1;
+        return FATOR_POTENCIA_RESIDENCIAL;
+    }
+
+    /**
      * Cabo e disjuntor iniciais de um circuito TUE em função da corrente de projeto.
      * @param {number} ib Corrente de projeto (A)
      * @returns {{cabo: string, disj: string}}
@@ -368,8 +381,8 @@
         else if (ib <= 17.5) { cabo = '2.5 mm²'; disj = '20 A'; }
         else if (ib <= 24) { cabo = '4.0 mm²'; disj = '25 A'; }
         else if (ib <= 32) { cabo = '6.0 mm²'; disj = '32 A'; }
-        else if (ib <= 41) { cabo = '10.0 mm²'; disj = '40 A'; }
-        else if (ib <= 57) { cabo = '16.0 mm²'; disj = '50 A'; }
+        else if (ib <= 40) { cabo = '10.0 mm²'; disj = '40 A'; }   // Ib ≤ In: o disjuntor nunca abaixo da corrente
+        else if (ib <= 50) { cabo = '16.0 mm²'; disj = '50 A'; }
         else { cabo = '25.0 mm²'; disj = '63 A'; }
         return { cabo, disj };
     }
@@ -387,13 +400,18 @@
      *   Detalhado (opcoes.metodo = 'detalhado'):
      *     ΔV = k · L · Ib · (ρθ / S · cos φ + X · sen φ), k = 2 ou √3, ρθ na temperatura de serviço
      *     da isolação (70 °C PVC, 90 °C EPR/XLPE) e X = 0,08 mΩ/m a partir de 25 mm²
+     *   Duas fases e neutro equilibrado (opcoes.duasFasesNeutro, bifásico de rede trifásica, fases
+     *   a 120°): o neutro leva a corrente de uma fase (|I_R + I_S| = Ib) e a queda fase-neutro é a
+     *   projeção de Z · (2 · I_R + I_S) = √3 · Ib · Z ∠∓30° sobre a tensão da fase:
+     *     simplificado: ΔV = 1,5 · ρ · L · Ib / S  (tensaoV = fase-neutro)
+     *     detalhado:    ΔV = √3 · L · Ib · max[R · cos(φ ∓ 30°) + X · sen(φ ∓ 30°)] — a pior das duas fases
      * @param {number} [fases=1] 3 para circuito trifásico
-     * @param {Object} [opcoes] { metodo: 'simplificado'|'detalhado', isolacao: 'pvc'|'epr', fp: 0..1, k }
+     * @param {Object} [opcoes] { metodo: 'simplificado'|'detalhado', isolacao: 'pvc'|'epr', fp: 0..1, k, duasFasesNeutro }
      * @returns {{volts: number, pct: number, metodo: string, rho: number, reatancia: number, fp: number}}
      */
     function calcularQuedaTensao(ib, comprimentoM, secaoMm2, tensaoV, fases, opcoes) {
         const op = opcoes || {};
-        const k = op.k !== undefined ? op.k : (Number(fases) === 3 ? Math.sqrt(3) : 2);
+        const k = op.duasFasesNeutro ? 1.5 : (op.k !== undefined ? op.k : (Number(fases) === 3 ? Math.sqrt(3) : 2));
         if (op.metodo !== 'detalhado') {
             const volts = (k * RESISTIVIDADE_COBRE_70C * comprimentoM * ib) / secaoMm2;
             return { volts, pct: (volts / tensaoV) * 100, metodo: 'simplificado', rho: RESISTIVIDADE_COBRE_70C, reatancia: 0, fp: 1 };
@@ -402,7 +420,15 @@
         const fp = Math.min(1, Math.max(0, op.fp === undefined ? 1 : Number(op.fp)));
         const sen = Math.sqrt(1 - fp * fp);
         const x = secaoMm2 >= SECAO_MINIMA_REATANCIA ? REATANCIA_CONDUTOR_OHM_M : 0;
-        const volts = k * comprimentoM * ib * (rho / secaoMm2 * fp + x * sen);
+        const r = rho / secaoMm2;
+        let volts;
+        if (op.duasFasesNeutro) {
+            const phi = Math.acos(fp), d = Math.PI / 6;
+            const pior = Math.max(r * Math.cos(phi - d) + x * Math.sin(phi - d), r * Math.cos(phi + d) + x * Math.sin(phi + d));
+            volts = Math.sqrt(3) * comprimentoM * ib * pior;
+        } else {
+            volts = k * comprimentoM * ib * (r * fp + x * sen);
+        }
         return { volts, pct: (volts / tensaoV) * 100, metodo: 'detalhado', rho, reatancia: x, fp };
     }
 
@@ -564,7 +590,7 @@
 
         // 3. Queda de tensão (método das premissas: simplificado, padrão, ou detalhado)
         const distParaDeltaV = circ.ehManual ? circ.rota : (circ.distanciaCritica || circ.rota);
-        const opQueda = { metodo: op.metodoQueda, isolacao: isolacao.id, fp: ehCargaResistiva(circ.nome) ? 1 : FATOR_POTENCIA_RESIDENCIAL };
+        const opQueda = { metodo: op.metodoQueda, isolacao: isolacao.id, fp: fatorPotenciaCarga(circ.nome) };
         let queda = calcularQuedaTensao(ibReal, distParaDeltaV, SECOES_PADRONIZADAS[idx], circ.tensao, fases, opQueda);
         while (arredondar(queda.pct) > QUEDA_TENSAO_MAX_PCT && idx < SECOES_PADRONIZADAS.length - 1) {
             idx++;
@@ -1597,8 +1623,10 @@
         const ib = sVA / (nFases * vFN);                     // carga equilibrada entre as fases
         const tres = sist !== 'monofasico';                  // F+F+N ou 3F: 3 condutores carregados
         const iz = s => izTabela(s, tres ? 3 : 2, isolacao.id) * fct;
-        // monofásico: ida e volta; equilibrado: neutro sem corrente, queda fase-neutro
-        const opQueda = { metodo: p.metodoQueda, isolacao: isolacao.id, fp: FATOR_POTENCIA_RESIDENCIAL, k: sist === 'monofasico' ? 2 : 1 };
+        // queda fase-neutro: monofásico, ida e volta (k = 2); trifásico equilibrado, neutro sem
+        // corrente (k = 1); bifásico (2F+N, fases a 120°), o neutro leva a corrente de uma fase
+        // e a queda é 1,5 × a de um condutor (ver calcularQuedaTensao)
+        const opQueda = { metodo: p.metodoQueda, isolacao: isolacao.id, fp: FATOR_POTENCIA_RESIDENCIAL, k: sist === 'monofasico' ? 2 : 1, duasFasesNeutro: sist === 'bifasico' };
         const queda = s => calcularQuedaTensao(ib, L, s, vFN, 1, opQueda).pct;
         const limite = Math.max(0.5, QUEDA_TENSAO_TOTAL_MAX_PCT - (Number(p.quedaTerminalMaxPct) || 0));
         const alertas = [];
@@ -1836,6 +1864,7 @@
         secaoProtecao,
         formatarSecao,
         ehCargaResistiva,
+        fatorPotenciaCarga,
         selecionarProtecaoTUE,
         calcularQuedaTensao,
         ALTURAS_PONTO,

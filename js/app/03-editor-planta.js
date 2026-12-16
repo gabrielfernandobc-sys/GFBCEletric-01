@@ -1098,11 +1098,12 @@
 
         // Sugestão de proteção e bitola para um aparelho, calculada pela NBR 5410 com as
         // premissas do projeto (FCA/FCT) e trecho curto (a queda de tensão real depende da rota)
-        function sugestaoProtecaoAparelho(pot, tensao, fases) {
+        function sugestaoProtecaoAparelho(pot, tensao, fases, nome) {
             const tri = Number(fases) === 3;
             const rede = redeAtivaProjeto();
             const v = NBR5410.tensaoNaRede({ tipo: 'TUE', tensao: Number(tensao) || 220, fases }, rede);
-            const c = NBR5410.dimensionarCircuito({ tipo: 'TUE', nome: '', tensao: v, ibVal: NBR5410.correnteDaCarga(pot, v, tri ? 3 : 1), rota: 10, ehManual: true, polos: NBR5410.polosDaCarga(v, fases, rede) }, obterParametrosNBR());
+            const ib = NBR5410.correnteDaCarga(pot, v, tri ? 3 : 1, NBR5410.fatorPotenciaCarga(nome));
+            const c = NBR5410.dimensionarCircuito({ tipo: 'TUE', nome: String(nome || ''), tensao: v, ibVal: ib, rota: 10, ehManual: true, polos: NBR5410.polosDaCarga(v, fases, rede) }, obterParametrosNBR());
             return `Cabo ${c.cabo} • Disj. ${c.disjuntor}A${tri ? ' 3P' : ''}`;
         }
 

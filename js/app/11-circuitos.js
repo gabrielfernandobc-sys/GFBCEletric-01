@@ -425,7 +425,7 @@
             const iso = NBR5410.obterIsolacao(p.isolacao);
             if (p.metodoQueda !== 'detalhado') return `Queda de tensão pelo método simplificado: ΔV = 2·ρ·L·Ib/S (monofásico) e √3·ρ·L·Ib/S (trifásico), ρ = 0,0221 Ω·mm²/m (cobre a 70 °C). Isolação ${iso.rotulo}.`;
             const rho = NBR5410.resistividadeCobre(iso.temperaturaServico);
-            return `Queda de tensão pelo método detalhado: ΔV = k·L·Ib·(ρθ/S·cos φ + X·sen φ), ρ${iso.temperaturaServico} = ${rho.toFixed(4).replace('.', ',')} Ω·mm²/m (cobre, isolação ${iso.rotulo}), X = 0,08 mΩ/m a partir de 25 mm², cos φ 1 nas cargas resistivas e 0,95 nas demais.`;
+            return `Queda de tensão pelo método detalhado: ΔV = k·L·Ib·(ρθ/S·cos φ + X·sen φ), ρ${iso.temperaturaServico} = ${rho.toFixed(4).replace('.', ',')} Ω·mm²/m (cobre, isolação ${iso.rotulo}), X = 0,08 mΩ/m a partir de 25 mm², cos φ 1 nas cargas resistivas e nos carregadores veiculares e 0,95 nas demais.`;
         }
 
         /** Método da queda de tensão (premissas): 'simplificado' (padrão) ou 'detalhado'. */
@@ -631,9 +631,10 @@
                 tues.forEach(tue => {
                     totTue += tue.pot;
                     const tensao = Number(tue.tensao) || 220;
-                    // trifásico (3F+N, tensão entre fases da rede): Ib = P / (√3 · V)
+                    // trifásico (3F+N, tensão entre fases da rede): Ib = P / (√3 · V · cos φ);
+                    // cos φ 1 nas cargas resistivas e 0,95 nas demais (potência em W)
                     const tri = NBR5410.ehCargaTrifasica(tue);
-                    const ib = NBR5410.correnteDaCarga(tue.pot, tensao, tri ? 3 : 1);
+                    const ib = NBR5410.correnteDaCarga(tue.pot, tensao, tri ? 3 : 1, NBR5410.fatorPotenciaCarga(tue.nome));
 
                     const ehResistivo = NBR5410.ehCargaResistiva(tue.nome);
                     const { cabo, disj } = NBR5410.selecionarProtecaoTUE(ib);
