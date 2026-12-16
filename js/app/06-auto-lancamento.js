@@ -308,8 +308,8 @@
                     const jaInstalada = tuesExistentes.some(ex => ex.nome.toLowerCase() === tue.nome.toLowerCase());
                     const idCheck = `chk_tue_${c.id}_${idx}`;
                     const triTue = NBR5410.ehCargaTrifasica(tue);
-                    const ib = NBR5410.correnteDaCarga(tue.pot, tue.tensao, triTue ? 3 : 1).toFixed(1);
-                    const caboSug = sugestaoProtecaoAparelho(tue.pot, tue.tensao, triTue ? 3 : 1);
+                    const ib = NBR5410.correnteDaCarga(tue.pot, tue.tensao, triTue ? 3 : 1, NBR5410.fatorPotenciaCarga(tue.nome)).toFixed(1);
+                    const caboSug = sugestaoProtecaoAparelho(tue.pot, tue.tensao, triTue ? 3 : 1, tue.nome);
 
                     htmlCard += `
                         <label for="${idCheck}" class="flex items-start gap-2.5 p-2.5 rounded-xl border transition cursor-pointer select-none ${jaInstalada ? 'bg-slate-900/40 border-slate-800 opacity-60' : 'bg-slate-900 border-slate-700/80 hover:border-blue-500/50 hover:bg-slate-900/90'}">
@@ -408,8 +408,8 @@
             const idxCustom = 'custom_' + Date.now();
             const idCheck = `chk_tue_${comodoId}_${idxCustom}`;
             const triItem = NBR5410.ehCargaTrifasica(item);
-            const ib = NBR5410.correnteDaCarga(item.pot, item.tensao, triItem ? 3 : 1).toFixed(1);
-            const caboSug = sugestaoProtecaoAparelho(item.pot, item.tensao, triItem ? 3 : 1);
+            const ib = NBR5410.correnteDaCarga(item.pot, item.tensao, triItem ? 3 : 1, NBR5410.fatorPotenciaCarga(item.nome)).toFixed(1);
+            const caboSug = sugestaoProtecaoAparelho(item.pot, item.tensao, triItem ? 3 : 1, item.nome);
 
             const cardLabel = document.createElement('label');
             cardLabel.setAttribute('for', idCheck);

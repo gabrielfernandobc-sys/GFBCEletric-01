@@ -627,3 +627,69 @@ test('alimentador: seção exigida pela distribuidora acima da tabela do app ger
     const a = N.dimensionarAlimentador({ inDisjuntor: 200, secaoMinima: 240, sistema: 'trifasico', comprimento: 15, demandaKVA: 60, tensaoFN: 127 });
     assert.ok(a.alertas.some(x => /exige 240 mm²/.test(x)), a.alertas.join(' | '));
 });
+
+// ---------------------------------------------------------------------------
+// Sistema bifásico (2F+N de rede trifásica, fases a 120°) e corrente dos aparelhos
+// ---------------------------------------------------------------------------
+test('bifásico: o neutro leva a corrente de uma fase — queda do alimentador 1,5 × a de um condutor', () => {
+    const rho = N.RESISTIVIDADE_COBRE_70C;
+    // simplificado: ΔV = 1,5 · ρ · L · Ib / S (fase-neutro)
+    const q = N.calcularQuedaTensao(40, 30, 10, 127, 1, { duasFasesNeutro: true });
+    perto(q.volts, 1.5 * rho * 30 * 40 / 10);
+    // detalhado com cos φ = 1 e sem reatância: mesmo fator 1,5
+    const d1 = N.calcularQuedaTensao(40, 30, 10, 127, 1, { metodo: 'detalhado', fp: 1, duasFasesNeutro: true });
+    perto(d1.volts, 1.5 * N.resistividadeCobre(70) * 30 * 40 / 10);
+    // detalhado indutivo: a pior das duas fases, conferida com a solução fasorial exata
+    const fp = 0.95, phi = Math.acos(fp), L = 30, S = 35, I = 40;
+    const R = N.resistividadeCobre(70) * L / S, X = 0.00008 * L;
+    const piorFase = Math.max(
+        Math.sqrt(3) * I * (R * Math.cos(phi - Math.PI / 6) + X * Math.sin(phi - Math.PI / 6)),
+        Math.sqrt(3) * I * (R * Math.cos(phi + Math.PI / 6) + X * Math.sin(phi + Math.PI / 6)));
+    const d = N.calcularQuedaTensao(I, L, S, 127, 1, { metodo: 'detalhado', fp, duasFasesNeutro: true });
+    perto(d.volts, piorFase);
+    assert.ok(d.volts > 1.5 * I * (R * fp + X * Math.sin(phi)), 'com carga indutiva a fase atrasada é a pior');
+});
+
+test('alimentador: queda fase-neutro com k = 2 (mono), 1,5 (bi) e 1 (tri)', () => {
+    const base = { inDisjuntor: 63, secaoMinima: 16, comprimento: 40, demandaKVA: 12, tensaoFN: 127 };
+    const rho = N.RESISTIVIDADE_COBRE_70C;
+    const pct = (k, nFases, s) => k * rho * 40 * (12000 / (nFases * 127)) / s / 127 * 100;
+    const mono = N.dimensionarAlimentador(Object.assign({ sistema: 'monofasico' }, base));
+    const bi = N.dimensionarAlimentador(Object.assign({ sistema: 'bifasico' }, base));
+    const tri = N.dimensionarAlimentador(Object.assign({ sistema: 'trifasico' }, base));
+    perto(mono.quedaPct, pct(2, 1, mono.secao));
+    perto(bi.quedaPct, pct(1.5, 2, bi.secao));
+    perto(tri.quedaPct, pct(1, 3, tri.secao));
+    // o mesmo alimentador bifásico, mais longo: a seção sobe pela queda total de 5%
+    const longo = N.dimensionarAlimentador(Object.assign({}, base, { sistema: 'bifasico', comprimento: 90, quedaTerminalMaxPct: 3.5 }));
+    assert.ok(longo.aumentouPorQueda);
+    assert.ok(longo.quedaPct <= 1.5 + 1e-9);
+    perto(longo.quedaPct, 1.5 * rho * 90 * (12000 / 254) / longo.secao / 127 * 100);
+});
+
+test('corrente dos aparelhos: cos φ 0,95 nas cargas não resistivas (potência em W)', () => {
+    assert.equal(N.fatorPotenciaCarga('Chuveiro Elétrico 5500 W'), 1);
+    assert.equal(N.fatorPotenciaCarga('Torneira elétrica'), 1);
+    assert.equal(N.fatorPotenciaCarga('Carregador Veicular Wallbox 7 kW (32 A / 220V)'), 1);
+    assert.equal(N.fatorPotenciaCarga('Carregador Veicular Wallbox 22 kW trifásico (32 A por fase)'), 1);
+    assert.equal(N.fatorPotenciaCarga('Ar Condicionado 12.000 BTU'), 0.95);
+    assert.equal(N.fatorPotenciaCarga('Bomba de piscina'), 0.95);
+    // sem cos φ, o comportamento de antes (VA)
+    perto(N.correnteDaCarga(2200, 220, 1), 10);
+    perto(N.correnteDaCarga(2200, 220, 1, 0.95), 10 / 0.95);
+    perto(N.correnteDaCarga(3000, 220, 3, 0.95), 3000 / (Math.sqrt(3) * 220 * 0.95));
+    // carregador de 32 A: continua 32 A (disjuntor 32 A), não 33,7 A
+    perto(N.correnteDaCarga(7040, 220, 1, N.fatorPotenciaCarga('Carregador Veicular Wallbox 7 kW (32 A / 220V)')), 32);
+    // aparelho de 3500 W não resistivo: 16,7 A pede disjuntor de 20 A (com P/V daria 15,9 A → 16 A)
+    const ib = N.correnteDaCarga(3500, 220, 1, N.fatorPotenciaCarga('Forno micro-ondas'));
+    const c = N.dimensionarCircuito({ tipo: 'TUE', nome: 'TUE - Forno micro-ondas', tensao: 220, ibVal: ib, rota: 8, ehManual: true, polos: '2P' });
+    assert.equal(c.disjuntor, 20);
+    assert.ok(c.ampacidadeOk);
+});
+
+test('proteção inicial de TUE: o disjuntor sugerido nunca fica abaixo de Ib', () => {
+    for (let ib = 0.5; ib <= 63; ib += 0.5) {
+        const { disj } = N.selecionarProtecaoTUE(ib);
+        assert.ok(parseFloat(disj) >= ib, `Ib ${ib} A → ${disj}`);
+    }
+});
