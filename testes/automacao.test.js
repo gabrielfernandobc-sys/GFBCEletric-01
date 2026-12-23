@@ -270,6 +270,9 @@ test('cenas, materiais, mão de obra e memorial', () => {
     assert.equal(zig.find(i => /Repetidor Zigbee/.test(i.item)).qtd, 2);
     assert.ok(zig.some(i => /neutro/.test(i.item) && i.unidade === 'm'));
     assert.ok(!zig.some(i => /Nobreak/.test(i.item)));                                 // não exigido
+    // câmera e vídeo-porteiro são Wi-Fi/PoE em qualquer tecnologia: não existem em "Zigbee"
+    assert.ok(zig.some(i => /Câmera IP/.test(i.item)));
+    zig.filter(i => /Câmera|porteiro/i.test(i.item)).forEach(i => assert.ok(!/Zigbee/.test(i.item), i.item));
     zig.forEach(i => assert.ok(i.qtd > 0 && i.precoRef >= 0 && i.chave && i.item, i.item));
 
     const painel = A.montarPainel({ tecnologia: 'knx', dispositivos: devs });
@@ -498,4 +501,11 @@ test('nobreak e TUGs sugeridas na rede 220/380 V ficam em 220 V (F+N)', () => {
     const cargas = [{ id: 'hub', nome: 'Hub', potW: 900, selecionada: true }];
     assert.equal(A.dimensionarNobreak({ exigido: true, cargas, autonomiaMin: 30, tipo: 'interativo' }).circuito.tensao, 127);
     assert.equal(A.dimensionarNobreak({ exigido: true, cargas, autonomiaMin: 30, tipo: 'interativo', tensaoFN: 220 }).circuito.tensao, 220);
+});
+
+test('nomes dos dispositivos acompanham a tecnologia: no cabeado, sem módulo atrás do interruptor', () => {
+    const devs = [{ tipo: 'modulo_rele' }, { tipo: 'interruptor' }, { tipo: 'tomada' }, { tipo: 'camera' }];
+    assert.equal(A.resumoDispositivos(devs, 'knx'), '2 × Pulsador de parede com canal de luz no painel; 1 × Tomada comandada por canal do painel; 1 × Câmera IP (Wi-Fi/PoE)');
+    assert.match(A.resumoDispositivos(devs, 'zigbee'), /1 × Módulo relé inteligente \(atrás do interruptor\)/);
+    Object.keys(A.TIPOS).forEach(tipo => assert.ok(A.nomeDispositivo(tipo, 'knx') && A.nomeDispositivo(tipo, 'zigbee'), tipo));
 });

@@ -404,7 +404,6 @@
             comodoArrasto3D: null,
             boundaryBoxMesh: null,
 
-            modoCalculo: 'cad',
             ferramentaAtiva: 'select',
             ferramentaInstalacoes: 'mover_pontos',
             exibirRotulosInstalacoes: false, // Inicia limpo apenas com ícones conforme solicitado
@@ -466,7 +465,7 @@
             controls3d: null,
             meshGroup3d: null,
             gridHelper3D: null,
-            filtroPavimento3d: 'todos', // 'todos' | 'terreo' | 'superior'
+            filtroPavimento3d: 'todos', // 'todos' ou o id de um pavimento
             raioX3d: false,
             explodido3d: false,
             abaAtiva: 'planta',

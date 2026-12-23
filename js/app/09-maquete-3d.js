@@ -367,8 +367,8 @@
                         const cd = comodo.comprimento;
                         const cx = (comodo.x * escala3D) + cw / 2;
                         const cz = (comodo.y * escala3D) + cd / 2;
-                        const pavObj = state.pavimentos.find(p => p.id === comodo.pavimentoId) || { nivel: 0 };
-                        const nivelY = pavObj.nivel * 3.0 + (state.explodido3d ? pavObj.nivel * 1.8 : 0);
+                        const pavObj = state.pavimentos.find(p => p.id === comodo.pavimentoId) || state.pavimentos[0] || {};
+                        const nivelY = nivelPavimento3d(state.pavimentos.indexOf(pavObj));
                         const peDir = pavObj.alturaPeDireito || 2.8;
 
                         const geoBox = new THREE.BoxGeometry(cw, peDir, cd);
@@ -507,12 +507,38 @@
             pedirRenderizacao3D(35);
         }
 
+        /** Botões de andar da maquete: "Todos" e um por pavimento do projeto. */
+        function renderizarFiltroAndares3d() {
+            const caixa = document.getElementById('filtroAndares3d');
+            if (!caixa) return;
+            if (state.filtroPavimento3d !== 'todos' && !state.pavimentos.some(p => p.id === state.filtroPavimento3d)) state.filtroPavimento3d = 'todos';
+            caixa.innerHTML = '';
+            [{ id: 'todos', nome: 'Todos os andares' }].concat(state.pavimentos).forEach(p => {
+                const ativo = state.filtroPavimento3d === p.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = ativo ? 'px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white';
+                btn.setAttribute('aria-pressed', String(ativo));
+                btn.dataset.andar = p.id;
+                btn.textContent = p.nome;
+                btn.onclick = () => setFiltro3d(p.id);
+                caixa.appendChild(btn);
+            });
+            caixa.classList.toggle('hidden', state.pavimentos.length < 2);   // um andar só: não há o que filtrar
+        }
+
         function setFiltro3d(modo) {
             state.filtroPavimento3d = modo;
-            document.getElementById('btn3dVerTodos').className = modo === 'todos' ? 'px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white';
-            document.getElementById('btn3dVerTerreo').className = modo === 'terreo' ? 'px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white';
-            document.getElementById('btn3dVerSuperior').className = modo === 'superior' ? 'px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white';
+            renderizarFiltroAndares3d();
             reconstruirCena3D(true);
+        }
+
+        /** Altura (m) do piso do andar na maquete: pés-direitos + lajes dos andares de baixo. */
+        function nivelPavimento3d(idx) {
+            const abaixo = state.pavimentos.slice(0, Math.max(0, idx));
+            const extra = Math.max(0, idx - state.pavimentos.length);
+            return abaixo.reduce((h, p) => h + (Number(p.alturaPeDireito) || 2.8) + (Number(p.espessuraLajeTeto) || 0.20), 0) +
+                extra * 3 + (state.explodido3d ? idx * 1.8 : 0);
         }
 
         function toggle3dRaioX() {
@@ -683,12 +709,13 @@
                 state.meshGroup3d.add(meshCalcada);
             }
 
+            const andarVisivel = id => (state.filtroPavimento3d || 'todos') === 'todos' || state.filtroPavimento3d === id;
+
             // 1. RECONSTRUÇÃO DOS PAVIMENTOS
             state.pavimentos.forEach((pav, pIdx) => {
-                if (state.filtroPavimento3d === 'terreo' && pIdx !== 0) return;
-                if (state.filtroPavimento3d === 'superior' && pIdx === 0) return;
+                if (!andarVisivel(pav.id)) return;
 
-                const nivelY = pIdx * 3.0 + (state.explodido3d ? pIdx * 1.8 : 0);
+                const nivelY = nivelPavimento3d(pIdx);
                 const peDireito = pav.alturaPeDireito || 2.8;
                 const pavPassagemChao = (pav.tipoPassagemCabos === 'chao');
 
@@ -1092,7 +1119,7 @@
                         const luzZ = primLumGroup.position.z;
 
                         if (pIdx < state.pavimentos.length - 1) {
-                            const proxNivelChao = (pIdx + 1) * 3.0 + (state.explodido3d ? (pIdx + 1) * 1.8 : 0) + 0.06;
+                            const proxNivelChao = nivelPavimento3d(pIdx + 1) + 0.06;
                             const curvaLajeUnica = new THREE.LineCurve3(
                                 new THREE.Vector3(luzX, proxNivelChao, luzZ),
                                 new THREE.Vector3(luzX, luzY, luzZ)
@@ -1118,11 +1145,11 @@
             });
 
             // 2. PRUMADA VERTICAL 3D (SHAFT CONECTANDO OS ANDARES)
-            if (state.prumadaAtiva !== false && state.pavimentos && state.pavimentos.length > 1) {
+            if (state.prumadaAtiva !== false && state.pavimentos && state.pavimentos.length > 1 && andarVisivel('todos')) {
                 const prumada = state.prumadaPos || { x: 300, y: 80 };
                 const pruX = (prumada.x || 300) * escala3D;
                 const pruZ = (prumada.y || 80) * escala3D;
-                const alturaTotalPrumada = (state.pavimentos.length - 1) * 3.0 + (state.explodido3d ? 1.8 : 0);
+                const alturaTotalPrumada = nivelPavimento3d(state.pavimentos.length - 1);
 
                 const curvaPrumada = new THREE.LineCurve3(
                     new THREE.Vector3(pruX, 0.2, pruZ),
@@ -1137,9 +1164,8 @@
             // 3. TRANSIÇÕES 3D (PAREDES DE ALVENARIA, PORTAS, ETC.)
             (state.transicoes || []).forEach(t => {
                 const pav = state.pavimentos.find(p => p.id === t.pavimentoId);
-                if (!pav) return;
-                const pIdx = state.pavimentos.indexOf(pav);
-                const nivelY = pIdx * 3.0 + (state.explodido3d ? pIdx * 1.8 : 0);
+                if (!pav || !andarVisivel(pav.id)) return;
+                const nivelY = nivelPavimento3d(state.pavimentos.indexOf(pav));
                 const peDir = pav.alturaPeDireito || 2.8;
 
                 const tx = (t.x || 0) * escala3D;
@@ -1166,13 +1192,13 @@
             (state.escadas || []).forEach(esc => {
                 const pavOrigem = state.pavimentos.find(p => p.id === esc.pavimentoOrigemId) || state.pavimentos[0];
                 const pavDestino = state.pavimentos.find(p => p.id === esc.pavimentoDestinoId) || state.pavimentos[1];
-                if (!pavOrigem) return;
+                if (!pavOrigem || !andarVisivel(pavOrigem.id)) return;
 
                 const pIdxOrigem = state.pavimentos.indexOf(pavOrigem);
                 const pIdxDestino = pavDestino ? state.pavimentos.indexOf(pavDestino) : (pIdxOrigem + 1);
 
-                const nivelYOrigem = pIdxOrigem * 3.0 + (state.explodido3d ? pIdxOrigem * 1.8 : 0);
-                const nivelYDestino = pIdxDestino * 3.0 + (state.explodido3d ? pIdxDestino * 1.8 : 0);
+                const nivelYOrigem = nivelPavimento3d(pIdxOrigem);
+                const nivelYDestino = nivelPavimento3d(pIdxDestino);
                 const alturaTotal = nivelYDestino - nivelYOrigem;
 
                 const numDeg = esc.numDegraus || 16;

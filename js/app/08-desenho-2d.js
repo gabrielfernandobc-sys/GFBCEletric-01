@@ -25,13 +25,13 @@
 
             // 3. FAIXA DE PASSEIO PÚBLICO / CALÇADA (TESTADA FRONTAL)
             const calcadaH = 2.0 * state.escala;
-            ctx.fillStyle = 'rgba(30, 41, 59, 0.6)';
+            ctx.fillStyle = desenhoClaro() ? '#e2e8f0' : 'rgba(30, 41, 59, 0.6)';
             ctx.fillRect(t.x, t.y + th, tw, calcadaH);
             ctx.strokeStyle = '#475569';
             ctx.lineWidth = 1.2;
             ctx.strokeRect(t.x, t.y + th, tw, calcadaH);
 
-            ctx.fillStyle = '#94a3b8';
+            ctx.fillStyle = desenhoClaro() ? '#334155' : '#94a3b8';
             ctx.font = 'bold 9px sans-serif';
             ctx.textAlign = 'left';
             const calcadaLabel = tw < 180 ? 'TESTADA FRONTAL' : (tw < 260 ? 'PASSEIO (TESTADA FRONTAL)' : 'PASSEIO PÚBLICO / CALÇADA (TESTADA FRONTAL)');
@@ -125,47 +125,7 @@
                 painel.classList.add('hidden');
             } else {
                 painel.classList.remove('hidden');
-                const pEdit = document.getElementById('painelEditarHUD');
-                if (pEdit) pEdit.classList.add('hidden');
             }
-        }
-
-        function togglePainelEditarHUD() {
-            const painel = document.getElementById('painelEditarHUD');
-            if (!painel) return;
-            const fechar = !painel.classList.contains('hidden');
-            if (fechar) {
-                painel.classList.add('hidden');
-            } else {
-                painel.classList.remove('hidden');
-                const pLayers = document.getElementById('painelLayersHUD');
-                if (pLayers) pLayers.classList.add('hidden');
-                renderizarListaComodosHUD();
-            }
-        }
-
-        function renderizarListaComodosHUD() {
-            const lista = document.getElementById('listaComodosHUD');
-            const lblTotal = document.getElementById('lblContagemComodosHUD');
-            if (!lista) return;
-            const comodos = state.comodos.filter(c => c.pavimentoId === state.pavimentoAtivoId);
-            if (lblTotal) lblTotal.textContent = comodos.length;
-            lista.innerHTML = '';
-            comodos.forEach(c => {
-                const item = document.createElement('div');
-                item.className = 'p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 flex items-center justify-between text-xs';
-                item.innerHTML = `
-                    <div>
-                        <b class="text-slate-800 dark:text-white block">${c.nome}</b>
-                        <span class="text-[10px] text-slate-500">${c.largura}m × ${c.comprimento}m (${c.area}m²)</span>
-                    </div>
-                    <div class="flex gap-1">
-                        <button onclick="iniciarEdicaoComodo('${c.id}')" class="p-1 rounded text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="Editar"><i class="fa-solid fa-pen"></i></button>
-                        <button onclick="removerComodoId('${c.id}')" class="p-1 rounded text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="Excluir"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                `;
-                lista.appendChild(item);
-            });
         }
 
         function toggleCamada(camada, ativo) {
@@ -231,12 +191,59 @@
             return ctx;
         }
 
+        // =========================================================================
+        // DESENHO PARA IMPRESSÃO: o mesmo desenho das abas, claro, sem grade, alças, cadeados nem
+        // destaques de edição, num canvas próprio e em escala conhecida (js/app/04, pranchas).
+        // =========================================================================
+        let _capturaImpressao = null;                    // { canvas, tipo: 'arquitetura' | 'eletrica' | 'implantacao' }
+
+        /** Desenho em fundo claro: tema claro do app ou impressão. */
+        function desenhoClaro() {
+            return !!_capturaImpressao || document.body.classList.contains('theme-woca-light');
+        }
+
+        /**
+         * Desenha um pavimento em `pxPorMetro` e devolve a imagem (PNG) e as medidas do recorte em metros.
+         * O estado da tela não muda: a geometria é copiada, ampliada e depois devolvida.
+         * @param {{tipo:string, pavId:string, pxPorMetro:number, recorte:{x,y,w,h}, dpr?:number}} op recorte em metros
+         */
+        function imagemDoPavimento(op) {
+            const chaves = ['comodos', 'pontosEletricos', 'eletrodutoWaypoints', 'qdtPos', 'prumadaPos', 'alimentacaoExterna',
+                'linhasMaoLivre', 'transicoes', 'escadas', 'cadUnderlay', 'terreno'];
+            const soltas = ['escala', 'pavimentoAtivoId', 'comodoEmEdicaoId', 'pontoSelecionadoId', 'caboHoverInstalacoes', 'linhaAtual', 'estiloInstalacoes'];
+            const guardado = {};
+            chaves.concat(soltas).forEach(k => { guardado[k] = state[k]; });
+            const canvas = document.createElement('canvas');
+            const dpr = op.dpr || 3;
+            canvas.width = Math.round(op.recorte.w * op.pxPorMetro * dpr);
+            canvas.height = Math.round(op.recorte.h * op.pxPorMetro * dpr);
+            canvas.dataset.dpr = String(dpr);
+            const fundo = canvas.getContext('2d');
+            fundo.fillStyle = '#ffffff';
+            fundo.fillRect(0, 0, canvas.width, canvas.height);
+            try {
+                chaves.forEach(k => { if (state[k]) state[k] = JSON.parse(JSON.stringify(state[k])); });
+                Object.assign(state, { pavimentoAtivoId: op.pavId, comodoEmEdicaoId: null, pontoSelecionadoId: null, caboHoverInstalacoes: null, linhaAtual: null, estiloInstalacoes: 'unifilar' });
+                const e0 = state.escala || 35, k = op.pxPorMetro / e0;
+                escalarProjeto(k, 0, 0);
+                state.escala = op.pxPorMetro;
+                moverProjetoOffset(-op.recorte.x * op.pxPorMetro, -op.recorte.y * op.pxPorMetro);
+                _capturaImpressao = { canvas, tipo: op.tipo };
+                if (op.tipo === 'eletrica') desenharInstalacoes(); else desenharCAD();
+                return canvas.toDataURL('image/png');
+            } finally {
+                _capturaImpressao = null;
+                Object.assign(state, guardado);
+            }
+        }
+
         function desenharCAD() {
             const _telemetryStart = performance.now();
-            const canvas = document.getElementById('cadCanvas');
+            const captura = _capturaImpressao, implantacao = !!captura && captura.tipo === 'implantacao';
+            const canvas = captura ? captura.canvas : document.getElementById('cadCanvas');
             if (!canvas) return;
-            const container = canvas.parentElement;
-            if (container) {
+            const claro = desenhoClaro();
+            if (!captura && canvas.parentElement) {
                 // tamanho exibido do próprio canvas (o container tem borda: usar a caixa dele
                 // deslocava os toques/cliques em ~1%)
                 const rect = canvas.getBoundingClientRect();
@@ -246,10 +253,11 @@
             }
             const ctx = contextoCanvasNitido(canvas);
             const larguraCanvas = larguraLogicaCanvas(canvas), alturaCanvas = alturaLogicaCanvas(canvas);
-            ctx.clearRect(0, 0, larguraCanvas, alturaCanvas);
+            if (!captura) ctx.clearRect(0, 0, larguraCanvas, alturaCanvas);
 
             // 1. Grid
-            ctx.strokeStyle = '#1e293b';
+            if (!captura) {
+            ctx.strokeStyle = claro ? '#e2e8f0' : '#1e293b';
             ctx.lineWidth = 1;
             for (let x = 0; x < larguraCanvas; x += 40) {
                 ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, alturaCanvas); ctx.stroke();
@@ -257,9 +265,10 @@
             for (let y = 0; y < alturaCanvas; y += 40) {
                 ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(larguraCanvas, y); ctx.stroke();
             }
+            }
 
             // 1.1 DESENHO DO TERRENO TOTAL (LOTE)
-            desenharTerreno(ctx, false);
+            if (!captura || implantacao) desenharTerreno(ctx, false);
             // [REMOVIDO: Diagrama Unifilar QGBT removido das Abas 1 e 2 a pedido do usuário]
 
             // Underlay AutoCAD / BIM (Planta Vetorial de Fundo)
@@ -287,7 +296,7 @@
             }
 
             // 2. GABARITO FANTASMA DO TÉRREO (se estiver no andar superior)
-            if (state.pavimentoAtivoId !== 'terreo' && state.exibirGabaritoFantasma) {
+            if (!captura && state.pavimentoAtivoId !== 'terreo' && state.exibirGabaritoFantasma) {
                 const comodosTerreo = state.comodos.filter(c => c.pavimentoId === 'terreo');
                 comodosTerreo.forEach(c => {
                     const w = c.largura * state.escala;
@@ -311,7 +320,7 @@
             const alimCy = state.alimentacaoExterna.y + state.alimentacaoExterna.h / 2;
 
             // 3. Alimentador Geral (apenas no térreo)
-            if (state.pavimentoAtivoId === 'terreo') {
+            if (state.pavimentoAtivoId === 'terreo' && !captura) {
                 ctx.strokeStyle = '#10b981';
                 ctx.lineWidth = 3.5;
                 ctx.setLineDash([8, 4]);
@@ -339,8 +348,8 @@
 
             const comodosAndar = state.comodos.filter(c => c.pavimentoId === state.pavimentoAtivoId);
 
-            // 4. Eletrodutos dos circuitos do pavimento ativo
-            comodosAndar.forEach(c => {
+            // 4. Eletrodutos dos circuitos do pavimento ativo (na impressão saem na folha elétrica)
+            if (!captura) comodosAndar.forEach(c => {
                 const luzX = c.x + (c.largura * state.escala) / 2;
                 const luzY = c.y + (c.comprimento * state.escala) / 2;
                 ctx.strokeStyle = '#f59e0b';
@@ -382,13 +391,13 @@
                 const h = c.comprimento * state.escala;
                 const isEditing = (String(state.comodoEmEdicaoId) === String(c.id));
 
-                ctx.fillStyle = isEditing ? 'rgba(51, 65, 85, 0.9)' : 'rgba(30, 41, 59, 0.85)';
+                ctx.fillStyle = claro ? (isEditing ? '#fef3c7' : '#f8fafc') : (isEditing ? 'rgba(51, 65, 85, 0.9)' : 'rgba(30, 41, 59, 0.85)');
                 ctx.fillRect(c.x, c.y, w, h);
 
                 // Parede Arquitetônica com espessura técnica normativa (NBR 15575 / 15270 / 16868)
                 const espM = c.espessuraParede || state.espessuraParede || 0.15;
                 const espPx = Math.max(2, espM * state.escala);
-                ctx.strokeStyle = isEditing ? '#f59e0b' : '#cbd5e1';
+                ctx.strokeStyle = isEditing ? '#f59e0b' : (claro ? '#0f172a' : '#cbd5e1');
                 ctx.lineWidth = isEditing ? 3.5 : 2.5;
                 ctx.strokeRect(c.x, c.y, w, h);
 
@@ -399,21 +408,26 @@
                     ctx.strokeRect(c.x + espPx, c.y + espPx, w - 2 * espPx, h - 2 * espPx);
                 }
 
+                if (implantacao) return;                 // no lote: só o contorno da construção
+
                 // Rótulos e textos adaptados para ambientes compactos (< 0.90m)
                 const isCompacto = (w < 55 || h < 42);
                 const estaFixado = !!(c.fixado || state.comodosFixados);
-                ctx.fillStyle = isEditing ? '#fef08a' : (estaFixado ? '#fde68a' : '#ffffff');
+                ctx.fillStyle = claro ? (isEditing ? '#b45309' : '#0f172a') : (isEditing ? '#fef08a' : (estaFixado ? '#fde68a' : '#ffffff'));
                 ctx.font = isCompacto ? 'bold 9px sans-serif' : 'bold 11px sans-serif';
                 const labelX = c.x + (isCompacto ? 4 : 8);
                 const labelY = c.y + (isCompacto ? 12 : 18);
-                const txtComodo = isEditing ? `✏️ ${c.nome}` : (estaFixado ? `🔒 ${c.nome}` : c.nome);
+                const txtComodo = captura ? c.nome : (isEditing ? `✏️ ${c.nome}` : (estaFixado ? `🔒 ${c.nome}` : c.nome));
                 ctx.fillText(txtComodo, labelX, labelY);
 
                 if (h >= 32) {
-                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillStyle = claro ? '#475569' : '#94a3b8';
                     ctx.font = isCompacto ? '8px sans-serif' : '10px sans-serif';
-                    ctx.fillText(isCompacto ? `${c.area.toFixed(1)}m²` : `${c.area.toFixed(1)}m² (${c.perimetro.toFixed(1)}m)`, labelX, labelY + (isCompacto ? 11 : 14));
+                    ctx.fillText(captura ? `${c.area.toFixed(2).replace('.', ',')} m²` : (isCompacto ? `${c.area.toFixed(1)}m²` : `${c.area.toFixed(1)}m² (${c.perimetro.toFixed(1)}m)`), labelX, labelY + (isCompacto ? 11 : 14));
+                    // na folha impressa, as medidas do cômodo no lugar do ponto de luz
+                    if (captura && h >= 44) ctx.fillText(`${c.largura.toFixed(2)} × ${c.comprimento.toFixed(2)} m`.replace(/\./g, ','), labelX, labelY + (isCompacto ? 21 : 27));
                 }
+                if (captura) return;
 
                 const luzX = c.x + w / 2;
                 const luzY = c.y + h / 2;
@@ -477,7 +491,11 @@
             // 7b. Escadas Arquitetônicas NBR 6492
             desenharEscadas(ctx);
 
+            if (implantacao) { desenharCotasImplantacao(ctx); return; }
+
             // 8. QDT
+            const temQuadroAqui = pavimentoTemQuadro(state.pavimentoAtivoId);
+            if (!captura || temQuadroAqui) {
             ctx.fillStyle = '#ef4444';
             ctx.fillRect(state.qdtPos.x, state.qdtPos.y, state.qdtPos.w, state.qdtPos.h);
             ctx.strokeStyle = '#ffffff';
@@ -485,10 +503,11 @@
             ctx.strokeRect(state.qdtPos.x, state.qdtPos.y, state.qdtPos.w, state.qdtPos.h);
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 10px sans-serif';
-            ctx.fillText(state.pavimentoAtivoId === 'terreo' ? 'QDT-G' : 'QDT-P', state.qdtPos.x + 4, state.qdtPos.y + 17);
+            ctx.fillText(temQuadroAqui ? 'QDT' : 'SHAFT', state.qdtPos.x + 4, state.qdtPos.y + 17);
+            }
 
             // 9. Símbolo Técnico de Prumada Elétrica (Shaft Vertical)
-            if (state.prumadaAtiva !== false) {
+            if (temPrumadaNoDesenho()) {
             ctx.fillStyle = '#f59e0b';
             ctx.beginPath();
             ctx.arc(state.prumadaPos.x, state.prumadaPos.y, 11, 0, 2 * Math.PI);
@@ -501,10 +520,12 @@
             ctx.font = 'bold 10px sans-serif';
             ctx.fillText(state.pavimentoAtivoId === 'terreo' ? '▲' : '▼', state.prumadaPos.x - 5, state.prumadaPos.y + 4);
 
-            ctx.fillStyle = '#fde68a';
+            ctx.fillStyle = claro ? '#92400e' : '#fde68a';
             ctx.font = 'bold 8px monospace';
             ctx.fillText(state.pavimentoAtivoId === 'terreo' ? 'PRUMADA ▲' : 'PRUMADA ▼', state.prumadaPos.x + 14, state.prumadaPos.y + 3);
             }
+
+            if (captura) { desenharCotasGerais(ctx, comodosAndar); return; }
 
             // 10. Alimentação Externa (no térreo)
             if (state.pavimentoAtivoId === 'terreo') {
@@ -521,6 +542,65 @@
                 ctx.font = 'bold 8px monospace';
                 ctx.fillText('CONCESSIONÁRIA', alim.x + 3, alim.y + 27);
             }
+        }
+
+        /** O pavimento tem quadro próprio? Num imóvel só há um quadro (no térreo); imóveis separados têm um cada. */
+        function pavimentoTemQuadro(pavId) {
+            const primeiro = ((state.pavimentos || [])[0] || {}).id;
+            if (state.regimeImovel !== 'imoveis_separados') return pavId === primeiro;
+            return (state.imoveis || []).some(im => (im.pavimentos || [])[0] === pavId);
+        }
+
+        /** Shaft vertical: só faz sentido com mais de um pavimento. */
+        function temPrumadaNoDesenho() {
+            return state.prumadaAtiva !== false && (state.pavimentos || []).length > 1;
+        }
+
+        /** Linha de cota com a medida em metros (horizontal ou vertical), em pixels lógicos. */
+        function desenharCota(ctx, x1, y1, x2, y2) {
+            const m = Math.hypot(x2 - x1, y2 - y1) / state.escala;
+            ctx.save();
+            ctx.strokeStyle = '#475569';
+            ctx.fillStyle = '#0f172a';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+            [[x1, y1], [x2, y2]].forEach(([x, y]) => { ctx.moveTo(x - 3, y + 3); ctx.lineTo(x + 3, y - 3); });
+            ctx.stroke();
+            ctx.translate((x1 + x2) / 2, (y1 + y2) / 2);
+            if (Math.abs(y2 - y1) > Math.abs(x2 - x1)) ctx.rotate(-Math.PI / 2);
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(`${m.toFixed(2).replace('.', ',')} m`, 0, -2);
+            ctx.restore();
+        }
+
+        /** Cotas gerais da construção (folha impressa): largura em cima e profundidade à esquerda. */
+        function desenharCotasGerais(ctx, comodosAndar) {
+            if (!comodosAndar.length) return;
+            const x1 = Math.min(...comodosAndar.map(c => c.x)), y1 = Math.min(...comodosAndar.map(c => c.y));
+            const x2 = Math.max(...comodosAndar.map(c => c.x + c.largura * state.escala)), y2 = Math.max(...comodosAndar.map(c => c.y + c.comprimento * state.escala));
+            desenharCota(ctx, x1, y1 - 14, x2, y1 - 14);
+            desenharCota(ctx, x1 - 14, y2, x1 - 14, y1);
+        }
+
+        /** Entrada de energia, quadro e alimentador na planta do lote. */
+        function desenharCotasImplantacao(ctx) {
+            const a = state.alimentacaoExterna, q = state.qdtPos;
+            if (!a || !q) return;
+            const ax = a.x + a.w / 2, ay = a.y + a.h / 2, qx = q.x + q.w / 2, qy = q.y + q.h / 2;
+            ctx.save();
+            ctx.strokeStyle = '#047857'; ctx.fillStyle = '#047857'; ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(qx, qy); ctx.stroke();
+            ctx.setLineDash([]);
+            [[ax, ay, 'ENTRADA'], [qx, qy, 'QDT']].forEach(([x, y, rotulo]) => {
+                ctx.fillRect(x - 3, y - 3, 6, 6);
+                ctx.font = 'bold 8px sans-serif';
+                ctx.fillText(rotulo, x + 6, y + 3);
+            });
+            ctx.restore();
         }
 
         // FUNÇÕES DE GEOMETRIA E DETECÇÃO DE CABOS VIRTUAIS NO CANVAS (MOUSE HOVER NO COMPUTADOR)
@@ -545,8 +625,19 @@
             return minDist;
         }
 
+        /** Circuito, bitola, disjuntor e tensão calculados, para a dica que aparece sobre um cabo. */
+        function dadosDoCircuitoNoCabo(num, extra) {
+            const c = (state.circuitosCalculados || []).find(x => x.num === num);
+            if (!c) return { circuito: 'Circuito ainda não calculado', detalhes: extra || '' };
+            return {
+                circuito: `C${c.num} — ${c.nome}`,
+                detalhes: [`${String(c.cabo).replace('.', ',')}`, `disjuntor ${c.disjuntor} A curva ${c.curva}`, `${c.polos === '3P' ? '3F ' : ''}${c.tensao} V`, extra].filter(Boolean).join(' • ')
+            };
+        }
+
         function obterCabosVirtuaisInstalacoes(state) {
             const cabos = [];
+            const mapa = state.unifilar || {}, doPonto = pt => (mapa.porPonto || {})[pt.id], daLuz = c => (mapa.ilumPorComodo || {})[c.id];
             const qdtCx = state.qdtPos.x + state.qdtPos.w / 2;
             const qdtCy = state.qdtPos.y + state.qdtPos.h / 2;
             const alimCx = state.alimentacaoExterna.x + state.alimentacaoExterna.w / 2;
@@ -558,8 +649,8 @@
                     id: 'cabo_alim_geral',
                     tipo: 'alimentador',
                     nome: 'Alimentador Geral (Padrão de Entrada -> QDT)',
-                    circuito: 'Entrada Concessionária',
-                    detalhes: 'Ramal Bifásico/Trifásico • NBR 5410',
+                    circuito: 'Alimentador',
+                    detalhes: (state.quadros || []).map(q => `${q.alimentador.secao} mm² • ${q.sistema} • disjuntor geral ${q.inGeral} A • ${q.distancia} m`).slice(0, 1).join(''),
                     corHover: '#10b981',
                     pts: [{ x: alimCx, y: alimCy }, { x: qdtCx, y: qdtCy }]
                 });
@@ -574,16 +665,16 @@
                 const h = c.comprimento * state.escala;
                 const luzX = c.x + w / 2;
                 const luzY = c.y + h / 2;
-                const circNum = idx + 1;
+                const numeros = [...new Set([daLuz(c)].concat(state.pontosEletricos.filter(pt => pt.comodoId === c.id && (pt.tipo === 'TUG' || pt.tipo === 'TUE')).map(doPonto)))].filter(n => n != null).sort((a, b) => a - b);
 
                 // 2. Eletroduto Principal (QDT -> Cômodo)
-                const wps = state.eletrodutoWaypoints[circNum] || [];
+                const wps = state.eletrodutoWaypoints[c.id] || [];
                 const pontosRota = [{ x: qdtCx, y: qdtCy }, ...wps, { x: luzX, y: luzY }];
                 cabos.push({
                     id: `cabo_principal_comodo_${c.id}`,
                     tipo: 'principal',
                     nome: `Eletroduto Principal - ${c.nome}`,
-                    circuito: `Circuito ${circNum} (Distribuição)`,
+                    circuito: numeros.length ? `Circuito${numeros.length > 1 ? 's' : ''} ${numeros.map(n => 'C' + n).join(', ')}` : 'Circuitos ainda não calculados',
                     detalhes: `${ehPassagemChao ? 'Piso (Traço-ponto)' : 'Teto (Tracejado)'}${(state.trechoAgrupadoNBR) ? ' • trecho agrupado ' + state.trechoAgrupadoNBR.rotulo : ''}`,
                     corHover: ehPassagemChao ? '#f97316' : '#38bdf8',
                     pts: pontosRota
@@ -605,8 +696,7 @@
                             id: `cabo_tug_descida_${c.id}`,
                             tipo: 'tug',
                             nome: `Descida TUG - ${c.nome}`,
-                            circuito: 'Circuito TUG (Tomadas Gerais)',
-                            detalhes: `Cabo 2.5 mm² • ${redeAtivaProjeto().fn}V • Fase, Neutro e Terra`,
+                            ...dadosDoCircuitoNoCabo(doPonto(tugsOrdenadas[0]), 'fase, neutro e terra'),
                             corHover: '#10b981',
                             pts: [{ x: luzX, y: luzY }, { x: tugsOrdenadas[0].x, y: tugsOrdenadas[0].y }]
                         });
@@ -622,8 +712,7 @@
                                 id: `cabo_tug_inter_${pt1.id}_${pt2.id}`,
                                 tipo: 'tug',
                                 nome: `Ramal Parede TUG (${pt1.nome} -> ${pt2.nome})`,
-                                circuito: 'Circuito TUG (Tomadas Gerais)',
-                                detalhes: `Cabo 2.5 mm² • ${redeAtivaProjeto().fn}V • NBR 5410`,
+                                ...dadosDoCircuitoNoCabo(doPonto(pt2)),
                                 corHover: '#10b981',
                                 pts: ptsInter
                             });
@@ -634,8 +723,7 @@
                                 id: `cabo_tug_radial_${pt.id}`,
                                 tipo: 'tug',
                                 nome: `Ramal TUG - ${pt.nome} (${c.nome})`,
-                                circuito: 'Circuito TUG (Tomadas Gerais)',
-                                detalhes: `Cabo 2.5 mm² • ${redeAtivaProjeto().fn}V • NBR 5410`,
+                                ...dadosDoCircuitoNoCabo(doPonto(pt)),
                                 corHover: '#10b981',
                                 pts: [{ x: luzX, y: luzY }, { x: pt.x, y: pt.y }]
                             });
@@ -649,8 +737,7 @@
                         id: `cabo_tue_${pt.id}`,
                         tipo: 'tue',
                         nome: `Circuito Dedicado TUE - ${pt.nome} (${c.nome})`,
-                        circuito: `Circuito TUE Dedicado (${pt.pot}W)`,
-                        detalhes: `Tensão ${pt.tensao || 220}V • Proteção IDR 30mA Obrigatória`,
+                        ...dadosDoCircuitoNoCabo(doPonto(pt), `${pt.pot} W`),
                         corHover: '#3b82f6',
                         pts: [{ x: luzX, y: luzY }, { x: pt.x, y: pt.y }]
                     });
@@ -675,8 +762,7 @@
                         id: `cabo_interr_${pt.id}`,
                         tipo: 'interruptor',
                         nome: `Comando Iluminação (${letra}) - ${c.nome}`,
-                        circuito: 'Circuito Iluminação',
-                        detalhes: `Fase + Retorno (${letra}) • Cabo 1.5 mm² • NBR 5444`,
+                        ...dadosDoCircuitoNoCabo(daLuz(c), `fase e retorno (${letra})`),
                         corHover: '#a855f7',
                         pts: [{ x: pt.x, y: pt.y }, { x: luzX, y: luzY }]
                     });
@@ -688,8 +774,7 @@
                         id: `cabo_ilum_extra_${pt.id}`,
                         tipo: 'ilum_extra',
                         nome: `Extensão Iluminação - ${c.nome}`,
-                        circuito: 'Circuito Iluminação',
-                        detalhes: `Cabo 1.5 mm² • ${pt.pot || 100}W`,
+                        ...dadosDoCircuitoNoCabo(daLuz(c), `${pt.pot || 100} VA`),
                         corHover: '#f59e0b',
                         pts: [{ x: luzX, y: luzY }, { x: pt.x, y: pt.y }]
                     });
@@ -720,13 +805,13 @@
         // DESENHO DO CANVAS DE INSTALAÇÕES 2D (Aba 2)
         function desenharInstalacoes() {
             const _telemetryStart = performance.now();
-            if (typeof atualizarSeletorCircuitosLancamento === 'function') {
+            const captura = _capturaImpressao;
+            if (!captura && typeof atualizarSeletorCircuitosLancamento === 'function') {
                 atualizarSeletorCircuitosLancamento();
             }
-            const canvas = document.getElementById('instalacoesCanvas');
+            const canvas = captura ? captura.canvas : document.getElementById('instalacoesCanvas');
             if (!canvas) return;
-            const container = canvas.parentElement;
-            if (container) {
+            if (!captura && canvas.parentElement) {
                 // tamanho exibido do próprio canvas (o container tem borda: usar a caixa dele
                 // deslocava os toques/cliques em ~1%)
                 const rect = canvas.getBoundingClientRect();
@@ -736,12 +821,13 @@
             }
             const ctx = contextoCanvasNitido(canvas);
             const larguraCanvas = larguraLogicaCanvas(canvas), alturaCanvas = alturaLogicaCanvas(canvas);
-            ctx.clearRect(0, 0, larguraCanvas, alturaCanvas);
+            if (!captura) ctx.clearRect(0, 0, larguraCanvas, alturaCanvas);
             // Diagrama unifilar NBR 5444 (padrão) ou representação colorida por tipo
             const usarUnifilar = typeof Unifilar !== 'undefined' && typeof usarDiagramaUnifilar === 'function' && usarDiagramaUnifilar();
-            const claroUni = usarUnifilar && document.body.classList.contains('theme-woca-light');
+            const claroUni = usarUnifilar && desenhoClaro();
 
             // Grid
+            if (!captura) {
             ctx.strokeStyle = claroUni ? '#e2e8f0' : '#1e293b';
             ctx.lineWidth = 1;
             for (let x = 0; x < larguraCanvas; x += 40) {
@@ -750,9 +836,10 @@
             for (let y = 0; y < alturaCanvas; y += 40) {
                 ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(larguraCanvas, y); ctx.stroke();
             }
+            }
 
             // DESENHO DO TERRENO TOTAL (LOTE) NA REPRESENTAÇÃO DE CABOS
-            desenharTerreno(ctx, true);
+            if (!captura) desenharTerreno(ctx, true);
             // [REMOVIDO: Diagrama Unifilar QGBT removido das Abas 1 e 2 a pedido do usuário]
 
             // Underlay AutoCAD / BIM (Planta Vetorial de Fundo)
@@ -780,7 +867,7 @@
             }
 
             // Gabarito Fantasma do Térreo
-            if (state.pavimentoAtivoId !== 'terreo' && state.exibirGabaritoFantasma) {
+            if (!captura && state.pavimentoAtivoId !== 'terreo' && state.exibirGabaritoFantasma) {
                 const comodosTerreo = state.comodos.filter(c => c.pavimentoId === 'terreo');
                 comodosTerreo.forEach(c => {
                     const w = c.largura * state.escala;
@@ -800,16 +887,20 @@
             const alimCx = state.alimentacaoExterna.x + state.alimentacaoExterna.w / 2;
             const alimCy = state.alimentacaoExterna.y + state.alimentacaoExterna.h / 2;
 
-            if (state.pavimentoAtivoId === 'terreo') {
-                ctx.strokeStyle = '#10b981';
-                ctx.lineWidth = 3.5;
+            // alimentador (entrada → quadro): no unifilar vai por cima dos cômodos, fino, para chegar visível ao quadro
+            const tracarAlimentador = () => {
+                if (state.pavimentoAtivoId !== 'terreo') return;
+                ctx.save();
+                ctx.strokeStyle = claroUni ? '#047857' : '#10b981';
+                ctx.lineWidth = claroUni ? 1.6 : 3.5;
                 ctx.setLineDash([8, 4]);
                 ctx.beginPath();
                 ctx.moveTo(alimCx, alimCy);
                 ctx.lineTo(qdtCx, qdtCy);
                 ctx.stroke();
-                ctx.setLineDash([]);
-            }
+                ctx.restore();
+            };
+            if (!claroUni) tracarAlimentador();
 
             const comodosAndar = state.comodos.filter(c => c.pavimentoId === state.pavimentoAtivoId);
 
@@ -847,7 +938,7 @@
 
                 // Alça de Redimensionamento Interativo (Aba 2)
                 const estaFixado = !!(c.fixado || state.comodosFixados);
-                if (!estaFixado) {
+                if (!estaFixado && !captura) {
                     const seX = c.x + w;
                     const seY = c.y + h;
                     ctx.fillStyle = (state.ferramentaInstalacoes === 'mover_comodos') ? '#f59e0b' : '#38bdf8';
@@ -885,6 +976,7 @@
                     ctx.textBaseline = 'alphabetic';
                 }
             });
+            if (claroUni) tracarAlimentador();
 
             desenharTransicoes(ctx);
             desenharEscadas(ctx);
@@ -904,7 +996,7 @@
                 const luzY = c.y + h / 2;
                 const circNum = idx + 1;
 
-                const wps = state.eletrodutoWaypoints[circNum] || [];
+                const wps = state.eletrodutoWaypoints[c.id] || [];
                 const pontosRota = [{ x: qdtCx, y: qdtCy }, ...wps, { x: luzX, y: luzY }];
 
                 // VERIFICAÇÃO DE VISIBILIDADE / DESTAQUE DO ELETRODUTO PRINCIPAL (CIRCUITO CÔMODO)
@@ -1420,11 +1512,11 @@
             ctx.strokeRect(state.qdtPos.x, state.qdtPos.y, state.qdtPos.w, state.qdtPos.h);
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 10px sans-serif';
-            ctx.fillText(state.pavimentoAtivoId === 'terreo' ? 'QDT-G' : 'QDT-P', state.qdtPos.x + 4, state.qdtPos.y + 17);
+            ctx.fillText(pavimentoTemQuadro(state.pavimentoAtivoId) ? 'QDT' : 'SHAFT', state.qdtPos.x + 4, state.qdtPos.y + 17);
             }
 
             // Prumada
-            if (state.prumadaAtiva !== false) {
+            if (temPrumadaNoDesenho()) {
             ctx.fillStyle = '#f59e0b';
             ctx.beginPath();
             ctx.arc(state.prumadaPos.x, state.prumadaPos.y, 11, 0, 2 * Math.PI);
@@ -1448,13 +1540,15 @@
                 ctx.font = 'bold 9px sans-serif';
                 ctx.fillText('⚡ ALIM. EXT.', alim.x + 6, alim.y + 15);
             }
-            if (window.hardwareTelemetry) {
+            if (window.hardwareTelemetry && !captura) {
                 window.hardwareTelemetry.cpuBusyTime += (performance.now() - _telemetryStart);
             }
         }
 
         function desenharTransicoes(ctx) {
             const transDoAndar = state.transicoes.filter(t => t.pavimentoId === state.pavimentoAtivoId);
+            const kVao = (state.escala || 35) / 35;      // vão de 0,80 m em qualquer zoom
+            const corVao = desenhoClaro() ? '#ffffff' : '#0f172a';
             transDoAndar.forEach(t => {
                 const tx = t.x;
                 const ty = t.y;
@@ -1463,10 +1557,11 @@
                     // DESENHO ARQUITETÔNICO LIMPO DE PORTA (NBR 6492)
                     ctx.save();
                     ctx.translate(tx, ty);
+                    ctx.scale(kVao, kVao);
                     if (t.orientacao === 'V') ctx.rotate(Math.PI / 2);
 
                     // Abertura no vão da alvenaria (recorte limpo)
-                    ctx.fillStyle = '#0f172a';
+                    ctx.fillStyle = corVao;
                     ctx.fillRect(-14, -3, 28, 6);
 
                     // Batentes / Ticks das extremidades
@@ -1511,10 +1606,11 @@
                     // DESENHO ARQUITETÔNICO DE CORREDOR / PASSAGEM
                     ctx.save();
                     ctx.translate(tx, ty);
+                    ctx.scale(kVao, kVao);
                     if (t.orientacao === 'V') ctx.rotate(Math.PI / 2);
 
                     // Recorte sutil de passagem
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                    ctx.fillStyle = corVao;
                     ctx.fillRect(-14, -3, 28, 6);
 
                     // Guias de passagem em ciano
@@ -1539,10 +1635,11 @@
                     // DESENHO ARQUITETÔNICO DE VÃO LIVRE
                     ctx.save();
                     ctx.translate(tx, ty);
+                    ctx.scale(kVao, kVao);
                     if (t.orientacao === 'V') ctx.rotate(Math.PI / 2);
 
                     // Recorte do vão
-                    ctx.fillStyle = '#0f172a';
+                    ctx.fillStyle = corVao;
                     ctx.fillRect(-15, -3, 30, 6);
 
                     // Traço de abertura (tracejado fino verde esmeralda)
@@ -1575,6 +1672,7 @@
                     // Em planta baixa limpa, a parede contínua é apenas a costura divisória sólida
                     ctx.save();
                     ctx.translate(tx, ty);
+                    ctx.scale(kVao, kVao);
                     if (t.orientacao === 'V') ctx.rotate(Math.PI / 2);
 
                     ctx.strokeStyle = '#64748b';
@@ -1593,6 +1691,8 @@
                     ctx.restore();
                 }
             });
+
+            if (_capturaImpressao) return;
 
             // Linhas guias magnéticas dinâmicas (exibidas enquanto o cômodo é arrastado com o ímã)
             desenharLinhasGuiaMagnetica(ctx);
@@ -1626,7 +1726,7 @@
                 if (ehOrigem) {
                     // PLANTA BAIXA DO PAVIMENTO DE ORIGEM (TÉRREO)
                     // Fundo arquitetônico
-                    ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+                    ctx.fillStyle = desenhoClaro() ? '#eef2ff' : 'rgba(30, 41, 59, 0.85)';
                     ctx.fillRect(esc.x, esc.y, wPx, hPx);
 
                     // Contorno do vão da escada
@@ -1755,15 +1855,16 @@
                     }
 
                     // Rótulo da escada
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                    if (_capturaImpressao && _capturaImpressao.tipo === 'implantacao') { ctx.restore(); return; }
+                    ctx.fillStyle = desenhoClaro() ? '#ffffff' : 'rgba(15, 23, 42, 0.9)';
                     ctx.fillRect(esc.x + 3, esc.y + hPx - 16, Math.min(115, wPx - 6), 14);
                     ctx.strokeStyle = '#818cf8';
                     ctx.lineWidth = 0.8;
                     ctx.strokeRect(esc.x + 3, esc.y + hPx - 16, Math.min(115, wPx - 6), 14);
-                    ctx.fillStyle = '#c7d2fe';
+                    ctx.fillStyle = desenhoClaro() ? '#3730a3' : '#c7d2fe';
                     ctx.font = 'bold 8px monospace';
                     ctx.textAlign = 'left';
-                    ctx.fillText(`🪜 ESCADA (${numDeg} deg.)`, esc.x + 6, esc.y + hPx - 6);
+                    ctx.fillText(_capturaImpressao ? `ESCADA (${numDeg} deg.)` : `🪜 ESCADA (${numDeg} deg.)`, esc.x + 6, esc.y + hPx - 6);
 
                 } else {
                     // PLANTA BAIXA DO PAVIMENTO DE CHEGADA (SUPERIOR)
@@ -1786,11 +1887,12 @@
                     ctx.font = 'bold 9px sans-serif';
                     ctx.textAlign = 'center';
                     ctx.fillText('DESCE ➔ TÉRREO', midX, midY - 4);
-                    ctx.fillStyle = '#e9d5ff';
+                    ctx.fillStyle = desenhoClaro() ? '#6b21a8' : '#e9d5ff';
                     ctx.font = '8px monospace';
                     ctx.fillText('(Vão de Escada / Guarda-corpo)', midX, midY + 10);
                 }
 
+                if (_capturaImpressao) { ctx.restore(); return; }
                 // Botão de exclusão rápida (badge '×' no canto superior direito)
                 const btnBx = esc.x + wPx - 9;
                 const btnBy = esc.y + 9;

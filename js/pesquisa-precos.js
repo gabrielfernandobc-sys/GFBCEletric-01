@@ -98,12 +98,14 @@
         }
         const limpo = String(material.item || '')
             .replace(/\([^)]*\)/g, ' ')         // detalhes entre parênteses
-            .replace(/\s+-\s+.*$/, ' ')         // " - Cor: ..." e complementos
+            .replace(/\s+-\s+Cor\b.*$/i, ' ')   // " - Cor: ..." e complementos
+            .replace(/\s+-\s+/g, ' ')          // "IDR 40 A - 30 mA": a sensibilidade faz parte da busca
+            .replace(/\s+(ou|\/)\s+\S+/g, ' ')  // "18W / 24W", "20kA ou 45kA": a primeira opção basta
             .replace(/[“”"]/g, '')
             .replace(/[×]/g, 'x')
             .replace(/\s+/g, ' ')
             .trim();
-        return limpo.split(' ').slice(0, 9).join(' ');
+        return limpo.split(' ').slice(0, 10).join(' ').replace(/(\s+(de|do|da|para|com|e|em|tipo))+$/i, '');
     }
 
     function linksDeBusca(consulta) {

@@ -49,6 +49,11 @@ test('proposta: escopo dos serviços a partir do projeto', () => {
     const sem = P.escopoServicos({ pontosIlum: 1, interruptores: 1, tugs: 1, tues: 0, circuitos: 1 });
     assert.ok(sem.itens.includes('Instalação de 1 ponto de iluminação e 1 interruptor.'));
     assert.ok(!sem.itens.some(i => /Padrão de entrada/.test(i)));
+    assert.ok(!sem.itens.some(i => /Automação|aterramento/.test(i)));
+    // imóveis separados e automação incluída no orçamento aparecem no escopo
+    const dois = P.escopoServicos({ circuitos: 20, quadros: 2, automacao: { tecnologia: 'Zigbee 3.0', dispositivos: 39 } });
+    assert.ok(dois.itens.some(i => /^Montagem de 2 quadros de distribuição com 20 circuitos/.test(i)));
+    assert.ok(dois.itens.some(i => /^Automação residencial \(Zigbee 3\.0\): .*39 dispositivos/.test(i)));
 });
 
 test('proposta: BDI embutido nos valores mostrados ao cliente, sem mudar o total', () => {

@@ -82,11 +82,12 @@ test('eletroduto por ocupação: menor DN que atende e alerta quando nenhum aten
     assert.equal(grande.dn, 60);
 });
 
-test('condutores do circuito: iluminação 4, TUG 3, ar-condicionado 2P com neutro', () => {
+test('condutores do circuito: iluminação 4, TUG 3, aparelho 2P sem neutro (salvo quando pede)', () => {
     assert.deepEqual(N.condutoresDoCircuito({ tipo: 'Iluminação' }, 1.5), [1.5, 1.5, 1.5, 1.5]);
     assert.deepEqual(N.condutoresDoCircuito({ tipo: 'TUG', polos: '1P' }, 2.5), [2.5, 2.5, 2.5]);
     assert.deepEqual(N.condutoresDoCircuito({ tipo: 'TUE', polos: '2P', nome: 'Chuveiro' }, 6), [6, 6, 6]);
-    assert.deepEqual(N.condutoresDoCircuito({ tipo: 'TUE', polos: '2P', nome: 'Ar (12k BTU)' }, 2.5), [2.5, 2.5, 2.5, 2.5]);
+    assert.deepEqual(N.condutoresDoCircuito({ tipo: 'TUE', polos: '2P', nome: 'Ar (12k BTU)' }, 2.5), [2.5, 2.5, 2.5]);
+    assert.deepEqual(N.condutoresDoCircuito({ tipo: 'TUE', polos: '2P', nome: 'Fogão 2F+N' }, 2.5), [2.5, 2.5, 2.5, 2.5]);
 });
 
 test('ar-condicionado só pela palavra inteira "ar"', () => {
@@ -94,8 +95,11 @@ test('ar-condicionado só pela palavra inteira "ar"', () => {
         assert.ok(N.ehArCondicionado(n), n);
     for (const n of ['Máquina de lavar roupa', 'Secar', 'Lugar', 'Carregador', 'Barbeador', ''])
         assert.ok(!N.ehArCondicionado(n), n);
-    assert.ok(N.tueComNeutro('Forno Elétrico'));
-    assert.ok(!N.tueComNeutro('Máquina de lavar'));
+});
+
+test('neutro na TUE bifásica só quando o aparelho pede', () => {
+    for (const n of ['Fogão 2F+N', 'Secadora F + F + N', 'Lavadora 127/220 V', 'Cooktop com neutro']) assert.ok(N.tueComNeutro(n), n);
+    for (const n of ['Forno Elétrico', 'Ar (12k BTU)', 'Chuveiro', 'Máquina de lavar', 'Cooktop sem neutro', '', null]) assert.ok(!N.tueComNeutro(n), String(n));
 });
 
 test('carga resistiva (curva B) e IDR obrigatório em áreas molhadas', () => {
@@ -132,17 +136,31 @@ test('dimensionarCircuito: TUG 20 A com 3 circuitos agrupados exige 4 mm²', () 
 
 test('dimensionarCircuito: chuveiro 7500 W / 220 V', () => {
     const ib = 7500 / 220;                   // 34,1 A
-    const c = N.dimensionarCircuito({ tipo: 'TUE', nome: 'Chuveiro', polos: '2P', tensao: 220, ibVal: ib, rota: 8 });
+    const chuveiro = () => ({ tipo: 'TUE', nome: 'Chuveiro', polos: '2P', tensao: 220, ibVal: ib, rota: 8 });
+    const c = N.dimensionarCircuito(chuveiro());
     assert.equal(c.disjuntor, 40);
-    assert.equal(c.secaoMm2, 16);            // 10: 57 × 0,7 = 39,9 < 40 ; 16: 76 × 0,7 = 53,2
+    assert.equal(c.eletrodutoProprio, true); // acima de 20 A, eletroduto só dele: sem agrupamento
+    assert.equal(c.fca, 1);
+    assert.equal(c.secaoMm2, 6);             // 6: 41 ≥ 40
     assert.ok(c.ampacidadeOk);
     assert.equal(c.idrTag, 'IDR 30mA (Obrigatório)');
     assert.ok(ib <= c.disjuntor && c.disjuntor <= c.izCorrigida);
+    // dividindo o eletroduto com outros circuitos (premissa desmarcada)
+    const junto = N.dimensionarCircuito(chuveiro(), { tueEletrodutoProprio: false });
+    assert.equal(junto.eletrodutoProprio, false);
+    assert.equal(junto.secaoMm2, 16);        // 10: 57 × 0,7 = 39,9 < 40 ; 16: 76 × 0,7 = 53,2
+});
+
+test('eletroduto próprio: só TUE acima de 20 A', () => {
+    const tue = ib => N.usaEletrodutoProprio({ tipo: 'TUE', ibVal: ib });
+    assert.deepEqual([10, 20, 20.004, 20.1, 25, 34].map(tue), [false, false, false, true, true, true]);
+    assert.equal(N.usaEletrodutoProprio({ tipo: 'TUG', ibVal: 30 }), false);
+    assert.equal(N.usaEletrodutoProprio({ tipo: 'TUE', ibVal: 30 }, { tueEletrodutoProprio: false }), false);
 });
 
 test('dimensionarCircuito: queda de tensão aumenta a seção (60 m, 10 A, 127 V)', () => {
     const c = N.dimensionarCircuito({ tipo: 'TUG', nome: 'TUG Edícula', tensao: 127, ibVal: 10, rota: 60 });
-    assert.equal(c.disjuntor, 10);
+    assert.equal(c.disjuntor, 16);           // menor disjuntor para tomadas de uso geral
     assert.equal(c.secaoMm2, 6);             // 2,5 → 8,4 % ; 4 → 5,2 % ; 6 → 3,5 %
     assert.ok(c.deltaVPct <= 4);
     assert.ok(c.quedaTensaoOk);
@@ -234,6 +252,15 @@ test('tabelas das concessionárias são consistentes', () => {
             const kva = c.categorias.filter(k => k.tipo === tipo).map(k => k.kvaMax);
             assert.deepEqual(kva, [...kva].sort((a, b) => a - b), `${id} ${tipo}`);
         }
+        // o limite de kVA não passa do que o disjuntor geral conduz e o cabo suporta o disjuntor (B1, PVC)
+        if (c.fonteCategorias) continue;
+        const vfn = c.redeCategorias === '220/380' ? 220 : 127;
+        for (const k of c.categorias) {
+            const fases = { Monofásico: 1, Bifásico: 2, Trifásico: 3 }[k.tipo];
+            assert.ok(k.kvaMax * 1000 <= fases * vfn * parseFloat(k.disj) + 0.01, `${id} ${k.id}: ${k.kvaMax} kVA com ${k.disj}`);
+            assert.ok(N.izCorrigida(parseFloat(k.cabo), 1, 1, fases === 1 ? 2 : 3) >= parseFloat(k.disj), `${id} ${k.id}: ${k.cabo} com ${k.disj}`);
+        }
+        assert.equal(c.categorias.slice(-1)[0].kvaMax, 75, `${id}: a tabela vai até o limite da baixa tensão`);
     }
 });
 
@@ -451,7 +478,8 @@ test('rede: categorias da distribuidora na outra rede são escaladas e marcadas 
     assert.deepEqual(N.redesDaConcessionaria(celesc), ['220/380']);
     assert.equal(N.categoriasNaRede(cpfl, '127/220'), cpfl.categorias);
     const cpfl380 = N.categoriasNaRede(cpfl, '220/380');
-    assert.equal(cpfl380[0].kvaMax, Math.round(8 * 220 / 127 * 2) / 2);
+    // o limite escalado não passa do que o disjuntor conduz (40 A × 220 V = 8,8 kVA)
+    assert.ok(cpfl380[0].kvaMax > cpfl.categorias[0].kvaMax && cpfl380[0].kvaMax <= 8.8);
     assert.ok(cpfl380.every(c => c.estimada));
     assert.equal(cpfl380[0].disj, cpfl.categorias[0].disj);                   // mesmo disjuntor e cabo
     assert.equal(N.categoriasNaRede(celesc, '220/380'), celesc.categorias);   // tabela própria em 220/380 V
@@ -691,5 +719,47 @@ test('proteção inicial de TUE: o disjuntor sugerido nunca fica abaixo de Ib', 
     for (let ib = 0.5; ib <= 63; ib += 0.5) {
         const { disj } = N.selecionarProtecaoTUE(ib);
         assert.ok(parseFloat(disj) >= ib, `Ib ${ib} A → ${disj}`);
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Repartição em circuitos e quadro
+// ---------------------------------------------------------------------------
+test('repartirEmCircuitos: menor número de circuitos dentro do limite, em ordem e equilibrados', () => {
+    const itens = pots => pots.map((pot, i) => ({ id: i, pot }));
+    const somas = (pots, limite) => N.repartirEmCircuitos(itens(pots), limite).map(l => l.reduce((s, x) => s + x.pot, 0));
+    assert.deepEqual(somas([600, 600, 600, 100, 100, 100], 2200), [2100]);
+    assert.deepEqual(somas([600, 600, 600, 600, 600, 600], 2200), [1800, 1800]);
+    assert.deepEqual(somas([100, 100, 100, 600, 600, 600, 600], 1200).length, 3);
+    assert.deepEqual(N.repartirEmCircuitos(itens([600, 600, 600, 600]), 1200).flat().map(x => x.id), [0, 1, 2, 3], 'pontos vizinhos ficam juntos');
+    assert.deepEqual(somas([3000, 100], 2200), [3000, 100], 'item maior que o limite fica sozinho');
+    assert.deepEqual(N.repartirEmCircuitos([], 2200), []);
+});
+
+test('DPS do quadro: um por fase e, conforme o esquema, no neutro', () => {
+    const qtd = (sist, esq) => N.dpsDoQuadro(sist, esq).length;
+    assert.deepEqual([qtd('monofasico', 'TN-S'), qtd('bifasico', 'TN-S'), qtd('trifasico', 'TN-S')], [2, 3, 4]);
+    assert.deepEqual([qtd('trifasico', 'TN-C-S'), qtd('trifasico', 'TN-C'), qtd('trifasico', 'TT')], [3, 3, 4]);
+    assert.ok(N.dpsDoQuadro('bifasico', 'TT').slice(-1)[0].centelhador);
+});
+
+test('montarQuadro: módulos, reserva (6.5.4.7) e caixa comercial fecham com os dispositivos', () => {
+    const circuitos = Array.from({ length: 14 }, (_, i) => N.dimensionarCircuito({
+        num: i + 1, nome: i < 2 ? 'Iluminação' : (i < 8 ? 'TUG' : 'Forno'), tipo: i < 2 ? 'Iluminação' : (i < 8 ? 'TUG' : 'TUE'),
+        polos: i < 8 ? '1P' : '2P', tensao: i < 8 ? 127 : 220, ibVal: 9, rota: 8, fase: i < 8 ? 'R' : 'R + S'
+    }));
+    for (const configIdr of ['idr_geral', 'idr_parcial', 'ddr_individual']) {
+        for (const sistema of ['bifasico', 'trifasico']) {
+            const q = N.montarQuadro({ circuitos, sistema, configIdr, esquema: 'TN-S', inGeral: 63 });
+            const modulos = q.dispositivos.reduce((s, d) => s + (d.polos || 1), 0);
+            const rotulo = `${configIdr} ${sistema}`;
+            assert.equal(q.modulosUsados, modulos, rotulo);
+            assert.equal(q.dispositivos.filter(d => d.tipo === 'circuito').length, 14, rotulo);
+            assert.equal(q.dispositivos.filter(d => d.tipo === 'geral').length, 1, rotulo);
+            assert.equal(q.modulosReserva, 4, `${rotulo}: 13 a 30 circuitos, reserva para 4`);
+            assert.ok(q.modulosCaixa >= modulos + 4, rotulo);
+            assert.ok(q.fileiras.every(l => l.reduce((s, d) => s + (d.polos || 1), 0) <= 12), rotulo);
+            assert.ok(q.fileiras.length <= q.numTrilhos, rotulo);
+        }
     }
 });

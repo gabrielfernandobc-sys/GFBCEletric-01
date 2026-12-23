@@ -174,7 +174,7 @@
     /**
      * Itens do escopo a partir do resumo do projeto:
      * { comodos, area, pavimentos, pontosIlum, interruptores, tugs, tues, circuitos, temIdr, temDps,
-     *   categoria, sistema, aterramento, incluirPadrao }.
+     *   categoria, sistema, aterramento, incluirPadrao, quadros, automacao: { tecnologia, dispositivos } }.
      */
     function escopoServicos(r) {
         const x = r || {};
@@ -190,7 +190,11 @@
         itens.push('Passagem de eletrodutos, caixas e condutores conforme o projeto e a ABNT NBR 5410.');
         if (n(x.circuitos)) {
             const prot = [x.temIdr ? 'IDR' : '', x.temDps ? 'DPS' : ''].filter(Boolean).join(' e ');
-            itens.push(`Montagem do quadro de distribuição com ${plural(n(x.circuitos), 'circuito', 'circuitos')} (disjuntores${prot ? ', ' + prot : ''}) e identificação dos circuitos.`);
+            const quadro = n(x.quadros) > 1 ? `de ${n(x.quadros)} quadros` : 'do quadro';
+            itens.push(`Montagem ${quadro} de distribuição com ${plural(n(x.circuitos), 'circuito', 'circuitos')} (disjuntores${prot ? ', ' + prot : ''}) e identificação dos circuitos.`);
+        }
+        if (x.automacao && n(x.automacao.dispositivos)) {
+            itens.push(`Automação residencial (${x.automacao.tecnologia}): instalação e configuração de ${plural(n(x.automacao.dispositivos), 'dispositivo', 'dispositivos')}, com as cenas do projeto.`);
         }
         if (x.aterramento) itens.push(`Sistema de aterramento (esquema ${x.aterramento}).`);
         if (x.incluirPadrao && x.categoria) itens.push(`Padrão de entrada categoria ${x.categoria}${x.sistema ? ' (' + x.sistema + ')' : ''}, conforme a norma da distribuidora.`);

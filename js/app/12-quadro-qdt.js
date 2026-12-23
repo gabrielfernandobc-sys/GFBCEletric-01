@@ -9,12 +9,12 @@
 
         function alterarEsquemaAterramento(novoEsquema) {
             state.esquemaAterramento = novoEsquema;
-            renderizarQuadroDIN(state.circuitosCalculados);
+            atualizarTabelas();   // muda DPS e IDRs: refaz o quadro, a caixa e a lista de materiais
         }
 
         function alterarTipoConfigIdr(novoTipo) {
             state.tipoConfigIdr = novoTipo;
-            renderizarQuadroDIN(state.circuitosCalculados);
+            atualizarTabelas();
         }
 
         function alternarFiacaoVirtualQuadro() {
@@ -38,7 +38,7 @@
             if (lbl) {
                 lbl.innerText = (state.modoCanaletasQuadro === 'abertas') ? 'Abertas (Fios Visíveis)' : 'Fechadas (Tampadas)';
             }
-            renderizarQuadroDIN(state.circuitosCalculados);
+            renderizarQuadroDIN();
         }
 
         function alternarVisualQuadro() {
@@ -47,7 +47,7 @@
             if (lbl) {
                 lbl.innerText = (state.modoVisualQuadro === 'interno') ? 'Quadro Interno' : 'Espelho Protetor';
             }
-            renderizarQuadroDIN(state.circuitosCalculados);
+            renderizarQuadroDIN();
         }
 
         function abrirModalAjudaEsquemas() {
@@ -262,22 +262,29 @@
             }
         }
 
+        /** Cartão "caixa sugerida" da aba do quadro. */
+        function escreverSugestaoCaixa(titulo, descricaoHtml, usados, reserva, livres) {
+            const texto = (id, t) => { const el = document.getElementById(id); if (el) el.innerText = t; };
+            texto('txtSugestaoModeloCaixa', titulo);
+            const desc = document.getElementById('txtSugestaoDescricaoCaixa');
+            if (desc) desc.innerHTML = descricaoHtml;
+            texto('badgeModulosOcupados', `${usados} Módulos`);
+            texto('badgeModulosReserva', `+${reserva} NBR 5410`);
+            texto('badgeModulosLivres', `${livres} Livres`);
+        }
+
         // RENDERIZAÇÃO PRINCIPAL DO QUADRO DIN (NBR 5410 & NBR IEC 60898)
-        function renderizarQuadroDIN(circuitos) {
+        function renderizarQuadroDIN() {
             const trilho = document.getElementById('trilhoDinContainer');
             if (!trilho) return;
             trilho.innerHTML = '';
 
-            if (!circuitos || !Array.isArray(circuitos)) {
-                circuitos = state.circuitosCalculados || state.circuitos || [];
-            }
-
-            const lblDisj = document.getElementById('lblDisjGeral');
-            const disjGeralTxt = lblDisj ? lblDisj.innerText : '50 A';
+            // geral, DPS, IDRs, circuitos e caixa calculados em 11-circuitos.js (NBR5410.montarQuadro)
+            const quadros = state.quadros || [];
+            const quadro = quadros[0];
+            if (!quadro) return;
             const ehColetivo = (state.regimeImovel === 'imoveis_separados' && state.unidadeQdtAtivaId === 'todos');
-            // padrão de entrada pela categoria da distribuidora (a demanda pode exigir trifásico)
-            const demandaQdt = (typeof dadosUltimaDemandaCalculada !== 'undefined' && dadosUltimaDemandaCalculada) ? dadosUltimaDemandaCalculada : null;
-            const sistemaEntrada = (demandaQdt && demandaQdt.sistemaCategoria) || ((state.alimentacaoExterna && state.alimentacaoExterna.sistema) ? state.alimentacaoExterna.sistema : (state.sistemaAlimentacao || 'bifasico'));
+            const sistemaEntrada = quadro.sistema;
 
             const esquemaAterramento = state.esquemaAterramento || 'TN-S';
             const tipoConfigIdr = state.tipoConfigIdr || 'idr_geral';
@@ -287,284 +294,71 @@
 
             atualizarControlesPainelQuadro(esquemaAterramento, tipoConfigIdr);
 
-            let modulosUsados = 0;
-
             if (ehColetivo) {
-                // CENTRO DE MEDIÇÃO COLETIVO (NBR 5410)
+                // CENTRO DE MEDIÇÃO COLETIVO: ramal da rua e um medidor com disjuntor próprio por unidade
+                const polosDe = sist => (sist === 'trifasico' ? 3 : (sist === 'bifasico' ? 2 : 1));
+                const demanda = (typeof dadosUltimaDemandaCalculada !== 'undefined' && dadosUltimaDemandaCalculada) || {};
+                const sistemaRamal = demanda.sistemaCategoria || (state.alimentacaoExterna && state.alimentacaoExterna.sistema) || 'bifasico';
+                const nomeSistema = { monofasico: 'Monofásico', bifasico: 'Bifásico', trifasico: 'Trifásico' };
                 const elGeralCol = document.createElement('div');
                 elGeralCol.className = 'bg-slate-900 border-2 border-emerald-500 rounded-lg p-2 flex flex-col items-center justify-between text-center shrink-0 w-24 h-40 shadow-xl relative';
                 elGeralCol.innerHTML = `
                     <span class="text-[8px] font-black text-emerald-400 uppercase tracking-tighter">RAMAL COLETIVO</span>
                     <div class="w-10 h-10 bg-slate-950 border border-emerald-500/40 rounded flex flex-col items-center justify-center">
-                        <div class="w-6 h-5 bg-emerald-500 rounded-sm shadow-md flex items-center justify-center text-[7px] font-black text-slate-950">3P</div>
+                        <div class="w-6 h-5 bg-emerald-500 rounded-sm shadow-md flex items-center justify-center text-[7px] font-black text-slate-950">${polosDe(sistemaRamal)}P</div>
                         <span class="text-[6px] font-bold text-white mt-0.5">CONCESS.</span>
                     </div>
                     <div>
-                        <span class="block text-xs font-black text-white font-mono">${disjGeralTxt}</span>
+                        <span class="block text-xs font-black text-white font-mono">${escHtml((demanda.categoriaAtend && demanda.categoriaAtend.disj) || '')}</span>
                         <span class="block text-[7px] font-bold text-emerald-300">Geral CMC</span>
                     </div>
-                    <span class="text-[7px] text-slate-400 font-mono">Trifásico (3 Módulos)</span>
+                    <span class="text-[7px] text-slate-400 font-mono">${nomeSistema[sistemaRamal]} (${polosDe(sistemaRamal)} mód.)</span>
                 `;
                 trilho.appendChild(elGeralCol);
-                modulosUsados += 3;
 
-                state.imoveis.forEach((imovel, i) => {
+                quadros.forEach((q, i) => {
                     const elMed = document.createElement('div');
                     elMed.className = 'bg-slate-900 border-2 border-sky-500/80 rounded-lg p-1.5 flex flex-col items-center justify-between text-center shrink-0 w-20 h-40 shadow-lg';
                     elMed.innerHTML = `
-                        <span class="text-[8px] font-black text-sky-400 uppercase tracking-tighter">MEDIDOR ${i+1}</span>
+                        <span class="text-[8px] font-black text-sky-400 uppercase tracking-tighter">MEDIDOR ${i + 1}</span>
                         <div class="w-10 h-8 bg-slate-950 border border-sky-500/40 rounded flex flex-col items-center justify-center">
                             <i class="fa-solid fa-gauge-high text-sky-400 text-xs"></i>
                             <span class="text-[6px] font-bold text-slate-300 mt-0.5 font-mono">kWh</span>
                         </div>
                         <div>
-                            <span class="block text-[10px] font-black text-white font-mono">40 A</span>
-                            <span class="block text-[7px] font-bold text-sky-300 truncate w-16" title="${imovel.nome}">${imovel.nome}</span>
+                            <span class="block text-[10px] font-black text-white font-mono">${q.inGeral} A</span>
+                            <span class="block text-[7px] font-bold text-sky-300 truncate w-16" title="${escHtml(q.nome)}">${escHtml(q.nome)}</span>
                         </div>
-                        <span class="text-[6px] text-slate-400 font-mono">${imovel.sistema.slice(0,4)} (2 Mód.)</span>
+                        <span class="text-[6px] text-slate-400 font-mono">${nomeSistema[q.sistema]} (${polosDe(q.sistema)} mód.)</span>
                     `;
                     trilho.appendChild(elMed);
-                    modulosUsados += 2;
                 });
+                atualizarPainelModeloIdr(quadro.planoIdr);
+                escreverSugestaoCaixa(quadros.map(q => `${q.nome}: ${q.modulosCaixa} módulos`).join(' • '),
+                    `Um quadro por unidade, cada um com ${quadros.map(q => `<strong>${q.modulosUsados}</strong>`).join(' / ')} módulos ocupados mais a reserva da NBR 5410 (6.5.4.7). Escolha a unidade acima para ver o quadro dela.`,
+                    quadros.reduce((s, q) => s + q.modulosUsados, 0), quadros.reduce((s, q) => s + q.modulosReserva, 0), quadros.reduce((s, q) => s + q.modulosLivres, 0));
                 return;
             }
 
-            // 1. CONSTRÓI LISTA DE DISPOSITIVOS FÍSICOS CONFORME ESQUEMA DE ATERRAMENTO E IDR
-            const dispositivos = [];
-
-            // A. Disjuntor Geral Termomagnético Modular DIN
-            const polosGeral = (sistemaEntrada === 'trifasico') ? 3 : (sistemaEntrada === 'bifasico' ? 2 : 1);
-            dispositivos.push({
-                id: 'geral',
-                tipo: 'geral',
-                nome: `GERAL ${polosGeral}P`,
-                polos: polosGeral,
-                amperagem: disjGeralTxt,
-                curva: 'Curva C',
-                sistema: sistemaEntrada
-            });
-            modulosUsados += polosGeral;
-
-            // B. Dispositivos de Proteção contra Surtos (DPS Classe II 275V)
-            if (esquemaAterramento === 'TN-S') {
-                const numDPS = sistemaEntrada === 'trifasico' ? 4 : (sistemaEntrada === 'bifasico' ? 3 : 2);
-                for (let i = 0; i < numDPS; i++) {
-                    const poloNome = (i === numDPS - 1) ? 'Neutro' : `Fase ${i + 1}`;
-                    dispositivos.push({
-                        id: `dps_${i}`,
-                        tipo: 'dps',
-                        nome: 'DPS',
-                        subnome: poloNome,
-                        polos: 1,
-                        volts: '275V',
-                        ka: '20kA/40kA'
-                    });
-                    modulosUsados += 1;
-                }
-            } else if (esquemaAterramento === 'TN-C-S') {
-                const numDPS = sistemaEntrada === 'trifasico' ? 3 : (sistemaEntrada === 'bifasico' ? 2 : 1);
-                for (let i = 0; i < numDPS; i++) {
-                    dispositivos.push({
-                        id: `dps_${i}`,
-                        tipo: 'dps',
-                        nome: 'DPS',
-                        subnome: `Fase ${i + 1} (PEN)`,
-                        polos: 1,
-                        volts: '275V',
-                        ka: '20kA/40kA'
-                    });
-                    modulosUsados += 1;
-                }
-            } else if (esquemaAterramento === 'TT') {
-                const numFases = sistemaEntrada === 'trifasico' ? 3 : (sistemaEntrada === 'bifasico' ? 2 : 1);
-                for (let i = 0; i < numFases; i++) {
-                    dispositivos.push({
-                        id: `dps_fase_${i}`,
-                        tipo: 'dps',
-                        nome: 'DPS',
-                        subnome: `Fase ${i + 1}-N`,
-                        polos: 1,
-                        volts: '275V',
-                        ka: '20kA/40kA'
-                    });
-                    modulosUsados += 1;
-                }
-                dispositivos.push({
-                    id: 'dps_centelhador',
-                    tipo: 'dps',
-                    nome: 'DPS N-PE',
-                    subnome: 'Centelhador',
-                    polos: 1,
-                    volts: '255V',
-                    ka: '40kA (GDT)'
-                });
-                modulosUsados += 1;
-            } else if (esquemaAterramento === 'TN-C') {
-                const numDPS = sistemaEntrada === 'trifasico' ? 3 : (sistemaEntrada === 'bifasico' ? 2 : 1);
-                for (let i = 0; i < numDPS; i++) {
-                    dispositivos.push({
-                        id: `dps_${i}`,
-                        tipo: 'dps',
-                        nome: 'DPS',
-                        subnome: `Fase ${i + 1}`,
-                        polos: 1,
-                        volts: '275V',
-                        ka: '20kA/40kA'
-                    });
-                    modulosUsados += 1;
-                }
-            }
-
-            // C/D. IDRs (modelos comerciais escolhidos no painel — NBR5410.planejarIdrs) e
-            // circuitos terminais, cada um logo após o IDR que o protege
-            const inGeral = parseInt(disjGeralTxt, 10) || 0;
-            const planoIdr = NBR5410.planejarIdrs({
-                circuitos, sistema: sistemaEntrada, configIdr: tipoConfigIdr,
-                esquema: esquemaAterramento, inGeral, modelo: state.modeloIdr
-            });
-            state.planoIdr = planoIdr;
-            atualizarPainelModeloIdr(planoIdr);
-            const circPorNum = new Map(circuitos.map(c => [c.num, c]));
-            const incluirCircuito = (c, fonteIdr, grupoIdr) => {
-                if (!c) return;
-                const p = (c.polos === '3P') ? 3 : ((c.polos === '2P') ? 2 : 1);
-                modulosUsados += p;
-                dispositivos.push({
-                    id: `c_${c.num}`, tipo: 'circuito', dados: c, polos: p,
-                    isDdr: (tipoConfigIdr === 'ddr_individual' && esquemaAterramento !== 'TN-C'),
-                    grupoIdr, fonteIdr
-                });
-            };
-            if (!planoIdr.idrs.length) {
-                circuitos.forEach(c => incluirCircuito(c, null, (tipoConfigIdr === 'ddr_individual' && esquemaAterramento !== 'TN-C') ? 'ddr' : 'geral'));
-            } else {
-                planoIdr.direto.forEach(n => incluirCircuito(circPorNum.get(n), null, 'direto'));
-                planoIdr.idrs.forEach(idr => {
-                    dispositivos.push({
-                        id: idr.id,
-                        tipo: 'idr',
-                        nome: idr.polos === '4P' ? 'IDR 4P' : `IDR 2P ${idr.polosLetras.filter(l => l !== 'N').join('+')}${idr.polosLetras.includes('N') ? '+N' : ''}`,
-                        subnome: idr.nome,
-                        polos: idr.polosLetras.length,
-                        polosLetras: idr.polosLetras,
-                        amperagem: `${idr.corrente} A`,
-                        sensibilidade: `IΔn ${idr.sensibilidade} mA`,
-                        tipoDR: idr.tipo,
-                        grupo: idr.grupo
-                    });
-                    modulosUsados += idr.polosLetras.length;
-                    idr.circuitos.forEach(n => incluirCircuito(circPorNum.get(n), idr.id, idr.grupo));
-                });
-            }
-
-            // E. Automação residencial: contatores das cargas > 16 A e, com o painel integrado,
-            // atuadores, fontes e proteção do painel (js/app/17-automacao.js)
-            const dinAutomacao = (typeof obterDispositivosDinAutomacaoQdc === 'function') ? obterDispositivosDinAutomacaoQdc() : [];
-            dinAutomacao.forEach(it => { dispositivos.push(it); modulosUsados += it.polos; });
-
-            // =========================================================================
-            // CÁLCULO NORMATIVO DE RESERVA (NBR 5410 ITEM 6.5.4.7) & CAIXA COMERCIAL
-            // =========================================================================
-            const numCirc = circuitos.length;
-            let modulosReservaNorma = 2;
-            if (numCirc <= 6) {
-                modulosReservaNorma = 2;
-            } else if (numCirc <= 12) {
-                modulosReservaNorma = 3;
-            } else if (numCirc <= 30) {
-                modulosReservaNorma = 4;
-            } else {
-                modulosReservaNorma = Math.ceil(modulosUsados * 0.15);
-            }
-
-            const capacidadeMinima = modulosUsados + modulosReservaNorma;
-
-            // Caixas Comerciais padronizadas em múltiplos de 12 pólos (12, 24, 36, 48, 60, 72)
-            const TAMANHOS_COMERCIAIS_12 = [12, 24, 36, 48, 60, 72];
-            let tamanhoSugerido = TAMANHOS_COMERCIAIS_12.find(t => t >= capacidadeMinima);
-            if (!tamanhoSugerido) {
-                tamanhoSugerido = Math.ceil(capacidadeMinima / 12) * 12;
-            }
-            const numTrilhos = Math.max(1, Math.ceil(tamanhoSugerido / 12));
-            const modulosLivres = Math.max(0, tamanhoSugerido - modulosUsados);
-
-            // Atualiza os dados no Card de Sugestão Comercial (IDs originais mantidos intactos)
-            const txtModelo = document.getElementById('txtSugestaoModeloCaixa');
-            const txtDesc = document.getElementById('txtSugestaoDescricaoCaixa');
-            const bOcup = document.getElementById('badgeModulosOcupados');
-            const bRes = document.getElementById('badgeModulosReserva');
-            const bLivres = document.getElementById('badgeModulosLivres');
-
-            const textoCaixaDesc = `Quadro de Distribuição para ${tamanhoSugerido} Módulos DIN (${numTrilhos} Fileiras de 12 Pólos - Embutir / Sobrepor)`;
-            if (txtModelo) txtModelo.innerText = textoCaixaDesc;
-            if (txtDesc) {
-                txtDesc.innerHTML = `Recomendação técnica: Caixa comercial de <strong>${tamanhoSugerido} módulos DIN (${numTrilhos} fileiras de 12 pólos)</strong> atende aos <strong>${modulosUsados} módulos ocupados</strong> (Geral, IDR, DPS, Monopolares e Bipolares${dinAutomacao.length ? `, ${dinAutomacao.reduce((s, i) => s + i.polos, 0)} da automação` : ''}) + <strong>${modulosReservaNorma} de reserva mínima NBR 5410</strong>.`;
-            }
-            if (bOcup) bOcup.innerText = `${modulosUsados} Módulos`;
-            if (bRes) bRes.innerText = `+${modulosReservaNorma} NBR 5410`;
-            if (bLivres) bLivres.innerText = `${modulosLivres} Livres`;
+            atualizarPainelModeloIdr(quadro.planoIdr);
+            const { modulosUsados, modulosReserva, modulosCaixa: tamanhoSugerido, numTrilhos, modulosLivres } = quadro;
+            const modulosAutomacao = quadro.dispositivos.filter(d => d.tipo === 'automacao').reduce((s, d) => s + (d.polos || 1), 0);
+            const plural = numTrilhos > 1 ? 'fileiras' : 'fileira';
+            escreverSugestaoCaixa(`Quadro de Distribuição para ${tamanhoSugerido} Módulos DIN (${numTrilhos} ${plural} de 12 - Embutir / Sobrepor)`,
+                `Caixa comercial de <strong>${tamanhoSugerido} módulos DIN (${numTrilhos} ${plural} de 12)</strong>: <strong>${modulosUsados} módulos ocupados</strong> (geral, DPS, IDR e disjuntores${modulosAutomacao ? `, ${modulosAutomacao} da automação` : ''}) + <strong>${modulosReserva} de reserva mínima (NBR 5410, 6.5.4.7)</strong>.`,
+                modulosUsados, modulosReserva, modulosLivres);
 
             // =========================================================================
             // DISTRIBUIÇÃO FÍSICA RIGOROSA EM FILEIRAS DE 12 PÓLOS (TRILHOS DIN)
             // =========================================================================
-            const trilhosArray = [];
-            let trilhoAtual = [];
-            let polosNoTrilho = 0;
-
-            for (let i = 0; i < dispositivos.length; i++) {
-                const item = dispositivos[i];
-                const w = item.polos || 1;
-
-                // Em quadros reais, se um bipolar/tetrapolar não cabe no final da fileira,
-                // preenche com tampa cega e inicia no trilho seguinte!
-                if (polosNoTrilho + w > 12) {
-                    const sobra = 12 - polosNoTrilho;
-                    for (let s = 0; s < sobra; s++) {
-                        trilhoAtual.push({
-                            id: `res_fill_${trilhosArray.length}_${s}`,
-                            tipo: 'reserva',
-                            nome: 'RESERVA',
-                            subnome: '18mm DIN',
-                            polos: 1
-                        });
-                    }
-                    trilhosArray.push(trilhoAtual);
-                    trilhoAtual = [];
-                    polosNoTrilho = 0;
-                }
-
-                trilhoAtual.push(item);
-                polosNoTrilho += w;
-            }
-
-            if (trilhoAtual.length > 0) {
-                const sobra = 12 - polosNoTrilho;
-                for (let s = 0; s < sobra; s++) {
-                    trilhoAtual.push({
-                        id: `res_fill_${trilhosArray.length}_${s}`,
-                        tipo: 'reserva',
-                        nome: 'RESERVA',
-                        subnome: '18mm DIN',
-                        polos: 1
-                    });
-                }
-                trilhosArray.push(trilhoAtual);
-            }
-
-            // Garante que o número de trilhos bata com a caixa comercial (ex: 3 trilhos de 12 para 36 módulos)
-            while (trilhosArray.length < numTrilhos) {
-                const trilhoVazio = [];
-                for (let s = 0; s < 12; s++) {
-                    trilhoVazio.push({
-                        id: `res_full_${trilhosArray.length}_${s}`,
-                        tipo: 'reserva',
-                        nome: 'RESERVA',
-                        subnome: '18mm DIN',
-                        polos: 1
-                    });
-                }
-                trilhosArray.push(trilhoVazio);
-            }
+            // espaço livre no fim de cada fileira e fileiras vazias aparecem como reserva
+            const reserva = (r, i) => ({ id: `res_${r}_${i}`, tipo: 'reserva', nome: 'RESERVA', subnome: '18mm DIN', polos: 1 });
+            const trilhosArray = Array.from({ length: Math.max(numTrilhos, quadro.fileiras.length) }, (_, r) => {
+                const itens = (quadro.fileiras[r] || []).slice();
+                const livres = 12 - itens.reduce((s, d) => s + (d.polos || 1), 0);
+                for (let i = 0; i < livres; i++) itens.push(reserva(r, i));
+                return itens;
+            });
 
             // RENDERIZAÇÃO REALISTA DO CHASSI, TRILHOS E FIAÇÃO VIRTUAL
             renderizarEnclosureChassiQuadro(trilho, trilhosArray, {
@@ -574,7 +368,7 @@
                 modoCanaletas,
                 modoVisual,
                 sistemaEntrada,
-                disjGeralTxt,
+                disjGeralTxt: `${quadro.inGeral} A`,
                 tamanhoSugerido,
                 numTrilhos
             });
@@ -1371,8 +1165,7 @@
                 const pol = valor === '2P' ? '2P' : '4P';
                 if (!NBR5410.IDR_CORRENTES_COMERCIAIS[pol].includes(state.modeloIdr.corrente)) state.modeloIdr.corrente = 'auto';
             }
-            if (typeof atualizarTudo === 'function') atualizarTudo();
-            renderizarQuadroDIN(state.circuitosCalculados);
+            atualizarTabelas();
         }
 
         function atualizarPainelModeloIdr(plano) {

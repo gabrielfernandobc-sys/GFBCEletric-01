@@ -21,7 +21,7 @@
         /** Quantidades do projeto usadas pela mão de obra. */
         function obterQuantidadesMaoDeObra(totalMaterial) {
             const cfg = configMaoDeObra();
-            const comodos = state.comodos || [];
+            const comodos = _comodosDaLista || state.comodos || [];      // os mesmos da lista de materiais (unidade escolhida ou todas)
             const idsComodos = new Set(comodos.map(c => c.id));
             const pontos = (state.pontosEletricos || []).filter(p => idsComodos.has(p.comodoId));
             const contar = tipo => pontos.filter(p => p.tipo === tipo).length;
@@ -32,15 +32,14 @@
                 interruptores += Math.max(1, pontos.filter(p => p.comodoId === c.id && p.tipo === 'INTERRUPTOR').length);
             });
             const temProjeto = comodos.length > 0;            // projeto vazio: nada a instalar
-            const quadros = !temProjeto ? 0 : ((state.regimeImovel === 'imoveis_separados' && Array.isArray(state.imoveis) && state.imoveis.length) ? state.imoveis.length : 1);
-            const circuitos = (state.circuitosCalculados || []).length;
-            const idrs = (state.planoIdr && state.planoIdr.idrs) ? state.planoIdr.idrs.length : 0;
-            const dps = (state.quantitativoMateriaisDetalhado || []).filter(m => /\(DPS\)/.test(m.item)).reduce((s, m) => s + (Number(m.qtdCalculada) || 0), 0);
+            const quadros = temProjeto ? (state.quadros || []) : [];
+            const coletivo = temProjeto && state.ramalColetivo;          // imóveis separados: disjuntor e ramal do centro de medição
             return {
                 tomadas: contar('TUG'), luzes, interruptores, especificos: contar('TUE'), luminarias: luzes,
-                quadros,
-                dispositivos: temProjeto ? circuitos + quadros /* disjuntor geral */ + idrs + dps : 0,
-                alimentadorMetros: temProjeto ? ((state.alimentadorNBR && state.alimentadorNBR.comprimento) || 0) : 0,
+                quadros: quadros.length,
+                // por quadro: disjuntor geral, circuitos, IDRs e DPS
+                dispositivos: quadros.reduce((s, q) => s + 1 + q.circuitos.length + q.planoIdr.idrs.length + q.numDps, coletivo ? 1 : 0),
+                alimentadorMetros: quadros.reduce((s, q) => s + (Number(q.distancia) || 0), coletivo ? Number(coletivo.distancia) || 0 : 0),
                 incluirAterramento: temProjeto && cfg.incluirAterramento !== false,
                 incluirPadrao: temProjeto && !!cfg.incluirPadrao,
                 areaConstruida: comodos.reduce((s, c) => s + (Number(c.area) || 0), 0),
@@ -252,7 +251,7 @@
             const t = r.totais;
             const td = 'padding: 5px; border-bottom: 1px solid #e2e8f0;';
             return `
-                <h3 style="font-size: 10pt; margin: 14px 0 6px; color: #0f172a;">Mão de obra — ${escHtml(MaoDeObra.MODOS[r.modo])}</h3>
+                <h3 style="font-size: 10pt; margin: 14px 0 6px; color: #0f172a; break-after: avoid;">Mão de obra — ${escHtml(MaoDeObra.MODOS[r.modo])}</h3>
                 <table style="width: 100%; font-size: 8pt; border-collapse: collapse; text-align: left;">
                     <thead><tr style="background: #0f172a; color: #ffffff;">
                         <th style="padding: 6px;">Serviço</th><th style="padding: 6px; text-align: right;">Qtd.</th><th style="padding: 6px;">Unid.</th>

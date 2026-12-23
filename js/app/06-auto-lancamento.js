@@ -19,7 +19,7 @@
             const comodoAndar = c.pavimentoId || state.pavimentoAtivoId || 'terreo';
             const cw = c.largura * escala;
             const ch = c.comprimento * escala;
-            const rec = 14;
+            const rec = recuoDaParede(c);
 
             // 1. ILUMINAÇÃO MÍNIMA NBR 5410 (item 9.5.2.1.2)
             const ilumPot = 100 + (c.area >= 6 ? Math.floor((c.area - 6) / 4) * 60 : 0);
@@ -35,8 +35,8 @@
                     pot: ilumPot,
                     tensao: 127,
                     altura: 'teto',
-                    x: Math.round(cx),
-                    y: Math.round(cy),
+                    x: cx,
+                    y: cy,
                     comodoId: c.id,
                     pavimentoId: comodoAndar
                 });
@@ -50,8 +50,8 @@
                     pot: 0,
                     tensao: 127,
                     altura: 'media',
-                    x: Math.round(c.x + 24),
-                    y: Math.round(c.y + 24),
+                    x: c.x + rec,
+                    y: c.y + ch - rec,
                     comodoId: c.id,
                     pavimentoId: comodoAndar
                 });
@@ -76,10 +76,6 @@
             });
 
             if (qtdAdicionar > 0) {
-                const cw = c.largura * escala;
-                const ch = c.comprimento * escala;
-                const rec = 14;
-
                 for (let i = 0; i < qtdAdicionar; i++) {
                     const idxGlobal = tugsExistentes.length + i;
                     // potência mínima do ponto (item 9.5.2.2.2): 600 VA até 3 pontos em banheiros,
@@ -104,8 +100,8 @@
                         pot: potTug,
                         tensao: 127,
                         altura: destinosTugs[idxGlobal].altura,
-                        x: Math.round(px),
-                        y: Math.round(py),
+                        x: px,
+                        y: py,
                         comodoId: c.id,
                         pavimentoId: comodoAndar
                     });
@@ -148,8 +144,8 @@
                         tensao: tue.tensao || 220,
                         ...(Number(tue.fases) === 3 ? { fases: 3 } : {}),
                         altura: tue.altura || 'alta',
-                        x: Math.round(tx),
-                        y: Math.round(ty),
+                        x: tx,
+                        y: ty,
                         comodoId: c.id,
                         pavimentoId: comodoAndar
                     };
@@ -708,10 +704,21 @@
             if (altura) document.getElementById('selModalPontoAltura').value = altura;
         }
 
+        /** Há alguma janela (modal) sobre a tela? */
+        function haJanelaAberta() {
+            return Array.from(document.querySelectorAll('[id^="modal"].fixed')).some(m => !m.classList.contains('hidden') && m.getClientRects().length > 0);
+        }
+
         // =========================================================================
         // ATALHOS DE TECLADO PROFISSIONAIS (HOTKEYS CAD)
         // =========================================================================
         window.addEventListener('keydown', (e) => {
+            // Ctrl+S salva o projeto (inclusive com o cursor num campo), em vez de baixar a página
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 's' || e.key === 'S')) {
+                e.preventDefault();
+                if (!e.repeat) salvarProjeto();
+                return;
+            }
             const tag = (e.target.tagName || '').toLowerCase();
             if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) {
                 return;
@@ -729,6 +736,10 @@
                 refazerAcao();
                 return;
             }
+
+            // As teclas abaixo mexem no desenho: só valem nas abas de desenho e sem janela aberta
+            // (antes, Delete na lista de materiais apagava o ponto que estivesse selecionado na planta)
+            if (!['planta', 'instalacoes', 'visualizacao3d'].includes(document.body.dataset.aba) || haJanelaAberta()) return;
 
             // Atalhos de inserção: executam a mesma ação dos botões da aba Instalações
             // (antes colocavam a ferramenta em modos inexistentes e nada acontecia)
@@ -759,7 +770,7 @@
                         atualizarTudo();
                         reconstruirCena3D();
                         salvarProjetoSilencioso();
-                        salvarProjetoAtualNoLocalStorage();
+                        salvarProjetoAtualNoLocalStorage(true);
                         mostrarNotificacaoToast(`Ponto "${pt.nome}" excluído via tecla [Delete]`, 'aviso');
                     }
                 } else if (state.comodoEmEdicaoId !== null) {
@@ -805,8 +816,9 @@
                     state.escadas = state.escadas.filter(esc => String(esc.comodoId) !== String(id));
                 }
 
-                // Remover o cômodo do array
+                // Remover o cômodo do array (e as curvas do eletroduto dele)
                 state.comodos.splice(idx, 1);
+                if (state.eletrodutoWaypoints) delete state.eletrodutoWaypoints[comodoRemovido.id];
 
                 detectarProximidadeComodos();
                 atualizarTudo();
@@ -815,7 +827,7 @@
                 reconstruirCena3D(true);
                 renderListaComodosSidebar();
                 salvarProjetoSilencioso();
-                salvarProjetoAtualNoLocalStorage();
+                salvarProjetoAtualNoLocalStorage(true);
                 mostrarNotificacaoToast(`Cômodo "${comodoRemovido.nome}" excluído com sucesso!`, 'aviso');
             }
         }

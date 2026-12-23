@@ -26,8 +26,7 @@
         }
 
         function paletaUnifilar() {
-            const claro = document.body.classList.contains('theme-woca-light');
-            return claro
+            return desenhoClaro()
                 ? { linha: '#0f172a', texto: '#0f172a', suave: '#475569', fundo: '#ffffff', destaque: '#0369a1', piso: '#c2410c' }
                 : { linha: '#e2e8f0', texto: '#f8fafc', suave: '#94a3b8', fundo: '#0f172a', destaque: '#38bdf8', piso: '#fb923c' };
         }
@@ -239,39 +238,61 @@
             ctx.restore();
         }
 
+        /** Pavimento sem quadro: os eletrodutos chegam pela prumada (círculo com a seta de subida). */
+        function desenharPassagemUnifilar(ctx, q, rotulo, pal) {
+            const x = q.x + q.w / 2, y = q.y + q.h / 2, r = 9;
+            ctx.save();
+            ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+            ctx.fillStyle = pal.fundo; ctx.fill();
+            ctx.strokeStyle = pal.linha; ctx.fillStyle = pal.linha; ctx.lineWidth = 1.6; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x - r * 0.6, y + r * 0.6); ctx.lineTo(x + r * 0.5, y - r * 0.5); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x + r * 0.75, y - r * 0.75); ctx.lineTo(x + r * 0.05, y - r * 0.45); ctx.lineTo(x + r * 0.45, y - r * 0.05); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = pal.texto;
+            ctx.font = 'bold 9px sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+            ctx.fillText(rotulo, x, y - r - 3);
+            ctx.restore();
+        }
+
+        /** Luminária central, letra de comando e trechos de um cômodo: os mesmos no desenho e nas metragens. */
+        function trechosDoComodo(c, idx, mapa) {
+            const w = c.largura * state.escala, h = c.comprimento * state.escala;
+            const luz = { x: c.x + w / 2, y: c.y + h / 2 };
+            const tolerancia = 0.25 * state.escala;                    // em metros: não muda com o zoom
+            const pontos = state.pontosEletricos.filter(pt => pt.comodoId === c.id);
+            const ilumCentral = pontos.find(pt => pt.tipo === 'ILUM' && Math.hypot(pt.x - luz.x, pt.y - luz.y) <= tolerancia);
+            const letra = (pontos.find(pt => pt.tipo === 'INTERRUPTOR' && pt.comando) || {}).comando || String.fromCharCode(97 + (idx % 26));
+            const fiacaoCabeada = (typeof fiacaoCabeadaAutomacao === 'function') ? fiacaoCabeadaAutomacao() : null;
+            const trechos = Unifilar.montarTrechosComodo({
+                luz, quadro: { x: state.qdtPos.x + state.qdtPos.w / 2, y: state.qdtPos.y + state.qdtPos.h / 2 },
+                rotaQuadro: state.eletrodutoWaypoints[c.id] || [],
+                pontos, letra, circIlum: mapa.ilumPorComodo[c.id],
+                circPorPonto: mapa.porPonto, polosPorCircuito: mapa.polos,
+                encadearTugs: c.passagemTomadas === 'horizontal' || (!c.passagemTomadas && pontos.filter(pt => pt.tipo === 'TUG').length > 1),
+                // interruptores inteligentes (automação incluída no projeto) recebem neutro; na automação
+                // cabeada viram pulsadores e a luz passa a vir do atuador do painel
+                interruptoresComNeutro: (typeof idsInterruptoresComNeutro === 'function') ? idsInterruptoresComNeutro() : new Set(),
+                interruptoresBarramento: fiacaoCabeada ? fiacaoCabeada.pulsadores : null,
+                luzPorAtuador: !!(fiacaoCabeada && fiacaoCabeada.comodosLuz.has(String(c.id))),
+                rotuloBarramento: fiacaoCabeada ? fiacaoCabeada.rotulo : null,
+                toleranciaLuz: tolerancia
+            });
+            return { luz, pontos, ilumCentral, letra, trechos };
+        }
+
         /** Desenha a fiação do andar como diagrama unifilar. */
         function desenharUnifilarInstalacoes(ctx, comodosAndar, ehPassagemChao) {
             const pal = paletaUnifilar();
             const escalaV = Math.min(1.4, Math.max(0.8, (state.escala || 35) / 35));
             const mapa = state.unifilar || { ilumPorComodo: {}, porPonto: {}, polos: {} };
-            // interruptores inteligentes (automação incluída no projeto) recebem neutro; na automação
-            // cabeada viram pulsadores e a luz passa a vir do atuador do painel
-            const neutroInterruptores = (typeof idsInterruptoresComNeutro === 'function') ? idsInterruptoresComNeutro() : new Set();
-            const fiacaoCabeada = (typeof fiacaoCabeadaAutomacao === 'function') ? fiacaoCabeadaAutomacao() : null;
-            const quadro = { x: state.qdtPos.x + state.qdtPos.w / 2, y: state.qdtPos.y + state.qdtPos.h / 2 };
             const status = (chave, idx) => (typeof obterStatusVisibilidadeCircuito === 'function')
                 ? obterStatusVisibilidadeCircuito(chave, idx) : { visivel: true, destacado: false, opacidade: 1 };
             const chaveStatus = { principal: null, tug: 'tugs', tue: 'tues', interruptor: 'ilum', ilum: 'ilum' };
             const simbolos = [];
 
             comodosAndar.forEach((c, idx) => {
-                const w = c.largura * state.escala, h = c.comprimento * state.escala;
-                const luzCentro = { x: c.x + w / 2, y: c.y + h / 2 };
-                const pontos = state.pontosEletricos.filter(pt => pt.comodoId === c.id);
-                const ilumCentral = pontos.find(pt => pt.tipo === 'ILUM' && Math.hypot(pt.x - luzCentro.x, pt.y - luzCentro.y) <= 10);
-                const letraComodo = (pontos.find(pt => pt.tipo === 'INTERRUPTOR' && pt.comando) || {}).comando || String.fromCharCode(97 + (idx % 26));
+                const { luz: luzCentro, pontos, ilumCentral, letra: letraComodo, trechos } = trechosDoComodo(c, idx, mapa);
                 const circIlum = mapa.ilumPorComodo[c.id];
-                const trechos = Unifilar.montarTrechosComodo({
-                    luz: luzCentro, quadro,
-                    rotaQuadro: state.eletrodutoWaypoints[idx + 1] || [],
-                    pontos, letra: letraComodo, circIlum,
-                    circPorPonto: mapa.porPonto, polosPorCircuito: mapa.polos,
-                    encadearTugs: c.passagemTomadas === 'horizontal' || (!c.passagemTomadas && pontos.filter(pt => pt.tipo === 'TUG').length > 1),
-                    interruptoresComNeutro: neutroInterruptores,
-                    interruptoresBarramento: fiacaoCabeada ? fiacaoCabeada.pulsadores : null,
-                    luzPorAtuador: !!(fiacaoCabeada && fiacaoCabeada.comodosLuz.has(String(c.id))),
-                    rotuloBarramento: fiacaoCabeada ? fiacaoCabeada.rotulo : null
-                });
                 trechos.forEach(tr => {
                     const st = tr.tipo === 'principal' ? status(`comodo_${idx + 1}`, idx) : status(chaveStatus[tr.tipo], idx);
                     desenharTrechoUnifilar(ctx, tr, pal, ehPassagemChao, st, escalaV, tr.tipo === 'principal' && state.ferramentaInstalacoes === 'curvas_eletroduto');
@@ -298,7 +319,8 @@
                 else simbolos.push(() => desenharTomadaUnifilar(ctx, pt, mapa.porPonto[pt.id], pal, escalaV, sel, state.exibirRotulosInstalacoes, { x: pt.x, y: pt.y - 1 }));
             });
             simbolos.forEach(f => f());
-            desenharQuadroUnifilar(ctx, state.qdtPos, state.pavimentoAtivoId === 'terreo' ? 'QD' : 'QD-P', pal);
+            if (pavimentoTemQuadro(state.pavimentoAtivoId)) desenharQuadroUnifilar(ctx, state.qdtPos, 'QD', pal);
+            else desenharPassagemUnifilar(ctx, state.qdtPos, 'Prumada do QD', pal);
         }
 
         document.addEventListener('DOMContentLoaded', atualizarControlesEstiloInstalacoes);

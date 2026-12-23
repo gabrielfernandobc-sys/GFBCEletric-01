@@ -52,36 +52,8 @@
             return { minimo: Math.max(2, Math.min(15, caber ? caber * 0.85 : 15)), maximo: ZOOM_ESCALA_MAXIMA };
         }
 
-        function ajustarZoomCad(fator, centroX = null, centroY = null) {
-            const antigaEscala = state.escala || 35.0;
-            const limites = limitesZoomCad();
-            const novaEscala = Math.max(limites.minimo, Math.min(limites.maximo, Math.round(antigaEscala * fator * 100) / 100));
-            const ratio = novaEscala / antigaEscala;
-
-            if (Math.abs(ratio - 1.0) < 0.001) return;
-
-            // Determina o ponto de ancoragem / pivô do zoom
-            let pivotX = 40;
-            let pivotY = 40;
-
-            if (centroX !== null && centroY !== null) {
-                pivotX = centroX;
-                pivotY = centroY;
-            } else if (state.terreno && state.terreno.x !== undefined) {
-                pivotX = state.terreno.x;
-                pivotY = state.terreno.y;
-            } else if (state.comodos && state.comodos.length > 0) {
-                let minX = Infinity, minY = Infinity;
-                state.comodos.forEach(c => {
-                    if (c.x < minX) minX = c.x;
-                    if (c.y < minY) minY = c.y;
-                });
-                if (minX !== Infinity) {
-                    pivotX = minX;
-                    pivotY = minY;
-                }
-            }
-
+        /** Amplia todas as coordenadas do projeto (px) por `ratio` em torno do pivô. Quem chama atualiza state.escala. */
+        function escalarProjeto(ratio, pivotX, pivotY) {
             // As coordenadas NÃO são arredondadas: no celular o gesto de pinça chama esta
             // função dezenas de vezes por gesto, e arredondar cada cômodo a cada passo
             // acumulava erro e desalinhava os cômodos entre si (visível na maquete 3D).
@@ -175,6 +147,39 @@
                 state.terreno.x = (pivotX + (state.terreno.x - pivotX) * ratio);
                 state.terreno.y = (pivotY + (state.terreno.y - pivotY) * ratio);
             }
+        }
+
+        function ajustarZoomCad(fator, centroX = null, centroY = null) {
+            const antigaEscala = state.escala || 35.0;
+            const limites = limitesZoomCad();
+            const novaEscala = Math.max(limites.minimo, Math.min(limites.maximo, Math.round(antigaEscala * fator * 100) / 100));
+            const ratio = novaEscala / antigaEscala;
+
+            if (Math.abs(ratio - 1.0) < 0.001) return;
+
+            // Determina o ponto de ancoragem / pivô do zoom
+            let pivotX = 40;
+            let pivotY = 40;
+
+            if (centroX !== null && centroY !== null) {
+                pivotX = centroX;
+                pivotY = centroY;
+            } else if (state.terreno && state.terreno.x !== undefined) {
+                pivotX = state.terreno.x;
+                pivotY = state.terreno.y;
+            } else if (state.comodos && state.comodos.length > 0) {
+                let minX = Infinity, minY = Infinity;
+                state.comodos.forEach(c => {
+                    if (c.x < minX) minX = c.x;
+                    if (c.y < minY) minY = c.y;
+                });
+                if (minX !== Infinity) {
+                    pivotX = minX;
+                    pivotY = minY;
+                }
+            }
+
+            escalarProjeto(ratio, pivotX, pivotY);
 
             // Atualiza escala global
             state.escala = novaEscala;
@@ -953,14 +958,13 @@
                 (state.comodos || []).forEach(c => {
                     c.fixado = state.comodosFixados;
                 });
-                mostrarNotificacaoToast(state.comodosFixados ? '🔒 Todos os cômodos fixados e salvos com sucesso!' : '🔓 Cômodos liberados para movimentação e edição.', 'sucesso');
+                mostrarNotificacaoToast(state.comodosFixados ? '🔒 Cômodos travados: não se movem ao arrastar.' : '🔓 Cômodos liberados para mover e editar.', 'sucesso');
             }
             atualizarBotaoFixarComodos();
             renderListaComodosSidebar();
             desenharCAD();
             desenharInstalacoes();
             salvarProjetoSilencioso();
-            salvarProjetoAtualNoLocalStorage();
         }
 
         function atualizarBotaoFixarComodos() {
@@ -1051,7 +1055,7 @@
             } else {
                 pausarLoop3D();
             }
-            if (tabTarget === 'alimentador') renderizarQuadroDIN(state.circuitosCalculados);
+            if (tabTarget === 'alimentador') renderizarQuadroDIN();
             if (tabTarget === 'arquivos') {
                 if (typeof carregarListaProjetosPastaServidor === 'function') carregarListaProjetosPastaServidor();
                 if (typeof renderizarListaCheckpoints === 'function') renderizarListaCheckpoints();
@@ -1124,6 +1128,8 @@
 
         function renderizarSeletorPavimentos() {
             atualizarIndicadoresPrumada();
+            if (typeof renderizarBotoesUnidadesQDT === 'function') renderizarBotoesUnidadesQDT();   // unidades são formadas por andares
+            if (typeof renderizarFiltroAndares3d === 'function') renderizarFiltroAndares3d();
             const container = document.getElementById('containerBotoesPavimentos');
             const containerMob = document.getElementById('containerBotoesPavimentosMobile');
             
@@ -1196,7 +1202,6 @@
                 // Atualiza botões de passagem do andar
                 const btnPassTeto = document.getElementById('btnPassagemTeto');
                 const btnPassChao = document.getElementById('btnPassagemChao');
-                const badgeInfra = document.getElementById('badgeInfraUnica');
 
                 if (tipoPassagem === 'teto') {
                     if (btnPassTeto) btnPassTeto.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-sky-500 text-slate-950 shadow';
@@ -1206,15 +1211,6 @@
                     if (btnPassChao) btnPassChao.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-sky-500 text-slate-950 shadow';
                 }
 
-                const qtdChao = state.pavimentos.filter(p => (p.tipoPassagemCabos === 'chao' || (!p.tipoPassagemCabos && state.tipoPassagemCabos === 'chao'))).length;
-                if (badgeInfra) {
-                    if (qtdChao > 1 || (qtdChao >= 1 && state.pavimentos.length > 1)) {
-                        badgeInfra.classList.remove('hidden');
-                        badgeInfra.innerHTML = '⚡ Infra Compartilhada';
-                    } else {
-                        badgeInfra.classList.add('hidden');
-                    }
-                }
             }
         }
 
@@ -1292,37 +1288,6 @@
             state.exibirGabaritoFantasma = ativo;
             desenharCAD();
             desenharInstalacoes();
-        }
-
-        function setupModoCalculo() {
-            const btnCad = document.getElementById('btnModoCad');
-            const btnMan = document.getElementById('btnModoManual');
-            const pCad = document.getElementById('painelDimensionamentoCad');
-            const pMan = document.getElementById('painelDimensionamentoManual');
-            const badge = document.getElementById('badgeModoUtilizado');
-            const lblOrigem = document.getElementById('lblOrigemMetragem');
-
-            btnCad.addEventListener('click', () => {
-                state.modoCalculo = 'cad';
-                btnCad.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow';
-                btnMan.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
-                pCad.classList.remove('hidden');
-                pMan.classList.add('hidden');
-                badge.innerText = 'MODO CAD AUTOMÁTICO';
-                lblOrigem.innerText = 'Metragens calculadas via CAD / Prumadas';
-                atualizarTudo();
-            });
-
-            btnMan.addEventListener('click', () => {
-                state.modoCalculo = 'manual';
-                btnMan.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow';
-                btnCad.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
-                pMan.classList.remove('hidden');
-                pCad.classList.add('hidden');
-                badge.innerText = 'MODO INSERÇÃO MANUAL';
-                lblOrigem.innerText = 'Valores digitados manualmente';
-                atualizarTudo();
-            });
         }
 
         function setupFerramentasCAD() {
@@ -2110,8 +2075,6 @@
             const titulo = document.getElementById('tituloModalComodo');
             const badge = document.getElementById('badgeModalEdicao');
             const btnSubmit = document.getElementById('btnSubmitComodo');
-            const pCad = document.getElementById('painelDimensionamentoCad');
-            const pMan = document.getElementById('painelDimensionamentoManual');
 
             if (isEdicao) {
                 if (titulo) {
@@ -2128,14 +2091,6 @@
                 if (badge) badge.classList.add('hidden');
                 if (btnSubmit) btnSubmit.innerHTML = '<i class="fa-solid fa-check"></i> Salvar Cômodo';
             }
-
-            if (state.modoCalculo === 'manual') {
-                if (pCad) pCad.classList.add('hidden');
-                if (pMan) pMan.classList.remove('hidden');
-            } else {
-                if (pCad) pCad.classList.remove('hidden');
-                if (pMan) pMan.classList.add('hidden');
-            }
         }
 
         // INICIAR EDIÇÃO DE CÔMODO
@@ -2148,8 +2103,6 @@
             document.getElementById('selTipo').value = c.tipo;
             document.getElementById('numLargura').value = c.largura;
             document.getElementById('numComprimento').value = c.comprimento;
-            document.getElementById('numAreaManual').value = c.area.toFixed(1);
-            document.getElementById('numPerimManual').value = c.perimetro.toFixed(1);
 
             const selPass = document.getElementById('selPassagemTomadasComodo');
             if (selPass) selPass.value = c.passagemTomadas || 'horizontal';

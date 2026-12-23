@@ -139,7 +139,9 @@
                 { servico: `Mão de obra: ${t.percentualMaterial}% sobre o material (R$ ${base.toFixed(2).replace('.', ',')})`, unidade: 'vb' })].concat(padrao);
         } else if (modo === 'm2') {
             const area = arred(num(q.areaConstruida));
-            itens = [item('porM2', area, t.porM2)].concat(padrao);
+            // o valor por m² é o da instalação elétrica comum: a automação entra à parte
+            const automacao = linhasDeServico(q).filter(l => /^automacao/.test(l.id)).map(l => item(l.id, l.qtd, t[l.id]));
+            itens = [item('porM2', area, t.porM2)].concat(padrao, automacao);
         } else {
             // horas da equipe: cada serviço × horas estimadas; eletricista e ajudante trabalham juntos
             const detalhe = linhasDeServico(q).map(l => ({ id: l.id, servico: servico(l.id).nome, qtd: l.qtd, horas: arred(l.qtd * (Number(horasTab[l.id]) || 0)) }));

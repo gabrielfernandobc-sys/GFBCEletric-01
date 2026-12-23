@@ -209,6 +209,29 @@
         sirene:           { nome: 'Sirene de alarme',                             grupo: 'seguranca',  icone: 'fa-volume-high', energia: 'rede', roteador: false, neutro: false, consumoW: 1, preco: 200, cabeado: { canal: '10A' } }
     });
 
+    // o mesmo item num sistema cabeado (KNX, Modbus...): o comando fica no painel, não atrás do interruptor
+    const NOMES_CABEADO = Object.freeze({
+        modulo_rele: 'Pulsador de parede com canal de luz no painel', interruptor: 'Pulsador de parede com canal de luz no painel',
+        dimmer: 'Pulsador de parede com canal de dimmer no painel', tomada: 'Tomada comandada por canal do painel',
+        controle_ir: 'Interface para ar-condicionado (IR)', rele_potencia: 'Carga comandada pelo painel (canal ou contator)',
+        sensor_presenca: 'Detector de presença de teto', sensor_abertura: 'Sensor de abertura com fio (contato seco)',
+        sensor_fumaca: 'Detector de fumaça com contato seco', sensor_gas: 'Detector de gás com contato seco',
+        sensor_vazamento: 'Sonda de vazamento com contato seco', fechadura: 'Fechadura digital a pilha (via gateway sem fio)',
+        cortina: 'Motor de cortina/persiana em canal do painel', modulo_portao: 'Portão comandado por contato seco do painel',
+        sirene: 'Sirene comandada por canal do painel'
+    });
+    /** Nome do dispositivo na tecnologia escolhida (id ou objeto). */
+    function nomeDispositivo(tipo, tec) {
+        const t = typeof tec === 'string' ? tecnologia(tec) : tec;
+        return (ehCabeada(t) && NOMES_CABEADO[tipo]) || (TIPOS[tipo] || {}).nome || tipo;
+    }
+    /** "3 × Pulsador...; 2 × Sensor...": tipos com o mesmo nome somados. */
+    function resumoDispositivos(dispositivos, tec) {
+        const cont = {};
+        (dispositivos || []).forEach(d => { const n = nomeDispositivo(d.tipo, tec); cont[n] = (cont[n] || 0) + 1; });
+        return Object.keys(cont).map(n => `${cont[n]} × ${n}`).join('; ');
+    }
+
     const NIVEIS = Object.freeze({ basico: 'Básico', intermediario: 'Intermediário', completo: 'Completo' });
     const ordemNivel = n => ({ basico: 1, intermediario: 2, completo: 3 })[n] || 2;
 
@@ -1431,8 +1454,10 @@
                     if (convencional) add('auto_' + tipo, convencional[0], 'Ligado a uma entrada binária/digital do painel', n, 'un', convencional[1], 'Sensores');
                 } else if (tipo === 'sensor_presenca' && tec.id !== 'knx') add('auto_' + tipo, 'Sensor de presença PIR 24 Vcc com contato', 'Ligado a uma entrada digital do painel', n, 'un', 85, 'Sensores');
                 else if (tipo === 'cortina') add('auto_' + tipo, 'Motor de cortina/persiana convencional (subir/descer)', 'Comandado pelo canal de persiana do painel', n, 'un', 480, 'Conforto');
+            } else if (t.dados === 'ip') {
+                add('auto_' + tipo, t.nome, 'Rede IP (PoE ou Wi-Fi), integrada ao aplicativo', n, 'un', t.preco, 'Segurança e acesso');
             } else {
-                add('auto_' + tipo + '_' + tec.id, `${t.nome} — ${tec.nomeCurto}`, t.neutro ? 'Exige condutor neutro na caixa' : (t.energia === 'bateria' ? 'Alimentado por bateria' : 'Ligado na rede elétrica'), n, 'un', t.preco * (t.dados === 'ip' ? 1 : tec.multiplicadorPreco), 'Dispositivos por cômodo');
+                add('auto_' + tipo + '_' + tec.id, `${t.nome} — ${tec.nomeCurto}`, t.neutro ? 'Exige condutor neutro na caixa' : (t.energia === 'bateria' ? 'Alimentado por bateria' : 'Ligado na rede elétrica'), n, 'un', t.preco * tec.multiplicadorPreco, 'Dispositivos por cômodo');
             }
         });
         // itens do painel / DIN (contatores e, no cabeado, atuadores, fontes, proteção)
@@ -1490,6 +1515,8 @@
         const linhas = [];
         if (comNeutro.length) linhas.push(`${comNeutro.length} interruptor(es)/módulo(s) inteligente(s) exigem o condutor neutro na caixa do interruptor: o trecho luminária → interruptor passa a ter fase, neutro e retorno (${arred(p.metrosNeutro || 0, 0)} m de neutro 1,5 mm² a mais).`);
         if (ehCabeada(tec)) linhas.push('No sistema cabeado os interruptores viram pulsadores de baixa tensão: o retorno de cada luminária sai do atuador no painel, e a caixa do interruptor recebe só o cabo de barramento.');
+        const tomadas = ehCabeada(tec) ? devs.filter(d => d.tipo === 'tomada').length : 0;
+        if (tomadas) linhas.push(`${tomadas} tomada(s) comandada(s): cada uma recebe uma fase própria, do atuador no painel até a caixa (metragem já na lista de cabos). Confira a ocupação dos eletrodutos desses trechos e comande só as tomadas que interessam.`);
         linhas.push(`Ponto de força dedicado para o rack/hub de automação: ${p.nobreak ? `circuito do nobreak de ${p.nobreak.va} VA` : 'tomada 2P+T 10 A em circuito próprio'}.`);
         if (modulosQdc) linhas.push(`${modulosQdc} módulo(s) DIN a mais no QDC para ${p.local === 'integrado' && ehCabeada(tec) ? 'o painel de automação integrado' : 'contatores das cargas acima de 16 A'} — já considerados no desenho do quadro.`);
         return { interruptoresComNeutro: comNeutro.length, metrosNeutro: arred(p.metrosNeutro || 0, 0), modulosQdc, linhas };
@@ -1502,8 +1529,6 @@
     function gerarMemorial(p) {
         const tec = tecnologia(p.tecnologia) || TECNOLOGIAS[0];
         const devs = p.dispositivos || [];
-        const cont = {};
-        devs.forEach(d => { cont[d.tipo] = (cont[d.tipo] || 0) + 1; });
         const s = [];
         s.push({ titulo: '1. Objetivo e premissas', paragrafos: [
             `Projeto de automação residencial no nível ${NIVEIS[p.nivel] || 'Intermediário'}, feito a partir dos cômodos, pontos e circuitos do projeto elétrico (NBR 5410).`,
@@ -1514,7 +1539,7 @@
             `${tec.nome}${p.escolhaManual ? ' (escolhida pelo projetista)' : ''}. Alcance: ${tec.alcance}. Malha: ${tec.malha}. Hub: ${tec.hub}. Sem internet: ${tec.semInternet}.`,
             tec.obsBrasil
         ].concat(rank ? rank.justificativa : []) });
-        s.push({ titulo: '3. Dispositivos', paragrafos: [Object.keys(cont).map(t => `${cont[t]} × ${TIPOS[t].nome}`).join('; ') + '.'] });
+        s.push({ titulo: '3. Dispositivos', paragrafos: [resumoDispositivos(devs, tec) + '.'] });
         if (p.rede) s.push({ titulo: '4. Rede e alcance (estimativa)', paragrafos: p.rede.aplicavel ? [
             `Simulação com perda por distância (expoente ${String(EXPOENTE_PERDA).replace('.', ',')}), paredes de ${(MATERIAIS_PAREDE[p.material] || MATERIAIS_PAREDE.alvenaria).nome.toLowerCase()} (${arred(perdaParede(tec, p.material), 1)} dB cada) e lajes de concreto (cerca de ${arred(perdaLaje(tec, 0.15), 0)} dB cada), com ${MARGEM_DESVANECIMENTO} dB de folga.`,
             ...(tec.radio ? [`Rádio: ${tec.radio.txDbm} dBm, sensibilidade ${tec.radio.sensDbm} dBm, antena ${tec.radio.antenaDbi || 0} dBi; alcance do modelo com 3 paredes de alvenaria ≈ ${String(alcanceEstimadoM(tec.id)).replace('.', ',')} m (faixa publicada: ${tec.radio.alcanceInternoM[0]} a ${tec.radio.alcanceInternoM[1]} m). Origem: ${FONTES_ALCANCE}`] : []),
@@ -1542,7 +1567,7 @@
         DATA_REFERENCIA, TECNOLOGIAS, ECOSSISTEMAS, CRITERIOS, ROTULO_COMPAT, TIPOS, NIVEIS, MATERIAIS_PAREDE, TIPOS_LAMPADA,
         GRUPOS_CANAIS, TAMANHOS_CAIXA, MARGEM_DESVANECIMENTO, CENARIO_REFERENCIA_ALCANCE,
         DISTANCIA_MAX_TUG_PADRAO_M, DISTANCIA_MAX_TUG_LIMITES_M, MAX_DISPOSITIVOS_POR_TOMADA, FONTES_ALCANCE, alcanceEstimadoM,
-        tecnologia, ehCabeada, perfilAmbiente, contatorPara, levantarDispositivos, sincronizarDispositivos, resumoPorComodo,
+        tecnologia, ehCabeada, nomeDispositivo, resumoDispositivos, perfilAmbiente, contatorPara, levantarDispositivos, sincronizarDispositivos, resumoPorComodo,
         prioridadesAutomaticas, dificuldades, pontuarTecnologias,
         geometriaPlanta, paredesNoSegmento, perdaEnlace, criarSimulador, simularRede, sugerirHub, sugerirRepetidores, mapaDeCalor,
         PONTO_ALIMENTACAO, pontoNaParede, planejarAlimentacao,

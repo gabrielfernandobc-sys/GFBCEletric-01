@@ -112,7 +112,9 @@
     // reservaCabosPct: reserva de compra sobre a metragem (perdas, emendas e cortes)
     // redeTensao: '127/220' (padrão, inclusive para projetos antigos) ou '220/380';
     // metodoQueda: 'simplificado' (2ρLI/S e √3ρLI/S com ρ a 70 °C) ou 'detalhado' (ver calcularQuedaTensao)
-    const PARAMETROS_PADRAO = Object.freeze({ circuitosAgrupados: 3, temperaturaAmbiente: 30, sobraCaixaM: 0.30, reservaCabosPct: 10, redeTensao: '127/220', metodoQueda: 'simplificado', isolacao: 'pvc' });
+    // tueEletrodutoProprio: aparelhos de 25 A ou mais (chuveiro, cooktop...) em eletroduto só deles, como
+    // se faz na obra — sem o fator de agrupamento, a seção bate com a tabela do fabricante
+    const PARAMETROS_PADRAO = Object.freeze({ circuitosAgrupados: 3, tueEletrodutoProprio: true, temperaturaAmbiente: 30, sobraCaixaM: 0.30, reservaCabosPct: 10, redeTensao: '127/220', metodoQueda: 'simplificado', isolacao: 'pvc' });
 
     // Tensões nominais das redes de baixa tensão das distribuidoras (PRODIST, Módulo 8):
     // 127/220 V (Sudeste, Centro-Oeste e boa parte do país) e 220/380 V (Nordeste, parte do Sul,
@@ -129,6 +131,11 @@
 
     // Disjuntor mínimo adotado em qualquer circuito (A).
     const DISJUNTOR_MINIMO = 10;
+    // Tomadas de uso geral: 16 A. Um disjuntor de 10 A desarma com um secador ou um ferro de passar, e os
+    // condutores mínimos de 2,5 mm² (Tabela 47) já permitem 16 A com três circuitos no eletroduto.
+    const DISJUNTOR_MINIMO_TUG = 16;
+    // A partir deste disjuntor a TUE segue em eletroduto próprio (premissa tueEletrodutoProprio)
+    const DISJUNTOR_ELETRODUTO_PROPRIO = 25;
 
     // Diâmetro externo (mm) de cabos flexíveis de cobre 750 V, classe 5, isolação PVC
     // (NBR NM 247-3). Valores típicos de catálogos de fabricantes nacionais; o
@@ -338,6 +345,42 @@
         };
     }
 
+    /**
+     * Reparte as cargas (pontos ou cômodos, na ordem em que estão na planta) em circuitos: o menor
+     * número de circuitos em que nenhum passa do limite, com o mais carregado o mais leve possível.
+     * Uma carga sozinha acima do limite fica em circuito próprio.
+     * @param {Array<{pot:number}>} itens   @param {number} limite VA por circuito
+     * @returns {Array<Array>} itens de cada circuito, na ordem dada
+     */
+    function repartirEmCircuitos(itens, limite) {
+        const lista = itens || [];
+        if (!lista.length) return [];
+        const acum = [0];
+        lista.forEach((it, i) => { acum.push(acum[i] + (Number(it.pot) || 0)); });
+        const n = lista.length;
+        // melhor[k][j]: menor "circuito mais carregado" possível com os j primeiros itens em k circuitos
+        const melhor = [null, acum.map(v => ({ maior: v, inicio: 0 }))];
+        for (let k = 1; ; k++) {
+            if (melhor[k][n].maior <= limite || k === n) {
+                const partes = [];
+                for (let kk = k, fim = n; kk > 0; kk--) {
+                    const ini = kk === 1 ? 0 : melhor[kk][fim].inicio;
+                    partes.unshift(lista.slice(ini, fim));
+                    fim = ini;
+                }
+                return partes.filter(x => x.length);
+            }
+            const linha = acum.map(() => ({ maior: Infinity, inicio: 0 }));
+            for (let j = k + 1; j <= n; j++) {
+                for (let ini = k; ini < j; ini++) {
+                    const maior = Math.max(melhor[k][ini].maior, acum[j] - acum[ini]);
+                    if (maior < linha[j].maior) linha[j] = { maior, inicio: ini };
+                }
+            }
+            melhor.push(linha);
+        }
+    }
+
     /** Seção mínima do condutor de proteção (PE) — NBR 5410 Tabela 58. */
     function secaoProtecao(secaoFaseMm2) {
         if (secaoFaseMm2 <= 16) return secaoFaseMm2;
@@ -447,11 +490,12 @@
     }
 
     /**
-     * TUE 220 V (2P) que também precisa de neutro (comando/eletrônica em 127 V):
-     * ar-condicionado e forno. Usa palavra inteira "ar" para não pegar "carga", "lavar" etc.
+     * TUE entre fases (2P) que também precisa de neutro: só quando o nome do aparelho diz
+     * ("com neutro", "2F+N", "127/220 V"). Ar-condicionado, forno e chuveiro de 220 V vendidos no
+     * Brasil funcionam com duas fases e proteção, sem neutro.
      */
     function tueComNeutro(nome) {
-        return ehArCondicionado(nome) || (nome || '').toLowerCase().includes('forno');
+        return /neutro|(2\s*f|f\s*\+\s*f)\s*\+\s*n|127\s*\/\s*220/i.test(String(nome || '')) && !/sem neutro/i.test(String(nome || ''));
     }
 
     /**
@@ -539,19 +583,29 @@
     // 3. DIMENSIONAMENTO DE CIRCUITO TERMINAL
     // =========================================================================
 
+    /** TUE de corrente alta em eletroduto exclusivo (premissa do projeto): não entra no agrupamento. */
+    function usaEletrodutoProprio(circ, opcoes) {
+        const op = Object.assign({}, PARAMETROS_PADRAO, opcoes || {});
+        if (!op.tueEletrodutoProprio || !circ || circ.tipo !== 'TUE') return false;
+        const maiorAbaixo = DISJUNTORES_PADRONIZADOS.filter(d => d < DISJUNTOR_ELETRODUTO_PROPRIO).pop();
+        return arredondar(Number(circ.ibVal) || 0) > maiorAbaixo;
+    }
+
     /**
      * Dimensiona disjuntor, seção, queda de tensão, condutor de proteção,
      * eletroduto e IDR de um circuito terminal.
      *
      * Critérios (NBR 5410):
      *   1. Disjuntor: menor corrente nominal comercial In ≥ Ib (mín. 10 A).
+     *      (tomadas de uso geral: 16 A).
      *   2. Seção: menor seção ≥ mínima da Tabela 47 com Iz × FCA × FCT ≥ In
      *      (Ib ≤ In ≤ Iz — item 5.3.4; para disjuntores NBR NM 60898, I2 = 1,45·In,
      *      logo a condição I2 ≤ 1,45·Iz fica atendida).
      *   3. Queda de tensão ≤ 4% (item 6.2.7): aumenta a seção até atender.
      *
      * Entrada (campos de `circ`): tipo ('Iluminação' | 'TUG' | 'TUE'), nome,
-     *   tensao (V), ibVal (A), rota (m), ehManual, distanciaCritica (m)
+     *   tensao (V), ibVal (A), rota (m, fio lançado), distanciaCritica (m, comprimento usado na
+     *   queda de tensão; sem ela usa a rota)
      * Opções: { circuitosAgrupados, temperaturaAmbiente } (padrão: 3 circuitos, 30 °C)
      *
      * Saída: o próprio `circ`, com cabo/disj definidos e os campos
@@ -562,7 +616,8 @@
     function dimensionarCircuito(circ, opcoes) {
         const op = Object.assign({}, PARAMETROS_PADRAO, opcoes || {});
         const isolacao = obterIsolacao(op.isolacao);
-        const fca = fatorAgrupamento(op.circuitosAgrupados);
+        circ.eletrodutoProprio = usaEletrodutoProprio(circ, op);
+        const fca = circ.eletrodutoProprio ? 1 : fatorAgrupamento(op.circuitosAgrupados);
         const fct = fatorTemperatura(op.temperaturaAmbiente, isolacao.id);
         // Ib com a tolerância de 2 casas: é este valor que se compara com In e Iz
         // (a queda de tensão usa a corrente sem arredondar)
@@ -572,7 +627,7 @@
 
         // 1. Disjuntor
         const maiorDisj = DISJUNTORES_PADRONIZADOS[DISJUNTORES_PADRONIZADOS.length - 1];
-        let inDisj = DISJUNTORES_PADRONIZADOS.find(d => d >= Math.max(ib, DISJUNTOR_MINIMO));
+        let inDisj = DISJUNTORES_PADRONIZADOS.find(d => d >= Math.max(ib, circ.tipo === 'TUG' ? DISJUNTOR_MINIMO_TUG : DISJUNTOR_MINIMO));
         if (inDisj === undefined) {
             inDisj = maiorDisj;
             alertas.push(`Corrente de projeto ${ib.toFixed(1)} A acima do maior disjuntor previsto (${maiorDisj} A): divida a carga em mais circuitos.`);
@@ -589,7 +644,7 @@
         }
 
         // 3. Queda de tensão (método das premissas: simplificado, padrão, ou detalhado)
-        const distParaDeltaV = circ.ehManual ? circ.rota : (circ.distanciaCritica || circ.rota);
+        const distParaDeltaV = circ.distanciaCritica || circ.rota;
         const opQueda = { metodo: op.metodoQueda, isolacao: isolacao.id, fp: fatorPotenciaCarga(circ.nome) };
         let queda = calcularQuedaTensao(ibReal, distParaDeltaV, SECOES_PADRONIZADAS[idx], circ.tensao, fases, opQueda);
         while (arredondar(queda.pct) > QUEDA_TENSAO_MAX_PCT && idx < SECOES_PADRONIZADAS.length - 1) {
@@ -906,6 +961,32 @@
             ]
         }
     };
+
+    const FASES_DO_TIPO = Object.freeze({ 'Monofásico': 1, 'Bifásico': 2, 'Trifásico': 3 });
+    /** kVA que o disjuntor geral deixa passar: fases × tensão fase-neutro × In. */
+    const kvaDoDisjuntor = (cat, vfn) => Math.floor((FASES_DO_TIPO[cat.tipo] || 1) * vfn * (parseFloat(cat.disj) || 0) / 100) / 10;
+    // Limite da baixa tensão (REN ANEEL 1000/2021): acima de 75 kW o atendimento é em média tensão
+    const LIMITE_BT_KVA = 75;
+
+    // Tabelas de referência (sem norma conferida): o limite de kVA não passa do que o disjuntor geral
+    // conduz, o cabo suporta o disjuntor e a lista vai até o limite da baixa tensão.
+    Object.values(CONCESSIONARIAS).forEach(conc => {
+        if (!conc.categorias || conc.fonteCategorias) return;
+        const vfn = conc.redeCategorias === '220/380' ? 220 : 127;
+        const tri = conc.categorias.filter(c => c.tipo === 'Trifásico');
+        const maiorIn = Math.max(...tri.map(c => parseFloat(c.disj) || 0));
+        [[125, 50, '50 mm (1.1/2")'], [150, 70, '60 mm (2")'], [200, 95, '75 mm (2.1/2")']].forEach(([corrente, secao, tubo]) => {
+            const ultima = conc.categorias[conc.categorias.length - 1];
+            if (corrente <= maiorIn || kvaDoDisjuntor(ultima, vfn) >= LIMITE_BT_KVA) return;
+            conc.categorias.push({ id: `Ref. ${corrente} A`, tipo: 'Trifásico', kvaMax: LIMITE_BT_KVA, disj: `${corrente} A`, cabo: `${secao}.0 mm²`, tubo });
+        });
+        conc.categorias.forEach(c => {
+            c.kvaMax = Math.min(c.kvaMax, kvaDoDisjuntor(c, vfn), LIMITE_BT_KVA);
+            const carregados = c.tipo === 'Monofásico' ? 2 : 3;
+            const secao = SECOES_PADRONIZADAS.find(s => s >= parseFloat(c.cabo) && izTabela(s, carregados, 'pvc') >= parseFloat(c.disj));
+            if (secao) c.cabo = `${secao.toFixed(1)} mm²`;
+        });
+    });
 
     // =========================================================================
     // 4a. FATORES DE DEMANDA: ORIGEM, PERFIS, GRUPOS ECONÔMICOS E REGIÕES
@@ -1257,7 +1338,13 @@
         if (r.id === base.id) return conc.categorias;
         const k = r.fn / base.fn;
         const escala = v => (v === undefined ? undefined : Math.round(v * k * 2) / 2);
-        return conc.categorias.map(c => Object.assign({}, c, { kvaMax: escala(c.kvaMax), kwMax: escala(c.kwMax), estimada: true }));
+        const lista = conc.categorias.map(c => Object.assign({}, c, {
+            kvaMax: c.kvaMax === undefined ? undefined : Math.min(escala(c.kvaMax), kvaDoDisjuntor(c, r.fn), LIMITE_BT_KVA),
+            kwMax: escala(c.kwMax), estimada: true
+        }));
+        // a primeira categoria que chega ao limite da baixa tensão é a última da lista
+        const fim = lista.findIndex(c => c.kvaMax >= LIMITE_BT_KVA);
+        return fim < 0 ? lista : lista.slice(0, fim + 1);
     }
 
     /** Normaliza o sistema de alimentação para 'monofasico' | 'bifasico' | 'trifasico'. */
@@ -1775,6 +1862,82 @@
         return { idrs, direto, alertas };
     }
 
+    /**
+     * DPS classe II do quadro conforme o esquema de aterramento: um por fase e, onde o neutro chega
+     * separado (TN-S) ou o aterramento é local (TT, ligação 3+1), mais um entre neutro e terra.
+     */
+    function dpsDoQuadro(sistema, esquema) {
+        const sist = normalizarSistema(sistema);
+        const fases = sist === 'trifasico' ? 3 : (sist === 'bifasico' ? 2 : 1);
+        const lista = [];
+        for (let i = 1; i <= fases; i++) {
+            lista.push({ id: `dps_${i - 1}`, subnome: `Fase ${i}` + (esquema === 'TN-C-S' ? ' (PEN)' : (esquema === 'TT' ? '-N' : '')), volts: '275V', ka: '20kA/40kA' });
+        }
+        if (esquema === 'TT') lista.push({ id: 'dps_centelhador', nome: 'DPS N-PE', subnome: 'Centelhador', volts: '255V', ka: '40kA (GDT)', centelhador: true });
+        else if (esquema !== 'TN-C-S' && esquema !== 'TN-C') lista.push({ id: `dps_${fases}`, subnome: 'Neutro', volts: '275V', ka: '20kA/40kA' });
+        return lista;
+    }
+
+    const CAIXAS_QDT_MODULOS = [12, 24, 36, 48, 60, 72];
+
+    /**
+     * Dispositivos do quadro na ordem dos trilhos (geral, DPS, IDRs e circuitos de cada um), ocupação
+     * e caixa comercial. É a única conta do quadro: o desenho e a lista de materiais usam a mesma.
+     * Reserva de espaço: NBR 5410 item 6.5.4.7 (até 6 circuitos, 2; 7 a 12, 3; 13 a 30, 4; acima, 15%).
+     * @param {Object} p circuitos, sistema, inGeral, configIdr, esquema, modelo, tensaoFF e
+     *                   extras = [{ polos, ... }] (automação no quadro)
+     * @returns {{planoIdr, dispositivos, fileiras, numDps, modulosUsados, modulosReserva, modulosCaixa, numTrilhos, modulosLivres}}
+     */
+    function montarQuadro(p) {
+        const sist = normalizarSistema(p.sistema);
+        const circuitos = p.circuitos || [];
+        const esquema = p.esquema || 'TN-S';
+        const polosGeral = sist === 'trifasico' ? 3 : (sist === 'bifasico' ? 2 : 1);
+        const planoIdr = planejarIdrs(p);
+        const ddr = p.configIdr === 'ddr_individual' && esquema !== 'TN-C';
+        const dps = dpsDoQuadro(sist, esquema);
+        const dispositivos = [{ id: 'geral', tipo: 'geral', nome: `GERAL ${polosGeral}P`, polos: polosGeral, amperagem: `${p.inGeral} A`, curva: 'Curva C', sistema: sist }]
+            .concat(dps.map(d => Object.assign({ tipo: 'dps', nome: 'DPS', polos: 1 }, d)));
+        const porNum = new Map(circuitos.map(c => [c.num, c]));
+        const incluir = (c, fonteIdr, grupoIdr) => {
+            if (c) dispositivos.push({ id: `c_${c.num}`, tipo: 'circuito', dados: c, polos: c.polos === '3P' ? 3 : (c.polos === '2P' ? 2 : 1), isDdr: ddr, grupoIdr, fonteIdr });
+        };
+        if (!planoIdr.idrs.length) circuitos.forEach(c => incluir(c, null, ddr ? 'ddr' : 'geral'));
+        else {
+            planoIdr.direto.forEach(n => incluir(porNum.get(n), null, 'direto'));
+            planoIdr.idrs.forEach(idr => {
+                const semNeutro = idr.polosLetras.filter(l => l !== 'N').join('+');
+                dispositivos.push({
+                    id: idr.id, tipo: 'idr',
+                    nome: idr.polos === '4P' ? 'IDR 4P' : `IDR 2P ${semNeutro}${idr.polosLetras.includes('N') ? '+N' : ''}`,
+                    subnome: idr.nome, polos: idr.polosLetras.length, polosLetras: idr.polosLetras,
+                    amperagem: `${idr.corrente} A`, sensibilidade: `IΔn ${idr.sensibilidade} mA`, tipoDR: idr.tipo, grupo: idr.grupo
+                });
+                idr.circuitos.forEach(n => incluir(porNum.get(n), idr.id, idr.grupo));
+            });
+        }
+        (p.extras || []).forEach(it => dispositivos.push(it));
+
+        // fileiras de 12 módulos: dispositivo que não cabe no fim da fileira vai para a seguinte
+        const fileiras = [[]];
+        let ocupados = 0, modulosUsados = 0;
+        dispositivos.forEach(d => {
+            const w = d.polos || 1;
+            if (ocupados + w > 12) { fileiras.push([]); ocupados = 0; }
+            fileiras[fileiras.length - 1].push(d);
+            ocupados += w;
+            modulosUsados += w;
+        });
+        const n = circuitos.length;
+        const modulosReserva = n <= 6 ? 2 : (n <= 12 ? 3 : (n <= 30 ? 4 : Math.ceil(n * 0.15)));
+        const minimo = Math.max(modulosUsados + modulosReserva, fileiras.length * 12);
+        const modulosCaixa = CAIXAS_QDT_MODULOS.find(t => t >= minimo) || Math.ceil(minimo / 12) * 12;
+        return {
+            planoIdr, dispositivos, fileiras, numDps: dps.length, modulosUsados, modulosReserva, modulosCaixa,
+            numTrilhos: modulosCaixa / 12, modulosLivres: modulosCaixa - modulosUsados
+        };
+    }
+
     // =========================================================================
     // API PÚBLICA
     // =========================================================================
@@ -1857,6 +2020,10 @@
         correnteIdrComercial,
         ehCircuitoAreaMolhada,
         planejarIdrs,
+        usaEletrodutoProprio,
+        dpsDoQuadro,
+        montarQuadro,
+        repartirEmCircuitos,
         izMetodoB1,
         fatorAgrupamento,
         fatorTemperatura,

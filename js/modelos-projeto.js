@@ -27,6 +27,7 @@
     const PAV_SUPERIOR = Object.assign({}, PAV_TERREO, { id: 'superior', nome: '1º Pavimento (Superior)', nivel: 1 });
 
     // x, y: posição do cômodo (m) a partir do canto da área construível (fundos-esquerda)
+    // quadro: encostado em parede livre de cômodo seco, fora do giro das portas e perto das cargas
     // pontos: cargas específicas; fx/fy = posição relativa dentro do cômodo (0 a 1)
     const MODELOS = Object.freeze({
         em_branco: {
@@ -52,7 +53,7 @@
                 { id: 104, pav: 'terreo', nome: 'Banheiro', tipo: 'servico', x: 4.0, y: 4.0, largura: 2.5, comprimento: 2.0,
                   pontos: [{ tipo: 'TUE', nome: 'Chuveiro Elétrico 5500 W', pot: 5500, tensao: 220, altura: 'alta', fx: 0.8, fy: 0.25 }] }
             ],
-            quadro: { x: 6.6, y: 4.2 }
+            quadro: { x: 5.1, y: 2.3 }
         },
         sobrado: {
             nome: 'Sobrado compacto (2 pavimentos)',
@@ -74,7 +75,7 @@
             // escada no Living: 0,95 m × 2,60 m (horizontal), de pé no canto dos fundos
             escadas: [{ id: 'escada_sobrado_1', comodoId: 201, comodoNome: 'Living / Sala', pavimentoOrigemId: 'terreo', pavimentoDestinoId: 'superior',
                 x: 0.3, y: 0.3, largura: 0.95, comprimento: 2.60, direcao: 'H_DIR', orientacao: 'H', numDegraus: 16 }],
-            quadro: { x: 4.4, y: 4.3 },
+            quadro: { x: 4.2, y: 3.3 },
             prumada: { x: 5.3, y: 2.3 }
         },
         apartamento: {
@@ -95,7 +96,7 @@
                 { id: 303, pav: 'terreo', nome: 'Banheiro', tipo: 'servico', x: 6.0, y: 2.5, largura: 2.2, comprimento: 2.0,
                   pontos: [{ tipo: 'TUE', nome: 'Chuveiro Elétrico 5500 W', pot: 5500, tensao: 220, altura: 'alta', fx: 0.75, fy: 0.3 }] }
             ],
-            quadro: { x: 8.4, y: 2.7 }
+            quadro: { x: 4.83, y: 1.95 }
         },
         casa_popular_2q: {
             nome: 'Casa popular 2 quartos (≈ 50 m²)',
@@ -114,7 +115,7 @@
                 { id: 406, pav: 'terreo', nome: 'Cozinha', tipo: 'servico', x: 4.3, y: 3.0, largura: 2.8, comprimento: 3.6 },
                 { id: 407, pav: 'terreo', nome: 'Área de Serviço', tipo: 'servico', x: 4.3, y: 6.6, largura: 2.8, comprimento: 1.6 }
             ],
-            quadro: { x: 2.9, y: 2.3 }
+            quadro: { x: 3.13, y: 3.5 }
         },
         casa_3q_suite: {
             nome: 'Casa térrea 3 quartos com suíte e garagem (≈ 140 m²)',
@@ -147,7 +148,7 @@
                 { id: 511, pav: 'terreo', nome: 'Garagem', tipo: 'geral', x: 5.0, y: 12.0, largura: 4.0, comprimento: 5.5,
                   pontos: [{ tipo: 'TUE', nome: 'Motor Portão Eletrônico Garagem 220V', pot: 400, tensao: 220, altura: 'alta', fx: 0.5, fy: 0.95 }] }
             ],
-            quadro: { x: 4.2, y: 3.5 }
+            quadro: { x: 4.65, y: 3.9 }
         },
         sobrado_3suites: {
             nome: 'Sobrado 3 suítes com área gourmet (≈ 200 m²)',
@@ -195,7 +196,7 @@
             // escada no Hall: 0,95 m × 2,60 m (horizontal)
             escadas: [{ id: 'escada_sobrado3s_1', comodoId: 606, comodoNome: 'Hall / Escada', pavimentoOrigemId: 'terreo', pavimentoDestinoId: 'superior',
                 x: 4.5, y: 4.5, largura: 0.95, comprimento: 2.60, direcao: 'H_DIR', orientacao: 'H', numDegraus: 16 }],
-            quadro: { x: 4.35, y: 6.2 },
+            quadro: { x: 4.2, y: 6.8 },
             prumada: { x: 6.6, y: 5.7 }
         },
         apartamento_2q: {
@@ -223,7 +224,7 @@
                   pontos: [{ tipo: 'TUE', nome: 'Ar Condicionado Split Inverter 12.000 BTU', pot: 1150, tensao: 220, altura: 'alta', fx: 0.5, fy: 0.06 }] },
                 { id: 709, pav: 'terreo', nome: 'Varanda', tipo: 'geral', x: 0, y: 7.4, largura: 4.9, comprimento: 1.5 }
             ],
-            quadro: { x: 0.2, y: 3.3 }
+            quadro: { x: 3.6, y: 4.25 }
         }
     });
 
@@ -283,11 +284,14 @@
         }));
         const escadas = (m.escadas || []).map(e => Object.assign({}, e, { x: ox + px(e.x), y: oy + px(e.y) }));
         const q = m.quadro || { x: 0.2, y: 0.2 };
-        const qdtPos = { x: ox + px(q.x), y: oy + px(q.y), w: 45, h: 26 };
+        // ícones de tamanho fixo na tela: o CENTRO fica em metros (é ele que entra nas metragens), senão
+        // o quadro mudaria de lugar conforme o zoom em que o projeto foi criado (45 × 26 px a 40 px/m)
+        const icone = (x0, y0, x, y, w, h) => ({ x: x0 + px(x + w / 80) - w / 2, y: y0 + px(y + h / 80) - h / 2, w, h });
+        const qdtPos = icone(ox, oy, q.x, q.y, 45, 26);
         const pr = m.prumada || { x: q.x + 1.3, y: q.y + 0.1 };
-        const prumadaPos = { x: ox + px(pr.x), y: oy + px(pr.y), w: 20, h: 20 };
+        const prumadaPos = icone(ox, oy, pr.x, pr.y, 20, 20);
         // entrada da concessionária: na calçada/frente do lote, à esquerda
-        const alimentacao = { x: origem.x + px(0.3), y: origem.y + px(t.comprimento) - 36 - 4, w: 75, h: 36, sistema: m.sistema || 'bifasico' };
+        const alimentacao = Object.assign(icone(origem.x, origem.y, 0.3, t.comprimento - 1, 75, 36), { sistema: m.sistema || 'bifasico' });
         return {
             id, nome: m.nome,
             terreno: Object.assign({ ativo: true, customizado: false }, t, { x: origem.x, y: origem.y }),
