@@ -4,8 +4,9 @@
     // =========================================================================
     let deferredPromptPWA = null;
 
-    if ('serviceWorker' in navigator) {
-        
+        // Os controles abaixo NÃO podem ficar dentro do teste do service worker: em http pela rede local
+        // (servidor_local.py aberto no celular) ou em file:// ele não existe, e os botões ficariam mortos.
+
         // =========================================================================
         // MOTOR DE GESTÃO DE CIRCUITOS: LANÇAMENTO DE CONDUTORES, DESTAQUE & OCULTAÇÃO
         // =========================================================================
@@ -84,6 +85,11 @@
                 mostrarNotificacaoToast(`Circuito reexibido no lançamento!`, 'sucesso');
             } else {
                 state.circuitosOcultos.push(alvo);
+                // ocultar o circuito em destaque deixava a planta vazia ou toda esmaecida
+                if (state.circuitoDestaque === alvo) {
+                    state.circuitoDestaque = 'todos';
+                    state.modoIsolarCircuito = false;
+                }
                 mostrarNotificacaoToast(`Circuito ocultado do lançamento!`, 'info');
             }
             atualizarControlesCircuitosUI();
@@ -121,8 +127,6 @@
 
         function atualizarControlesCircuitosUI() {
             const sel = document.getElementById('selCircuitoLancamento');
-            const btnDestacar = document.getElementById('btnDestacarCircuito');
-            const lblDestacar = document.getElementById('lblBtnDestacarCircuito');
             const btnOcultar = document.getElementById('btnOcultarCircuito');
             const lblOcultar = document.getElementById('lblBtnOcultarCircuito');
             const btnIsolar = document.getElementById('btnIsolarCircuito');
@@ -131,17 +135,6 @@
 
             const valAtual = sel ? sel.value : (state.circuitoDestaque || 'todos');
             const estaOculto = (state.circuitosOcultos || []).includes(valAtual);
-            const estaDestacado = (state.circuitoDestaque === valAtual && valAtual !== 'todos');
-
-            if (btnDestacar) {
-                if (estaDestacado) {
-                    btnDestacar.className = 'px-3 py-1.5 rounded-xl font-black text-xs bg-amber-500 text-slate-950 border border-amber-400 transition flex items-center gap-1.5 shadow-lg shadow-amber-500/30 active:scale-95';
-                    if (lblDestacar) lblDestacar.innerText = 'Destacado ✓';
-                } else {
-                    btnDestacar.className = 'px-3 py-1.5 rounded-xl font-bold text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 transition flex items-center gap-1.5 shadow-sm active:scale-95';
-                    if (lblDestacar) lblDestacar.innerText = 'Destacar';
-                }
-            }
 
             if (btnOcultar) {
                 if (estaOculto) {
@@ -357,28 +350,29 @@
         }
 
         window.addEventListener('load', () => {
-        // Habilita Zoom Suave com Mouse Wheel nos dois Canvases
-        habilitarZoomMouseWheel('cadCanvas');
-        habilitarZoomMouseWheel('instalacoesCanvas');
             iniciarMonitorTelemetria();
             atualizarSeletorCircuitosLancamento();
-
-            // Versão nova instalada enquanto o app estava aberto: avisa (sem recarregar
-            // sozinho, para não perder uma edição em andamento)
-            const haviaVersaoAnterior = !!navigator.serviceWorker.controller;
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-                if (haviaVersaoAnterior) mostrarAvisoNovaVersao();
-            });
-            navigator.serviceWorker.register('./sw.js')
-                .then(reg => {
-                    console.log('[PWA] Service Worker ativo:', reg.scope);
-                    observarAtualizacaoServiceWorker(reg, () => haviaVersaoAnterior);
-                    reg.update().catch(() => {});
-                    // sessões longas: procura versão nova a cada poucas horas com o app aberto
-                    setInterval(() => { reg.update().catch(() => {}); }, INTERVALO_VERIFICAR_VERSAO_MS);
-                })
-                .catch(err => console.log('[PWA] Erro ao registrar Service Worker:', err));
+            atualizarControlesCircuitosUI();
+            registrarServiceWorker();
         });
+
+    function registrarServiceWorker() {
+        if (!('serviceWorker' in navigator)) return;
+        // Versão nova instalada enquanto o app estava aberto: avisa (sem recarregar
+        // sozinho, para não perder uma edição em andamento)
+        const haviaVersaoAnterior = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (haviaVersaoAnterior) mostrarAvisoNovaVersao();
+        });
+        navigator.serviceWorker.register('./sw.js')
+            .then(reg => {
+                console.log('[PWA] Service Worker ativo:', reg.scope);
+                observarAtualizacaoServiceWorker(reg, () => haviaVersaoAnterior);
+                reg.update().catch(() => {});
+                // sessões longas: procura versão nova a cada poucas horas com o app aberto
+                setInterval(() => { reg.update().catch(() => {}); }, INTERVALO_VERIFICAR_VERSAO_MS);
+            })
+            .catch(err => console.log('[PWA] Erro ao registrar Service Worker:', err));
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -386,19 +380,11 @@
         e.preventDefault();
         deferredPromptPWA = e;
         console.log('[PWA] Evento beforeinstallprompt capturado');
-        const btnM = document.getElementById('btnInstalarAppMobile');
-        const btnD = document.getElementById('btnInstalarAppDesktop');
-        if (btnM) btnM.classList.remove('hidden');
-        if (btnD) btnD.classList.remove('hidden');
     });
 
     window.addEventListener('appinstalled', () => {
         console.log('[PWA] Aplicativo instalado com sucesso!');
         deferredPromptPWA = null;
-        const btnM = document.getElementById('btnInstalarAppMobile');
-        const btnD = document.getElementById('btnInstalarAppDesktop');
-        if (btnM) btnM.classList.add('hidden');
-        if (btnD) btnD.classList.add('hidden');
     });
 
     function dispararInstalacaoPWA() {

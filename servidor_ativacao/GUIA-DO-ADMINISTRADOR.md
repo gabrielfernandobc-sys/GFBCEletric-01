@@ -1,6 +1,6 @@
 # Guia do administrador — ativação online do PRO-ELÉTRICA CAD
 
-Versão 4.6.0 · 29/11/2026. Para instalar e publicar o servidor, veja [LEIA-ME.md](LEIA-ME.md).
+Versão 4.7.0 · 23/12/2026. Para instalar e publicar o servidor, veja [LEIA-ME.md](LEIA-ME.md).
 
 ## Para que serve
 

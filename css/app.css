@@ -12,15 +12,26 @@
                 page-break-after: always !important;
                 break-after: page !important;
                 width: 100% !important;
-                min-height: 200mm !important;
                 box-sizing: border-box !important;
-                border: 2px solid #0f172a !important;
-                padding: 8mm !important;
-                margin-bottom: 20mm !important;
+                border: 1.5px solid #0f172a !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 5mm !important;
+                margin: 0 !important;
                 background: #ffffff !important;
                 color: #0f172a !important;
             }
         }
+        /* papel e orientação de cada prancha: o desenho sai em escala quando impresso em 100% */
+        @page prancha-a4-paisagem { size: A4 landscape; margin: 8mm; }
+        @page prancha-a4-retrato { size: A4 portrait; margin: 8mm; }
+        @page prancha-a3-paisagem { size: A3 landscape; margin: 8mm; }
+        @page prancha-a3-retrato { size: A3 portrait; margin: 8mm; }
+        .folha-a4-paisagem { page: prancha-a4-paisagem; }
+        .folha-a4-retrato { page: prancha-a4-retrato; }
+        .folha-a3-paisagem { page: prancha-a3-paisagem; }
+        .folha-a3-retrato { page: prancha-a3-retrato; }
+        .folha-prancha-abnt tr { break-inside: avoid; }
         .folha-prancha-abnt {
             background: #ffffff;
             color: #0f172a;
@@ -545,7 +556,7 @@
         @media print {
             #wocaAppWrapper, #toastNotificacao, .mobile-top-header, .mobile-bottom-nav, .mobile-fab,
             #drawerMenuMobile, div.fixed.inset-0 { display: none !important; }
-            html, html body, html body.theme-woca-dark, html body.theme-woca-light { background: #ffffff !important; }
+            html, html body, html body.theme-woca-dark, html body.theme-woca-light { background: #ffffff !important; overflow: visible !important; max-width: none !important; }
             .folha-prancha-abnt:last-child { page-break-after: auto !important; break-after: auto !important; }
             #containerPranchasImpressaoCompleta.so-folha-atual .folha-prancha-abnt:not(.folha-atual) { display: none !important; }
             #containerPranchasImpressaoCompleta.so-folha-atual .folha-atual { page-break-after: auto !important; break-after: auto !important; }
@@ -1289,3 +1300,6 @@ textarea:focus-visible, [tabindex]:focus-visible, summary:focus-visible {
     body.imprimindo-proposta #containerPropostaImpressao { display: block !important; }
     body.imprimindo-proposta .folha-proposta { padding: 0; }
 }
+
+/* Pasta projetos/ do computador: só existe com o servidor local (servidor_local.py) */
+body:not(.com-servidor-local) .so-servidor-local { display: none !important; }

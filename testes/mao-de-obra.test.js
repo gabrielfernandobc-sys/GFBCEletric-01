@@ -49,6 +49,9 @@ test('percentual sobre o material e por m²', () => {
     assert.equal(m2.total, 78.3 * 60);
     const m2p = M.calcular(Object.assign({}, q, { incluirPadrao: true }), { modo: 'm2' });
     assert.equal(m2p.total, 78.3 * 60 + 1200);
+    // o valor por m² é o da instalação comum: a automação entra à parte
+    const m2a = M.calcular(Object.assign({}, q, { automacaoDispositivos: 10 }), { modo: 'm2' });
+    assert.ok(m2a.total > 78.3 * 60 && m2a.itens.some(i => /automacao/.test(i.id)), JSON.stringify(m2a.itens));
 });
 
 test('por horas: soma das horas por serviço × hora do eletricista e do ajudante', () => {

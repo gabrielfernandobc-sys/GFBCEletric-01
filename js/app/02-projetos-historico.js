@@ -106,6 +106,7 @@
                 comodos: JSON.parse(JSON.stringify(state.comodos)),
                 pontosEletricos: JSON.parse(JSON.stringify(state.pontosEletricos)),
                 eletrodutoWaypoints: JSON.parse(JSON.stringify(state.eletrodutoWaypoints || {})),
+                curvasPorComodo: true,        // chave = id do cômodo (antes: posição do cômodo no andar)
                 transicoes: JSON.parse(JSON.stringify(state.transicoes || [])),
                 escadas: JSON.parse(JSON.stringify(state.escadas || [])),
                 imoveis: JSON.parse(JSON.stringify(state.imoveis || [])),
@@ -178,6 +179,18 @@
             };
         }
 
+        /** Projetos antigos: a curva era guardada pela posição do cômodo no andar (1, 2, 3...). */
+        function migrarCurvasParaComodos() {
+            const antigas = state.eletrodutoWaypoints || {}, novas = {};
+            (state.pavimentos || []).forEach(pav => {
+                state.comodos.filter(c => c.pavimentoId === pav.id).forEach((c, idx) => {
+                    const wps = antigas[idx + 1];
+                    if (Array.isArray(wps) && wps.length) novas[c.id] = JSON.parse(JSON.stringify(wps));
+                });
+            });
+            state.eletrodutoWaypoints = novas;
+        }
+
         function restaurarSnapshotEstado(snapshot) {
             if (!snapshot) return;
             snapshot = sanitizarTextosProfundo(snapshot);
@@ -187,7 +200,10 @@
             if (snapshot.pavimentoAtivoId) state.pavimentoAtivoId = snapshot.pavimentoAtivoId;
             if (snapshot.comodos) state.comodos = JSON.parse(JSON.stringify(snapshot.comodos));
             if (snapshot.pontosEletricos) state.pontosEletricos = JSON.parse(JSON.stringify(snapshot.pontosEletricos));
-            if (snapshot.eletrodutoWaypoints) state.eletrodutoWaypoints = JSON.parse(JSON.stringify(snapshot.eletrodutoWaypoints));
+            if (snapshot.eletrodutoWaypoints) {
+                state.eletrodutoWaypoints = JSON.parse(JSON.stringify(snapshot.eletrodutoWaypoints));
+                if (!snapshot.curvasPorComodo) migrarCurvasParaComodos();
+            }
             if (snapshot.transicoes) state.transicoes = JSON.parse(JSON.stringify(snapshot.transicoes));
             state.escadas = snapshot.escadas ? JSON.parse(JSON.stringify(snapshot.escadas)) : [];
             if (snapshot.imoveis) state.imoveis = JSON.parse(JSON.stringify(snapshot.imoveis));
@@ -244,10 +260,6 @@
             // Escala de Desenho CAD
             if (snapshot.escala) {
                 state.escala = snapshot.escala;
-                const selEscala = document.getElementById('selEscalaProporcao');
-                if (selEscala) selEscala.value = String(snapshot.escala);
-                const lblEscala = document.getElementById('lblEscalaAtual');
-                if (lblEscala) lblEscala.innerText = `${snapshot.escala}px/m`;
                 const pct = Math.round((snapshot.escala / 35.0) * 100);
                 document.querySelectorAll('.lbl-zoom-cad-pct').forEach(el => el.innerText = pct + '%');
             }
@@ -257,7 +269,7 @@
             if (snapshot.cadUnderlay) state.cadUnderlay = JSON.parse(JSON.stringify(snapshot.cadUnderlay));
             if (snapshot.exibirCadUnderlay !== undefined) {
                 state.exibirCadUnderlay = snapshot.exibirCadUnderlay;
-                const chkUnderlay = document.getElementById('chkExibirUnderlay');
+                const chkUnderlay = document.getElementById('chkCadUnderlay');
                 if (chkUnderlay) chkUnderlay.checked = snapshot.exibirCadUnderlay;
             }
 
@@ -278,14 +290,10 @@
             if (snapshot.espessuraParede !== undefined) {
                 state.espessuraParede = snapshot.espessuraParede;
                 const txtCm = `${Math.round(state.espessuraParede * 100)} cm`;
-                const lblEsp = document.getElementById('lblEspessuraParedeAtual');
-                if (lblEsp) lblEsp.innerText = txtCm;
                 const lblToolbar = document.getElementById('lblEspessuraParedeCadToolbar');
                 if (lblToolbar) lblToolbar.innerText = txtCm;
                 const lblToolbarInst = document.getElementById('lblEspessuraParedeInstToolbar');
                 if (lblToolbarInst) lblToolbarInst.innerText = txtCm;
-                const selEsp = document.getElementById('selPresetEspessuraParede');
-                if (selEsp) selEsp.value = String(state.espessuraParede);
             }
 
             // Snapping Magnético
@@ -308,10 +316,6 @@
             // Legenda e Rótulos de Transições
             if (snapshot.exibirLegendaTransicoes !== undefined) {
                 state.exibirLegendaTransicoes = snapshot.exibirLegendaTransicoes;
-                const chkLeg = document.getElementById('chkLegendaTransicoes');
-                if (chkLeg) chkLeg.checked = snapshot.exibirLegendaTransicoes;
-                const legEl = document.getElementById('legendaTransicoesLinha');
-                if (legEl) legEl.style.display = snapshot.exibirLegendaTransicoes ? 'flex' : 'none';
             }
             if (snapshot.exibirRotulosTransicoesTexto !== undefined) {
                 state.exibirRotulosTransicoesTexto = snapshot.exibirRotulosTransicoesTexto;
@@ -326,12 +330,7 @@
             if (snapshot.exibirLajesTeto3D !== undefined) state.exibirLajesTeto3D = snapshot.exibirLajesTeto3D;
             if (snapshot.filtroPavimento3d) {
                 state.filtroPavimento3d = snapshot.filtroPavimento3d;
-                const btnTodos = document.getElementById('btn3dVerTodos');
-                const btnTerreo = document.getElementById('btn3dVerTerreo');
-                const btnSup = document.getElementById('btn3dVerSuperior');
-                if (btnTodos) btnTodos.className = state.filtroPavimento3d === 'todos' ? 'px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white';
-                if (btnTerreo) btnTerreo.className = state.filtroPavimento3d === 'terreo' ? 'px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white';
-                if (btnSup) btnSup.className = state.filtroPavimento3d === 'superior' ? 'px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 shadow' : 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white';
+                renderizarFiltroAndares3d();
             }
             if (snapshot.filtroElemento3d) state.filtroElemento3d = snapshot.filtroElemento3d;
             if (snapshot.raioX3d !== undefined) {
@@ -496,16 +495,15 @@
         }
 
         function duplicarProjetoAtual() {
-            salvarEstadoParaHistorico();
+            salvarProjetoAtualNoLocalStorage(true);      // o original fica gravado como está antes de virar cópia
             const novoId = 'proj_' + Date.now();
             const clone = JSON.parse(JSON.stringify(state.projetoAtual || {}));
             clone.id = novoId;
             clone.nome = ((clone.nome || 'Projeto')) + ' (Cópia)';
-            clone.ultimaModificacao = new Date().toISOString();
+            clone.dataCriacao = clone.ultimaModificacao = new Date().toISOString();
             state.projetoAtual = clone;
-            const inputNome = document.getElementById('inputNomeProjeto');
-            if (inputNome) inputNome.value = clone.nome;
-            if (typeof salvarProjetoSilencioso === 'function') salvarProjetoSilencioso();
+            sincronizarNomeProjetoHeader();
+            salvarProjetoAtualNoLocalStorage(true);
             if (typeof mostrarNotificacaoToast === 'function') {
                 mostrarNotificacaoToast(`Projeto duplicado: "${clone.nome}"`, 'sucesso');
             }
@@ -538,13 +536,15 @@
             }
         }
 
-        function abrirModalTransicaoTipo(tipo) {
-            const modal = document.getElementById('modalTransicao');
-            if (modal) {
-                const desc = document.getElementById('txtDescricaoTransicao');
-                if (desc) desc.textContent = `Definição de Transição (${tipo === 'janela' ? 'Janela' : 'Porta'}): selecione uma transição ou vincule cômodos adjacentes.`;
-                modal.classList.remove('hidden');
-            }
+        /** Botão "Portas e vãos": leva ao painel das ligações entre cômodos, abaixo do desenho. */
+        function mostrarPortasEVaos() {
+            const painel = document.getElementById('painelTransicoes');
+            if (!painel) return;
+            painel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            painel.classList.add('ring-2', 'ring-amber-400');
+            setTimeout(() => painel.classList.remove('ring-2', 'ring-amber-400'), 1800);
+            const vizinhos = (state.transicoes || []).some(t => t.pavimentoId === state.pavimentoAtivoId);
+            if (!vizinhos) mostrarNotificacaoToast('Encoste dois cômodos no desenho para ligar com porta, vão ou parede.', 'info');
         }
 
         function toggleCotasExibicao() {
@@ -635,7 +635,7 @@
             return lista;
         }
 
-        function salvarPontoRapido(nomePonto = null) {
+        function salvarPontoRapido(nomePonto = null, silencioso = false) {
             const agora = new Date();
             const dataHoraStr = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             const nome = nomePonto || `Ponto ${dataHoraStr}`;
@@ -673,7 +673,7 @@
             gravacao.then(() => {
                 descartados.forEach(c => ArmazenamentoProjetos.removeItem(chaveEstadoCheckpoint(c.id)).catch(() => {}));
                 pedirPersistenciaArmazenamento();
-                mostrarNotificacaoToast(`Ponto de restauração "${nome}" salvo!`, 'sucesso');
+                if (!silencioso) mostrarNotificacaoToast(`Ponto de restauração "${nome}" salvo!`, 'sucesso');
             }, erro => {
                 // a lista volta ao que continua gravado: não mostra um ponto que não ficou salvo
                 ArmazenamentoProjetos.reverter(chave, textoAnterior);
@@ -793,7 +793,7 @@
             return lista;
         }
 
-        function salvarProjetoAtualNoLocalStorage() {
+        function salvarProjetoAtualNoLocalStorage(silencioso = false) {
             const lista = lerIndiceProjetosSalvos();
 
             state.projetoAtual.ultimaModificacao = new Date().toISOString();
@@ -832,7 +832,7 @@
             salvarProjetoSilencioso();
             gravacao.then(() => {
                 pedirPersistenciaArmazenamento();
-                mostrarNotificacaoToast(`Projeto "${registro.nome}" gravado no navegador!`, 'sucesso');
+                if (!silencioso) mostrarNotificacaoToast(`Projeto "${registro.nome}" gravado no navegador!`, 'sucesso');
             }, erro => {
                 // a lista de projetos volta ao que continua gravado
                 ArmazenamentoProjetos.reverter(CHAVE_PROJETOS, textoIndice);
@@ -971,7 +971,7 @@
             const blob = new Blob([jsonStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            const nomeArquivo = ((state.projetoAtual && state.projetoAtual.nome) || 'projeto_eletrico').replace(/[^a-zA-Z0-9_-]/g, '_') + '.proeletrica';
+            const nomeArquivo = nomeArquivoObra('', 'proeletrica');      // "Suítes" vira "Suites", não "Su_tes"
             a.href = url;
             a.download = nomeArquivo;
             document.body.appendChild(a);
@@ -1169,7 +1169,7 @@
 
             // Salva um ponto automático do projeto anterior se tiver cômodos
             if (state.comodos.length > 0) {
-                salvarPontoRapido('Ponto Automático antes de iniciar ' + nome);
+                salvarPontoRapido('Ponto Automático antes de iniciar ' + nome, true);
             }
 
             state.projetoAtual = {
@@ -1201,6 +1201,8 @@
             state.eletrodutoWaypoints = {};
             state.transicoes = [];
             state.linhasMaoLivre = [];
+            state.regimeImovel = 'mesmo_imovel';
+            state.unidadeQdtAtivaId = 'todos';
             state.linhaAtual = null;
             state.cadUnderlay = [];
             state.comprimentosManuaisCircuitos = {};
@@ -1234,8 +1236,9 @@
             if (typeof resetarZoomCad === 'function') resetarZoomCad(true);   // enquadra o novo lote inteiro
             reconstruirCena3D();
             resetarCamera3D();
-            salvarProjetoAtualNoLocalStorage();
-            salvarPontoRapido('Início do Projeto: ' + nome);
+            // um aviso só (o de projeto iniciado), em vez de três seguidos
+            salvarProjetoAtualNoLocalStorage(true);
+            salvarPontoRapido('Início do Projeto: ' + nome, true);
             mostrarNotificacaoToast(`Projeto "${nome}" iniciado com sucesso!`, 'sucesso');
         }
 
@@ -1388,6 +1391,7 @@
                 const resp = await fetchServidorLocal('/api/projetos');
                 if (!resp.ok) throw new Error('Servidor retornou status ' + resp.status);
                 const data = await resp.json();
+                marcarServidorLocal(!!data.sucesso);
 
                 if (!data.sucesso || !data.projetos || data.projetos.length === 0) {
                     container.innerHTML = `
@@ -1430,26 +1434,90 @@
                 }).join('');
                 container.innerHTML = htmlCardsProjetos;
             } catch (err) {
+                marcarServidorLocal(false);
                 container.innerHTML = `
                     <div class="p-5 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2.5">
-                        <div class="flex items-center gap-2 text-sky-400 font-bold">
-                            <i class="fa-solid fa-folder-tree"></i>
-                            <span>Pasta Local de Projetos Ativa</span>
+                        <div class="flex items-center gap-2 text-slate-200 font-bold">
+                            <i class="fa-solid fa-folder-tree text-slate-400"></i>
+                            <span>Pasta do computador indisponível</span>
                         </div>
                         <p class="text-slate-300 text-xs leading-relaxed">
-                            A pasta para armazenamento físico no seu computador é:
-                            <code class="bg-slate-900 px-2 py-1 rounded text-emerald-300 font-mono text-[11px] block mt-1.5 border border-slate-800">projeto_eletrico/projetos/</code>
+                            A pasta <code class="text-emerald-300 font-mono">projetos/</code> só pode ser lida quando o sistema é aberto pelo servidor local
+                            (<code class="text-emerald-300 font-mono">servidor_local.py</code>). Por aqui, os projetos ficam salvos no navegador e você pode baixar o arquivo do projeto.
                         </p>
                         <div class="pt-2 flex flex-wrap gap-2">
-                            <button onclick="salvarProjetoNaPastaServidor()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
-                                <i class="fa-solid fa-download"></i> Salvar Agora
+                            <button onclick="exportarArquivoProjeto()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-download"></i> Baixar arquivo do projeto
                             </button>
                             <button onclick="carregarListaProjetosPastaServidor()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5">
-                                <i class="fa-solid fa-rotate-right"></i> Atualizar
+                                <i class="fa-solid fa-rotate-right"></i> Tentar de novo
                             </button>
                         </div>
                     </div>`;
             }
+        }
+
+        // Servidor local (servidor_local.py): só com ele existe a pasta projetos/ do computador.
+        // null = ainda não verificado
+        let _servidorLocalDisponivel = null;
+        function marcarServidorLocal(disponivel) {
+            _servidorLocalDisponivel = disponivel;
+            document.body.classList.toggle('com-servidor-local', !!disponivel);
+        }
+
+        /**
+         * Procura o servidor local ao abrir. Só em endereços da máquina ou da rede local: no site
+         * publicado a resposta seria sempre "não existe".
+         */
+        async function procurarServidorLocal() {
+            const h = location.hostname;
+            const redeLocal = /^https?:$/.test(location.protocol) &&
+                (/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(h) || /\.local$/.test(h));
+            if (!redeLocal) { marcarServidorLocal(false); return; }
+            try {
+                const resp = await fetch('/api/projetos', { headers: { 'X-ProEletrica-App': '1' } });
+                const dados = await resp.json();
+                // 401 = o servidor existe e vai pedir o PIN quando a pasta for usada
+                marcarServidorLocal(resp.ok ? !!dados.sucesso : (resp.status === 401 && !!dados.precisaPin));
+            } catch (e) { marcarServidorLocal(false); }
+        }
+
+        /**
+         * Botão Salvar (e Ctrl+S): grava no navegador, cria um ponto de restauração e, com o servidor
+         * local, atualiza o arquivo do projeto na pasta projetos/ — sem perguntar nada.
+         */
+        async function salvarProjeto() {
+            const nome = (state.projetoAtual && state.projetoAtual.nome) || 'Projeto';
+            try {
+                await Promise.all([salvarProjetoAtualNoLocalStorage(true), salvarPontoRapido(null, true)]);
+            } catch (e) { return; }                       // a própria gravação já avisou a falha
+            if (_servidorLocalDisponivel) {
+                const arquivo = await gravarProjetoNaPasta(nome).catch(() => null);
+                if (arquivo) { mostrarNotificacaoToast(`Projeto salvo no navegador e na pasta "projetos/" (${arquivo}).`, 'sucesso'); return; }
+                mostrarNotificacaoToast('Projeto salvo no navegador. A pasta "projetos/" não respondeu.', 'aviso');
+                return;
+            }
+            mostrarNotificacaoToast(`Projeto "${nome}" salvo neste navegador. Para levar a outro aparelho, use "Baixar arquivo".`, 'sucesso');
+        }
+
+        /** Envia o projeto para a pasta projetos/ do servidor local; devolve o nome do arquivo gravado. */
+        async function gravarProjetoNaPasta(nome) {
+            const resp = await fetchServidorLocal('/api/projetos/salvar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    software: 'PRO-ELÉTRICA CAD NBR 5410',
+                    versao: '2.5',
+                    dataExportacao: new Date().toISOString(),
+                    nomeArquivo: nome,
+                    projeto: state.projetoAtual,
+                    estado: exportarSnapshotEstado()
+                })
+            });
+            if (!resp.ok) throw new Error('Servidor respondeu ' + resp.status);
+            const res = await resp.json();
+            if (!res || !res.arquivo) throw new Error('Resposta inesperada do servidor');
+            return res.arquivo;
         }
 
         async function salvarProjetoNaPastaServidor() {
@@ -1460,30 +1528,15 @@
             if (!state.projetoAtual) state.projetoAtual = {}; state.projetoAtual.nome = nome.trim();
             state.projetoAtual.ultimaModificacao = new Date().toISOString();
 
-            const dadosCompletos = {
-                software: 'PRO-ELÉTRICA CAD NBR 5410',
-                versao: '2.5',
-                dataExportacao: new Date().toISOString(),
-                nomeArquivo: nome.trim(),
-                projeto: state.projetoAtual,
-                estado: exportarSnapshotEstado()
-            };
+            sincronizarNomeProjetoHeader();
 
             try {
-                const resp = await fetchServidorLocal('/api/projetos/salvar', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(dadosCompletos)
-                });
-
-                if (resp.ok) {
-                    const res = await resp.json();
-                    mostrarNotificacaoToast(`Projeto "${res.arquivo}" salvo na pasta "projetos/"!`, 'sucesso');
-                    salvarPontoRapido('Salvo na pasta projetos: ' + res.arquivo);
-                    salvarProjetoAtualNoLocalStorage();
-                    carregarListaProjetosPastaServidor();
-                    return;
-                }
+                const arquivo = await gravarProjetoNaPasta(nome.trim());
+                mostrarNotificacaoToast(`Projeto "${arquivo}" salvo na pasta "projetos/"!`, 'sucesso');
+                salvarPontoRapido('Salvo na pasta projetos: ' + arquivo, true);
+                salvarProjetoAtualNoLocalStorage(true);
+                carregarListaProjetosPastaServidor();
+                return;
             } catch (e) {
                 console.warn('Servidor local não respondeu, usando download direto para a pasta:', e);
             }
@@ -1646,7 +1699,6 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             setupNavegacaoAbas();
-            setupModoCalculo();
             setupFerramentasCAD();
             setupFerramentasInstalacoes();
             setupSugestoesBR(); popularSelectModalPontoPredefinido();
@@ -1657,6 +1709,7 @@
             setupCanvasEvents();
             setupInstalacoesCanvasEvents();
             setupModalPontoEletrico();
+            procurarServidorLocal();
             // o motor 3D (three.js) só é carregado ao abrir a maquete ou imprimir as pranchas
 
             // Abre o armazenamento (IndexedDB) e migra os projetos antigos do localStorage

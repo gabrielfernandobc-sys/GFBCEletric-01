@@ -12,7 +12,7 @@
         function nomeArquivoObra(prefixo, extensao) {
             const obra = String((state.projetoAtual && state.projetoAtual.nome) || 'projeto').normalize('NFD').replace(/[̀-ͯ]/g, '')
                 .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'projeto';
-            return `${prefixo}_${obra}.${extensao}`;
+            return `${prefixo ? prefixo + '_' : ''}${obra}.${extensao}`;
         }
 
         function baixarBytes(bytes, nome, tipo) {
@@ -174,7 +174,6 @@
             const d = dadosUltimaDemandaCalculada || {};
             const conc = d.concessionaria || {};
             const cat = d.categoriaAtend || null;
-            const alim = state.alimentadorNBR || null;
             const circs = state.circuitosCalculados || [];
             const materiais = (state.quantitativoMateriaisDetalhado || []).filter(m => Number(m.qtdTotal) > 0);
             const resp = obterResponsavelProjeto();
@@ -190,6 +189,7 @@
             const fct = NBR5410.fatorTemperatura(p.temperaturaAmbiente, p.isolacao);
             const iso = NBR5410.obterIsolacao(p.isolacao);
             const blocos = [];
+            const quadros = descreverQuadros();      // os mesmos dados da prancha do quadro
 
             const logo = logoSeguro(perfil) ? Docx.imagemDeDataUrl(perfil.logo) : null;
             if (logo) {
@@ -234,7 +234,8 @@
                 ['Carga instalada', `${fmt(d.cargaInstaladaTotalKW, 2)} kW`],
                 ['Demanda provável', `${fmt(d.demandaTotalKW, 2)} kW (${fmt(d.demandaTotalkVA, 2)} kVA) — fator de demanda ${fmt((d.fatorDemandaGlobal || 0) * 100, 1)}%`],
                 ['Categoria de atendimento', cat ? `${cat.id} — ${cat.tipo}, disjuntor ${cat.disj}, ramal ${cat.cabo}, eletroduto ${cat.tubo}` : '—'],
-                ...(alim ? [['Alimentador (entrada → QDT)', `${fmt(alim.secao, alim.secao % 1 ? 1 : 0)} mm² (fase), neutro ${fmt(alim.secaoNeutro, alim.secaoNeutro % 1 ? 1 : 0)} mm², PE ${fmt(alim.secaoPE, alim.secaoPE % 1 ? 1 : 0)} mm², ${Math.round(alim.comprimento)} m, queda ${fmt(alim.quedaPct, 2)}%`]] : []),
+                ...(quadros.ramal ? [['Centro de medição', `disjuntor geral ${quadros.ramal.geral}, ramal ${quadros.ramal.cabos}`]] : []),
+                ...quadros.quadros.filter(q => q.alimentador).map(q => [quadros.quadros.length > 1 ? `Alimentador — ${q.nome}` : 'Alimentador (entrada → quadro)', q.alimentador]),
                 ['Esquema de aterramento', state.esquemaAterramento || '—']
             ] });
             blocos.push({ tipo: 'titulo', nivel: 2, texto: 'Cálculo da demanda por parcelas' });
@@ -252,15 +253,17 @@
             blocos.push({ tipo: 'lista', itens: [
                 'Seção mínima dos condutores de cobre: 1,5 mm² em iluminação e 2,5 mm² em força (Tabela 47).',
                 'Proteção: disjuntor com a menor corrente nominal comercial igual ou maior que a corrente de projeto (Ib ≤ In).',
-                `Capacidade de condução: In ≤ Iz × FCA × FCT, Tabela ${iso.id === 'epr' ? 37 : 36} (método B1, cobre/${iso.rotulo}); ${p.circuitosAgrupados} circuito(s) agrupado(s) → FCA ${fmt(fca, 2)} (Tabela 42); ${p.temperaturaAmbiente} °C → FCT ${fmt(fct, 2)} (Tabela 40).`,
+                `Capacidade de condução: In ≤ Iz × FCA × FCT, Tabela ${iso.id === 'epr' ? 37 : 36} (método B1, cobre/${iso.rotulo}); ${p.circuitosAgrupados} circuito(s) agrupado(s) → FCA ${fmt(fca, 2)} (Tabela 42)${p.tueEletrodutoProprio !== false ? '; TUEs de 25 A ou mais em eletroduto próprio (FCA 1,00)' : ''}; ${p.temperaturaAmbiente} °C → FCT ${fmt(fct, 2)} (Tabela 40).`,
                 `Queda de tensão nos circuitos terminais limitada a 4% (item 6.2.7). ${textoMetodoQuedaNBR()}`,
                 'Condutor de proteção (PE) dimensionado pela Tabela 58.',
                 'Dispositivo diferencial-residual de alta sensibilidade (30 mA) nos circuitos exigidos pelo item 5.1.3.2.2 (áreas molhadas, tomadas externas e cozinhas, entre outros).'
             ] });
 
             blocos.push({ tipo: 'titulo', nivel: 1, texto: '6. Quadro de circuitos' });
-            blocos.push({ tipo: 'tabela', cabecalho: ['Circ.', 'Descrição', 'Tipo', 'Potência', 'Tensão', 'Ib (A)', 'Disj. (A)', 'Seção', 'ΔV (%)', 'DR'], larguras: [0.6, 3, 0.8, 1, 0.8, 0.8, 0.8, 0.9, 0.8, 0.6],
-                linhas: circs.map(c => [`C${c.num}`, c.nome, c.tipo === 'Iluminação' ? 'ILUM' : c.tipo, String(c.pot || '').replace(/\s*\([^)]*\)\s*$/, ''), `${c.polos === '3P' ? '3F ' : ''}${c.tensao} V`, { texto: fmt(c.ibVal, 1), alinhar: 'direita' },
+            quadros.quadros.forEach(q => blocos.push({ tipo: 'paragrafo', partes: [{ texto: `${q.nome}: `, negrito: true },
+                { texto: `sistema ${q.sistema}, disjuntor geral ${q.geral}; DR: ${q.dr}; DPS: ${q.dps}; quadro de ${q.modulos}.${q.avisos.length ? ' Atenção: ' + q.avisos.join(' ') : ''}` }] }));
+            blocos.push({ tipo: 'tabela', cabecalho: ['Circ.', 'Descrição', 'Tipo', 'Potência', 'Tensão', 'Fase', 'Ib (A)', 'Disj. (A)', 'Seção', 'ΔV (%)', 'DR'], larguras: [0.6, 3, 0.8, 1, 0.8, 0.7, 0.8, 0.8, 0.9, 0.8, 0.6],
+                linhas: circs.map(c => [`C${c.num}`, c.nome, c.tipo === 'Iluminação' ? 'ILUM' : c.tipo, String(c.pot || '').replace(/\s*\([^)]*\)\s*$/, ''), `${c.polos === '3P' ? '3F ' : ''}${c.tensao} V`, c.fase || '—', { texto: fmt(c.ibVal, 1), alinhar: 'direita' },
                     { texto: String(c.disjuntor), alinhar: 'direita' }, String(c.cabo || '').replace('.', ','), { texto: fmt(c.deltaVPct, 2), alinhar: 'direita' }, c.requerIdr ? 'Sim' : '—']) });
             const alertas = circs.filter(c => c.alertas && c.alertas.length);
             if (alertas.length) blocos.push({ tipo: 'paragrafo', partes: [{ texto: 'Atenção: ', negrito: true }, { texto: alertas.map(c => `C${c.num}: ${c.alertas.join(' ')}`).join(' • ') }] });

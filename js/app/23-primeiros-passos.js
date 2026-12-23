@@ -21,7 +21,7 @@
             { titulo: 'Confira as pendências', texto: 'Este botão mostra o que precisa de atenção antes de imprimir: circuitos fora da norma, padrão de entrada, salvamento e cópia de segurança. Cada item tem um atalho para a correção.',
                 alvos: ['#btnPendenciasProjeto', '#btnPendenciasProjetoMobile'] },
             { titulo: 'Seu trabalho fica salvo', texto: 'O projeto é salvo sozinho neste navegador. "Salvar" cria um ponto de restauração. De tempo em tempo, baixe uma cópia .proeletrica na aba Arquivos.',
-                alvos: ['button[onclick^="salvarPontoRapido"]', '.mobile-top-header button[onclick="abrirModalSalvarMobile()"]'] },
+                alvos: ['#btnSalvarProjeto', '.mobile-top-header button[onclick="abrirModalSalvarMobile()"]'] },
             { titulo: 'Coloque a sua marca', texto: 'Cadastre o logotipo, a empresa e o responsável técnico em "Dados do escritório". Eles saem nas pranchas, no memorial e na proposta. Sem nome e registro do responsável, as pranchas saem como estudo preliminar.',
                 alvos: [], acao: { rotulo: 'Preencher dados do escritório', chamada: 'abrirDadosEscritorio' } }
         ];

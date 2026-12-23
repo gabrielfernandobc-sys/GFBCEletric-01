@@ -31,8 +31,8 @@
      * Sempre aceitos: arquivo local, app instalado, localhost, 127.0.0.1, IPs da rede local e nomes .local.
      */
     const ORIGENS_AUTORIZADAS = Object.freeze([]);
-    const VERSAO_APP = '4.6.0';
-    const DATA_VERSAO = '2026-11-29';
+    const VERSAO_APP = '4.7.0';
+    const DATA_VERSAO = '2026-12-23';
 
     /**
      * Contato de suporte mostrado no app. Preencha antes de distribuir: com e-mail, o "Relatar um
@@ -62,6 +62,14 @@
 
     /** Registro de mudanças (a mais nova primeiro): janela "Novidades" e seção do "Sobre". */
     const NOVIDADES = Object.freeze([
+        Object.freeze({ versao: '4.7.0', data: '2026-12-23', itens: Object.freeze([
+            'Lista de materiais refeita: cabos, eletrodutos, tomadas, disjuntores e quadro contados pelo desenho e pelos circuitos do projeto. O total do orçamento pode mudar em relação à versão anterior.',
+            'Pranchas de impressão novas: uma planta e um unifilar por andar, em escala verdadeira (A4 ou A3), com cotas, barra de escala e o quadro com alimentador, DR, DPS, fase e queda de tensão.',
+            'Imóveis separados: um quadro para cada unidade, com alimentador próprio e o ramal do centro de medição.',
+            'Janela de preços com Cancelar que desfaz, lista de compras completa e proposta com os mesmos pontos do orçamento.',
+            'Ctrl+S salva em qualquer aba; Delete e as letras de atalho só mexem no desenho nas abas de desenho; no celular, um único "Salvar projeto".',
+            'Modelos com o quadro em parede livre, dentro da casa e perto das cargas.'
+        ]) }),
         Object.freeze({ versao: '4.6.0', data: '2026-11-29', itens: Object.freeze([
             'Zoom na planta com Ctrl + roda do mouse (ou pinça do touchpad) no ponto do cursor; no celular, pinça e arrasto com dois dedos sem ampliar a página; botão Enquadrar.',
             'Fatores de demanda por distribuidora com a origem de cada valor: norma conferida (CEMIG ND-5.1 e Neoenergia DIS-NOR-030), valor conhecido ou valor de referência do grupo ou da região.',

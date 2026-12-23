@@ -292,8 +292,20 @@
             return {
                 pulsadores: new Set(r.dispositivos.filter(d => luz.includes(d.tipo) && d.origemPontoId != null).map(d => d.origemPontoId)),
                 comodosLuz: new Set(r.dispositivos.filter(d => luz.includes(d.tipo)).map(d => String(d.comodoId))),
+                tomadas: new Set(r.dispositivos.filter(d => d.tipo === 'tomada' && d.origemPontoId != null).map(d => d.origemPontoId)),
                 rotulo: r.tecId === 'knx' ? 'KNX' : (r.tecId === 'rs485' ? 'RS-485' : 'Comando 24 V')
             };
+        }
+
+        /**
+         * Pontos cujo módulo e placa já estão na lista da automação. Sem fio: interruptor touch, dimmer e tomada
+         * inteligente (o módulo relé fica atrás do interruptor comum, que continua). Cabeada: os pulsadores.
+         */
+        function pontosComAparelhoDeAutomacao() {
+            const r = obterResultadoAutomacao();
+            if (!r) return new Set();
+            if (r.cabeada) return fiacaoCabeadaAutomacao().pulsadores;
+            return new Set(r.dispositivos.filter(d => ['interruptor', 'dimmer', 'tomada'].includes(d.tipo) && d.origemPontoId != null).map(d => d.origemPontoId));
         }
 
         /** Miolo visual de um dispositivo DIN de automação (quadro e painel). */
@@ -544,7 +556,7 @@
         // ---------- 1. Levantamento ----------
         function secaoLevantamentoAutomacao(r) {
             const A = Automacao;
-            const opcoesTipo = Object.entries(A.TIPOS).map(([k, t]) => `<option value="${k}">${escHtml(t.nome)}</option>`).join('');
+            const opcoesTipo = Object.entries(A.TIPOS).map(([k]) => `<option value="${k}">${escHtml(A.nomeDispositivo(k, r.tec))}</option>`).join('');
             const linhas = (state.comodos || []).map(c => {
                 const devs = r.dispositivos.filter(d => String(d.comodoId) === String(c.id));
                 const pav = (state.pavimentos || []).find(p => p.id === c.pavimentoId);
@@ -554,7 +566,7 @@
                     const alc = !r.rede.aplicavel || t.dados === 'ip' ? '' : (est && est.ok ? `<span class="text-emerald-400" title="Margem ${fmtAut(est.margemDb, 0)} dB, ${est.saltos} salto(s)"><i class="fa-solid fa-signal"></i></span>` : '<span class="text-red-400" title="Fora de alcance na simulação"><i class="fa-solid fa-triangle-exclamation"></i></span>');
                     return `<li class="flex items-center justify-between gap-2 py-1 border-b border-slate-800/60 last:border-0">
                         <span class="flex items-center gap-2 min-w-0"><i class="fa-solid ${t.icone} text-violet-300 w-4 text-center"></i>
-                            <span class="min-w-0"><span class="block text-[11px] font-semibold text-white truncate">${escHtml(t.nome)}${t.neutro && !r.cabeada ? ' <span class="text-[9px] text-sky-300">(neutro)</span>' : ''}</span><span class="block text-[10px] text-slate-400 truncate">${escHtml(d.detalhe || '')}</span></span></span>
+                            <span class="min-w-0"><span class="block text-[11px] font-semibold text-white truncate" title="${escHtml(A.nomeDispositivo(d.tipo, r.tec))}">${escHtml(A.nomeDispositivo(d.tipo, r.tec))}${t.neutro && !r.cabeada ? ' <span class="text-[9px] text-sky-300">(neutro)</span>' : ''}</span><span class="block text-[10px] text-slate-400 truncate">${escHtml(d.detalhe || '')}</span></span></span>
                         <span class="flex items-center gap-2 shrink-0">${alc}<button onclick="removerDispositivoAutomacao(${argJsEmAtributo(d.id)})" class="text-slate-500 hover:text-red-400 p-1" title="Remover"><i class="fa-solid fa-xmark"></i></button></span>
                     </li>`;
                 }).join('');
@@ -769,18 +781,26 @@
         }
 
         /** Desenha a planta do pavimento escolhido com o mapa de calor ou os pontos de automação. */
-        function desenharMapaAutomacao() {
-            const cv = document.getElementById('canvasMapaAutomacao');
+        // letra de cada dispositivo na planta de automação
+        const SIGLAS_AUTOMACAO = Object.freeze({ modulo_rele: 'M', interruptor: 'I', dimmer: 'D', tomada: 'T', controle_ir: 'IR', rele_potencia: 'R', sensor_presenca: 'P', sensor_abertura: 'A',
+            sensor_fumaca: 'F', sensor_gas: 'G', sensor_vazamento: 'V', fechadura: 'L', fechadura_eletrica: 'L', camera: 'C', videoporteiro: 'VP', cortina: 'CT', modulo_portao: 'PT', sirene: 'S' });
+
+        /** Planta de automação na tela ou, com `impressao` ({ canvas, pavId, largura, altura }), em fundo branco num canvas próprio. */
+        function desenharMapaAutomacao(impressao) {
+            const cv = impressao ? impressao.canvas : document.getElementById('canvasMapaAutomacao');
             if (!cv || typeof Automacao === 'undefined') return;
             const A = Automacao;
             const r = calcularAutomacao();
-            const pavId = cv.dataset.pav || pavimentoBaseAutomacao();
-            const dpr = window.devicePixelRatio || 1;
-            const W = cv.clientWidth || 800, H = cv.clientHeight || 460;
+            const pavId = impressao ? impressao.pavId : (cv.dataset.pav || pavimentoBaseAutomacao());
+            const cor = impressao
+                ? { fundo: '#ffffff', parede: '#0f172a', comodo: 'rgba(241,245,249,0.9)', etiqueta: 'rgba(255,255,255,0.85)', nome: '#0f172a', rodape: '#475569', forte: '#15803d', fraco: '#b45309' }
+                : { fundo: '#020617', parede: '#cbd5e1', comodo: 'rgba(30,41,59,0.55)', etiqueta: 'rgba(2,6,23,0.78)', nome: '#e2e8f0', rodape: 'rgba(148,163,184,0.85)', forte: 'rgba(134,239,172,0.55)', fraco: 'rgba(253,224,71,0.6)' };
+            const dpr = impressao ? 2 : (window.devicePixelRatio || 1);
+            const W = impressao ? impressao.largura : (cv.clientWidth || 800), H = impressao ? impressao.altura : (cv.clientHeight || 460);
             cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
             const ctx = cv.getContext('2d');
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = cor.fundo; ctx.fillRect(0, 0, W, H);
             const salas = r.geo.salas.filter(s => s.pavId === pavId);
             if (!salas.length) return;
             const x0 = Math.min(...salas.map(s => s.x0), r.qdc.x) - 1, x1 = Math.max(...salas.map(s => s.x1), r.qdc.x) + 1;
@@ -788,7 +808,7 @@
             const k = Math.min((W - 20) / (x1 - x0), (H - 20) / (y1 - y0));
             const ox = (W - (x1 - x0) * k) / 2 - x0 * k, oy = (H - (y1 - y0) * k) / 2 - y0 * k;
             const P = (x, y) => [ox + x * k, oy + y * k];
-            cv._aut = { ox, oy, k, pavId };
+            if (!impressao) cv._aut = { ox, oy, k, pavId };
 
             // mapa de calor (sem fio)
             const camadaCalor = r.cfg.mapa.camada !== 'pontos';
@@ -813,11 +833,11 @@
                 ctx.drawImage(off, hx0, hy0, mapa.nx * mapa.passo * k, mapa.ny * mapa.passo * k);
             }
             // cômodos
-            ctx.lineWidth = 2; ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2; ctx.strokeStyle = cor.parede;
             ctx.font = `bold ${Math.max(9, Math.min(13, k * 0.32))}px sans-serif`; ctx.textAlign = 'center';
             salas.forEach(s => {
                 const [a, b] = P(s.x0, s.y0), [c, d] = P(s.x1, s.y1);
-                if (!camadaCalor || !r.rede.aplicavel) { ctx.fillStyle = 'rgba(30,41,59,0.55)'; ctx.fillRect(a, b, c - a, d - b); }
+                if (!camadaCalor || !r.rede.aplicavel) { ctx.fillStyle = cor.comodo; ctx.fillRect(a, b, c - a, d - b); }
                 ctx.strokeRect(a, b, c - a, d - b);
             });
             // QDC
@@ -834,7 +854,7 @@
                 r.rede.enlaces.forEach(e => {
                     const a = posNo(e.de), b = posNo(e.para);
                     if (!a || !b || a.pavId !== pavId || b.pavId !== pavId) return;
-                    ctx.strokeStyle = e.margemDb >= 15 ? 'rgba(134,239,172,0.55)' : 'rgba(253,224,71,0.6)';
+                    ctx.strokeStyle = e.margemDb >= 15 ? cor.forte : cor.fraco;
                     const [ax, ay] = P(a.x, a.y), [bx, by] = P(b.x, b.y);
                     ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
                 });
@@ -851,14 +871,14 @@
                 ctx.fillStyle = t.dados === 'ip' ? '#38bdf8' : (ok ? '#34d399' : '#ef4444'); ctx.fill();
                 ctx.lineWidth = 1.5; ctx.strokeStyle = '#020617'; ctx.stroke();
                 ctx.fillStyle = '#020617'; ctx.font = 'bold 7px sans-serif';
-                ctx.fillText(({ modulo_rele: 'M', interruptor: 'I', dimmer: 'D', tomada: 'T', controle_ir: 'IR', rele_potencia: 'R', sensor_presenca: 'P', sensor_abertura: 'A', sensor_fumaca: 'F', sensor_gas: 'G', sensor_vazamento: 'V', fechadura: 'L', camera: 'C', videoporteiro: 'VP', cortina: 'CT', modulo_portao: 'PT', sirene: 'S' })[d.tipo] || '•', px, py + 2.5);
+                ctx.fillText(SIGLAS_AUTOMACAO[d.tipo] || '•', px, py + 2.5);
                 if (!ok) { ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.stroke(); }
             });
             // hub (rack) e repetidores
-            const estrela = (x, y, raio, cor) => {
+            const estrela = (x, y, raio, preenchimento) => {
                 ctx.beginPath();
                 for (let i = 0; i < 10; i++) { const ang = -Math.PI / 2 + i * Math.PI / 5; const rr = i % 2 ? raio * 0.45 : raio; ctx.lineTo(x + rr * Math.cos(ang), y + rr * Math.sin(ang)); }
-                ctx.closePath(); ctx.fillStyle = cor; ctx.fill(); ctx.strokeStyle = '#020617'; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.closePath(); ctx.fillStyle = preenchimento; ctx.fill(); ctx.strokeStyle = '#020617'; ctx.lineWidth = 1.5; ctx.stroke();
             };
             if (r.hub && r.hub.pavId === pavId) { const [hx, hy] = P(r.hub.x, r.hub.y); estrela(hx, hy, 11, '#a78bfa'); }
             r.repetidores.forEach(q => {
@@ -874,15 +894,16 @@
                 const [a, b] = P(s.x0, s.y0);
                 const nome = nomeComodoAutomacao(s.id);
                 const tw = ctx.measureText(nome).width;
-                ctx.fillStyle = 'rgba(2,6,23,0.78)';
+                ctx.fillStyle = cor.etiqueta;
                 ctx.fillRect(a + 3, b + 3, tw + 8, 15);
-                ctx.fillStyle = '#e2e8f0';
+                ctx.fillStyle = cor.nome;
                 ctx.fillText(nome, a + 7, b + 14);
             });
-            ctx.fillStyle = 'rgba(148,163,184,0.85)'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
-            ctx.fillText(`${r.tec.nome} • ${camadaCalor && r.rede.aplicavel ? 'mapa de calor estimado' : 'planta de automação'} • ${((state.pavimentos || []).find(p => p.id === pavId) || {}).nome || ''}`, 8, H - 8);
+            ctx.fillStyle = cor.rodape; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+            const nomePav = ((state.pavimentos || []).find(p => p.id === pavId) || {}).nome || '';
+            ctx.fillText(impressao ? nomePav : `${r.tec.nome} • ${camadaCalor && r.rede.aplicavel ? 'mapa de calor estimado' : 'planta de automação'} • ${nomePav}`, 8, H - 8);
 
-            if (!cv._autClique) {
+            if (!impressao && !cv._autClique) {
                 cv._autClique = true;
                 cv.addEventListener('click', ev => {
                     const rr = calcularAutomacao();
@@ -1050,7 +1071,7 @@
                 </table></div>` : ''}
                 <div class="flex flex-wrap gap-2 text-[11px]">
                     <button onclick="trocarAba('materiais'); setTimeout(() => { if (typeof filtrarTabelaMateriais === 'function') filtrarTabelaMateriais('automacao'); }, 80)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-700"><i class="fa-solid fa-boxes-stacked"></i> Ver no orçamento</button>
-                    <button onclick="trocarAba('materiais'); setTimeout(() => { if (typeof abrirModalPesquisaPrecosInternet === 'function') abrirModalPesquisaPrecosInternet(); }, 80)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-700"><i class="fa-solid fa-magnifying-glass-dollar"></i> Pesquisar preços</button>
+                    <button onclick="trocarAba('materiais'); setTimeout(() => { abrirPesquisaInternet(); }, 80)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-700"><i class="fa-solid fa-magnifying-glass-dollar"></i> Pesquisar preços</button>
                 </div>`;
             return cardAut('8. Orçamento da automação', 'fa-cart-shopping', corpo);
         }
@@ -1085,37 +1106,39 @@
             (state.comodos || []).forEach(c => {
                 const devs = r.dispositivos.filter(d => String(d.comodoId) === String(c.id));
                 if (!devs.length) return;
-                t += `  ${c.nome}:\n` + devs.map(d => `    - ${Automacao.TIPOS[d.tipo].nome}${d.detalhe ? ' (' + d.detalhe + ')' : ''}`).join('\n') + '\n';
+                t += `  ${c.nome}:\n` + devs.map(d => `    - ${Automacao.nomeDispositivo(d.tipo, r.tec)}${d.detalhe ? ' (' + d.detalhe + ')' : ''}`).join('\n') + '\n';
             });
             t += '\nCENAS SUGERIDAS\n' + r.cenas.map(c => `  ${c.nome}: ${c.acoes.join('; ')}`).join('\n') + '\n';
             return t;
         }
 
         function copiarMemorialAutomacao() {
-            const txt = textoMemorialAutomacao(calcularAutomacao());
-            const ok = () => mostrarNotificacaoToast('Memorial de automação copiado.', 'sucesso');
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(() => { prompt('Copie o memorial:', txt); });
-            else prompt('Copie o memorial:', txt);
+            copiarTexto(textoMemorialAutomacao(calcularAutomacao()), 'Memorial de automação copiado.');
         }
 
         /** HTML da prancha de automação (memorial, lista por cômodo, planta e cenas) para impressão. */
         function htmlPranchaAutomacao(r, cabecalho) {
-            // a planta de automação vem do canvas da aba (montado agora se a aba ainda não foi aberta)
-            if (!document.getElementById('canvasMapaAutomacao')) renderizarAbaAutomacao();
-            desenharMapaAutomacao();
-            const cv = document.getElementById('canvasMapaAutomacao');
-            let img = '';
-            try { img = cv ? cv.toDataURL('image/png') : ''; } catch (e) { img = ''; }
+            // uma planta por pavimento, em fundo branco
+            const plantas = (state.pavimentos || []).map(pav => {
+                const salas = r.geo.salas.filter(s => s.pavId === pav.id);
+                if (!salas.length) return '';
+                const lx = Math.max(...salas.map(s => s.x1)) - Math.min(...salas.map(s => s.x0)) + 2, ly = Math.max(...salas.map(s => s.y1)) - Math.min(...salas.map(s => s.y0)) + 2;
+                const altura = 430, largura = Math.round(Math.max(260, Math.min(640, altura * lx / ly)));
+                const canvas = document.createElement('canvas');
+                desenharMapaAutomacao({ canvas, pavId: pav.id, largura, altura });
+                return `<img src="${canvas.toDataURL('image/png')}" alt="Planta de automação — ${escHtml(pav.nome)}" style="max-width:48%;max-height:115mm;border:1px solid #cbd5e1;border-radius:4px">`;
+            }).join('');
+            const siglas = [...new Map(r.dispositivos.map(d => [SIGLAS_AUTOMACAO[d.tipo] + '|' + Automacao.nomeDispositivo(d.tipo, r.tec), d.tipo])).keys()]
+                .map(s => { const [sigla, nome] = s.split('|'); return `<strong>${escHtml(sigla)}</strong> ${escHtml(nome)}`; }).join(' • ');
             const lista = (state.comodos || []).map(c => {
                 const devs = r.dispositivos.filter(d => String(d.comodoId) === String(c.id));
                 if (!devs.length) return '';
-                const cont = {};
-                devs.forEach(d => { cont[d.tipo] = (cont[d.tipo] || 0) + 1; });
-                return `<tr><td style="padding:3px 6px;border:1px solid #cbd5e1;font-weight:bold">${escHtml(c.nome)}</td><td style="padding:3px 6px;border:1px solid #cbd5e1">${Object.keys(cont).map(k => `${cont[k]} × ${escHtml(Automacao.TIPOS[k].nome)}`).join('; ')}</td></tr>`;
+                return `<tr><td style="padding:3px 6px;border:1px solid #cbd5e1;font-weight:bold">${escHtml(c.nome)}</td><td style="padding:3px 6px;border:1px solid #cbd5e1">${escHtml(Automacao.resumoDispositivos(devs, r.tec))}</td></tr>`;
             }).join('');
             return `
                 ${cabecalho || ''}
-                ${img ? `<div style="text-align:center;margin:8px 0"><img src="${img}" style="max-width:100%;max-height:330px;border:1px solid #cbd5e1;border-radius:4px"></div>` : ''}
+                ${plantas ? `<div style="display:flex;gap:4mm;justify-content:center;align-items:flex-start;margin:8px 0 4px">${plantas}</div>
+                <p style="font-size:7pt;color:#334155;margin:0 0 6px">Símbolos: ${siglas}</p>` : ''}
                 <table style="width:100%;border-collapse:collapse;font-size:7.5pt;margin:6px 0"><thead><tr><th style="padding:3px 6px;border:1px solid #cbd5e1;background:#f1f5f9;text-align:left">Cômodo</th><th style="padding:3px 6px;border:1px solid #cbd5e1;background:#f1f5f9;text-align:left">Dispositivos de automação</th></tr></thead><tbody>${lista}</tbody></table>
                 <div style="font-size:7.5pt;line-height:1.45;color:#1e293b">${r.memorial.map(s => `<h4 style="font-size:8.5pt;margin:6px 0 2px;color:#0f172a">${escHtml(s.titulo)}</h4>${s.paragrafos.map(p => `<p style="margin:0 0 2px">${escHtml(p)}</p>`).join('')}`).join('')}</div>`;
         }

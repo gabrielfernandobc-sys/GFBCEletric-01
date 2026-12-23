@@ -108,7 +108,6 @@
                 '20': { metro: 2.30, rolo50: 115.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 2.10, medio: 2.45, max: 2.90, roloMedio: 122.50, fonte: 'SINAPI / Telhanorte', url: 'https://www.telhanorte.com.br/eletrica' } },
                 '25': { metro: 3.10, rolo50: 155.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 2.85, medio: 3.35, max: 3.95, roloMedio: 167.50, fonte: 'SINAPI / Telhanorte', url: 'https://www.telhanorte.com.br/eletrica' } },
                 '32': { metro: 4.50, rolo50: 225.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 4.10, medio: 4.85, max: 5.70, roloMedio: 242.50, fonte: 'SINAPI / Leroy Merlin', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
-                'curva25': { unit: 2.90, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 2.50, medio: 3.20, max: 4.10, fonte: 'SINAPI / CEF', url: 'https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/' } },
                 'luva25': { unit: 1.80, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 1.50, medio: 1.95, max: 2.60, fonte: 'SINAPI / CEF', url: 'https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/' } },
                 'adaptador25': { unit: 1.40, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 1.10, medio: 1.55, max: 2.10, fonte: 'SINAPI / CEF', url: 'https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/' } }
             },
@@ -116,7 +115,6 @@
                 '4x2': { unit: 2.50, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 2.10, medio: 2.70, max: 3.50, fonte: 'SINAPI / Leroy Merlin', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
                 'octogonal': { unit: 4.20, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 3.60, medio: 4.50, max: 5.40, fonte: 'SINAPI / CEF', url: 'https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/' } },
                 '4x4': { unit: 5.80, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 4.90, medio: 6.20, max: 7.50, fonte: 'SINAPI / CEF', url: 'https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/' } },
-                'tampa4x2': { unit: 3.50, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 2.80, medio: 3.80, max: 4.90, fonte: 'SINAPI / CEF', url: 'https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/' } }
             },
             protecao: {
                 'disj1p': { unit: 14.50, customizado: false, fonte: 'Mercado DIN', refInternet: { min: 12.90, medio: 15.80, max: 19.50, fonte: 'Leroy Merlin / Steck / Siemens', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
@@ -132,7 +130,13 @@
                 'pente12': { unit: 28.00, customizado: false, fonte: 'Mercado DIN Pente', refInternet: { min: 24.00, medio: 31.00, max: 38.00, fonte: 'Loja Elétrica', url: 'https://www.lojaeletrica.com.br/' } },
                 'pente18': { unit: 38.00, customizado: false, fonte: 'Mercado DIN Pente', refInternet: { min: 32.00, medio: 41.50, max: 49.00, fonte: 'Loja Elétrica', url: 'https://www.lojaeletrica.com.br/' } },
                 'pente24': { unit: 48.00, customizado: false, fonte: 'Mercado DIN Pente', refInternet: { min: 42.00, medio: 53.00, max: 64.00, fonte: 'Loja Elétrica', url: 'https://www.lojaeletrica.com.br/' } },
-                'pente54': { unit: 75.00, customizado: false, fonte: 'Mercado DIN Pente', refInternet: { min: 65.00, medio: 82.00, max: 98.00, fonte: 'Loja Elétrica', url: 'https://www.lojaeletrica.com.br/' } }
+                'pente54': { unit: 75.00, customizado: false, fonte: 'Mercado DIN Pente', refInternet: { min: 65.00, medio: 82.00, max: 98.00, fonte: 'Loja Elétrica', url: 'https://www.lojaeletrica.com.br/' } },
+                'tampa_pente': { unit: 3.50, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 2.50, medio: 3.80, max: 5.50, fonte: 'Estimativa de mercado', url: 'https://www.lojaeletrica.com.br/' } },
+                'barra_neutro': { unit: 16.50, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 13.00, medio: 18.00, max: 25.00, fonte: 'Estimativa de mercado', url: 'https://www.lojaeletrica.com.br/' } },
+                'barra_pe': { unit: 16.50, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 13.00, medio: 18.00, max: 25.00, fonte: 'Estimativa de mercado', url: 'https://www.lojaeletrica.com.br/' } },
+                'ddr1p': { unit: 120.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 95.00, medio: 130.00, max: 180.00, fonte: 'Estimativa de mercado', url: 'https://www.lojaeletrica.com.br/' } },
+                'ddr2p': { unit: 170.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 140.00, medio: 185.00, max: 260.00, fonte: 'Estimativa de mercado', url: 'https://www.lojaeletrica.com.br/' } },
+                'ddr3p': { unit: 340.00, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 280.00, medio: 370.00, max: 500.00, fonte: 'Estimativa de mercado', url: 'https://www.lojaeletrica.com.br/' } }
             },
             aparelhagem: {
                 'tomada10a': { unit: 7.50, customizado: false, fonte: 'NBR 14136', refInternet: { min: 6.50, medio: 8.20, max: 10.50, fonte: 'Tramontina / Schneider / Leroy', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
@@ -140,12 +144,12 @@
                 'chuveiro_conector': { unit: 8.50, customizado: false, fonte: 'Porcelana / WAGO', refInternet: { min: 7.50, medio: 9.50, max: 12.50, fonte: 'WAGO / Leroy Merlin', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
                 'interruptor_simples': { unit: 7.20, customizado: false, fonte: 'NBR NM 60669-1', refInternet: { min: 6.20, medio: 7.90, max: 10.20, fonte: 'Tramontina / Schneider', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
                 'interruptor_paralelo': { unit: 10.50, customizado: false, fonte: 'NBR NM 60669-1', refInternet: { min: 8.90, medio: 11.20, max: 14.50, fonte: 'Tramontina / Schneider', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
-                'placa4x2': { unit: 5.50, customizado: false, fonte: 'Termoplástico', refInternet: { min: 4.50, medio: 5.90, max: 7.80, fonte: 'Tramontina / Schneider', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } }
+                'placa4x2': { unit: 5.50, customizado: false, fonte: 'Termoplástico', refInternet: { min: 4.50, medio: 5.90, max: 7.80, fonte: 'Tramontina / Schneider', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
+                'placa_saida_fio': { unit: 6.50, customizado: false, fonte: 'Tabela de referência', refInternet: { min: 5.00, medio: 7.00, max: 10.00, fonte: 'Estimativa de mercado', url: 'https://www.lojaeletrica.com.br/' } }
             },
             iluminacao: {
                 'plafon18w': { unit: 26.00, customizado: false, fonte: 'LED Bivolt', refInternet: { min: 22.00, medio: 28.50, max: 36.00, fonte: 'Avant / Philips / Leroy', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
                 'plafon12w': { unit: 18.00, customizado: false, fonte: 'LED Slim Bivolt', refInternet: { min: 15.00, medio: 19.50, max: 25.00, fonte: 'Avant / Philips / Leroy', url: 'https://www.leroymerlin.com.br/materiais-eletricos' } },
-                'soquete_e27': { unit: 4.50, customizado: false, fonte: 'Porcelana E27', refInternet: { min: 3.50, medio: 4.90, max: 6.50, fonte: 'SINAPI / CEF', url: 'https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/' } }
             },
             aterramento: {
                 'haste': { unit: 42.00, customizado: false, fonte: 'NBR 13571', refInternet: { min: 38.00, medio: 46.00, max: 56.00, fonte: 'SINAPI / CEF', url: 'https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/' } },
@@ -165,13 +169,19 @@
             }
         };
 
+        const _tabelasCompletas = new WeakSet();
         function inicializarTabelaPrecos() {
             if (!state.tabelaPrecos) {
                 state.tabelaPrecos = JSON.parse(JSON.stringify(PRECOS_PADRAO_MATERIAIS));
                 state.tabelaPrecos.fonteAtual = 'Tabela de referência do app';
             }
-            // projetos salvos antes da tabela do cabo 0,6/1 kV
-            if (!state.tabelaPrecos.cabosEpr) state.tabelaPrecos.cabosEpr = JSON.parse(JSON.stringify(PRECOS_PADRAO_MATERIAIS.cabosEpr));
+            if (_tabelasCompletas.has(state.tabelaPrecos)) return;
+            // projetos salvos por versões anteriores: acrescenta as categorias e os itens que não existiam
+            Object.keys(PRECOS_PADRAO_MATERIAIS).forEach(cat => {
+                const destino = state.tabelaPrecos[cat] = state.tabelaPrecos[cat] || {};
+                Object.keys(PRECOS_PADRAO_MATERIAIS[cat]).forEach(k => { if (!destino[k]) destino[k] = JSON.parse(JSON.stringify(PRECOS_PADRAO_MATERIAIS[cat][k])); });
+            });
+            _tabelasCompletas.add(state.tabelaPrecos);
         }
 
         /** Isolação EPR/XLPE nas premissas: os cabos dos circuitos são 0,6/1 kV (tabela de preço própria). */
@@ -241,443 +251,168 @@
             return state.tabelaPrecos.fonteAtual || 'Tabela de referência';
         }
 
+        let _comodosDaLista = null;   // cômodos da última lista: os da unidade escolhida ou todos
+
+        /** Refaz a lista com os preços atuais, para os mesmos cômodos da última vez. */
         function recalcularOrcamentoComPrecos() {
-            const comodosParaCalcular = (state.comodos && Array.isArray(state.comodos)) ? state.comodos : [];
-            const circuitosFinais = (state.circuitosCalculados && Array.isArray(state.circuitosCalculados)) ? state.circuitosCalculados : [];
-            const calculoDemanda = state.calculoDemanda || null;
-            const materiaisDetalhados = calcularQuantitativoMateriaisCompleto(comodosParaCalcular, circuitosFinais, calculoDemanda);
-            renderizarTabelaMateriaisCompleta(materiaisDetalhados);
+            renderizarTabelaMateriaisCompleta(calcularQuantitativoMateriaisCompleto(_comodosDaLista || state.comodos || [], state.circuitosCalculados || []));
         }
 
         // -------------------------------------------------------------
         // CONTROLADORES DO MODAL 1: PREÇOS MANUAIS (METROS & ROLOS)
         // -------------------------------------------------------------
         let _subAbaPrecoAtiva = 'cabos';
+        let _precosAntesDoModal = null;     // para "Cancelar" desfazer o que foi digitado
+        let _linhasPrecoModal = [];
+        const CATEGORIAS_ABA_PRECO = {
+            eletrodutos: ['eletrodutos'], protecao: ['protecao'],
+            aparelhagem: ['caixas', 'aparelhagem', 'iluminacao', 'aterramento', 'insumos', 'automacao']
+        };
+        const reais = v => `R$ ${(Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        /** Recalcula a lista com os preços da tabela, sem redesenhar a aba (o modal está por cima). */
+        function refazerListaDeMateriais() {
+            return calcularQuantitativoMateriaisCompleto(_comodosDaLista || state.comodos || [], state.circuitosCalculados || []);
+        }
 
         function abrirModalPrecosManuais() {
             inicializarTabelaPrecos();
             const modal = document.getElementById('modalPrecosOrcamento');
             if (!modal) return;
+            if (modal.classList.contains('hidden')) _precosAntesDoModal = JSON.stringify(state.tabelaPrecos);
             modal.classList.remove('hidden');
-
-            const badge = document.getElementById('badgeFonteModalPrecos');
-            if (badge) {
-                badge.innerHTML = `<i class="fa-solid fa-tag"></i> <span>${state.tabelaPrecos.fonteAtual || 'Personalizado'}</span>`;
-            }
-
             trocarSubAbaModalPrecos(_subAbaPrecoAtiva || 'cabos');
-            atualizarTotalGeralModalPrecos();
         }
 
+        /** Fecha sem salvar: os preços voltam ao que eram quando o modal abriu. */
         function fecharModalPrecosManuais() {
             const modal = document.getElementById('modalPrecosOrcamento');
             if (modal) modal.classList.add('hidden');
+            const mudou = _precosAntesDoModal && _precosAntesDoModal !== JSON.stringify(state.tabelaPrecos);
+            if (mudou) {
+                state.tabelaPrecos = JSON.parse(_precosAntesDoModal);
+                recalcularOrcamentoComPrecos();
+                mostrarNotificacaoToast('Alterações de preço descartadas.', 'info');
+            }
+            _precosAntesDoModal = null;
         }
 
         function trocarSubAbaModalPrecos(aba) {
             _subAbaPrecoAtiva = aba;
-            const abas = ['cabos', 'eletrodutos', 'protecao', 'aparelhagem'];
-            abas.forEach(a => {
-                const painel = document.getElementById(`painelPreco${a.charAt(0).toUpperCase() + a.slice(1)}`);
-                const btn = document.getElementById(`btnSubTabPreco${a.charAt(0).toUpperCase() + a.slice(1)}`);
-                if (painel) {
-                    if (a === aba) painel.classList.remove('hidden');
-                    else painel.classList.add('hidden');
-                }
+            ['cabos', 'eletrodutos', 'protecao', 'aparelhagem'].forEach(a => {
+                const sufixo = a.charAt(0).toUpperCase() + a.slice(1);
+                const painel = document.getElementById(`painelPreco${sufixo}`);
+                const btn = document.getElementById(`btnSubTabPreco${sufixo}`);
+                if (painel) painel.classList.toggle('hidden', a !== aba);
                 if (btn) {
-                    if (a === aba) {
-                        btn.className = 'subtab-preco-btn active px-3.5 py-2 rounded-t-lg text-xs font-bold border-b-2 border-amber-400 text-amber-300 bg-slate-900/80 transition flex items-center gap-1.5';
-                    } else {
-                        btn.className = 'subtab-preco-btn px-3.5 py-2 rounded-t-lg text-xs font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5';
-                    }
+                    btn.className = a === aba
+                        ? 'subtab-preco-btn active px-3.5 py-2 rounded-t-lg text-xs font-bold border-b-2 border-amber-400 text-amber-300 bg-slate-900/80 transition flex items-center gap-1.5'
+                        : 'subtab-preco-btn px-3.5 py-2 rounded-t-lg text-xs font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5';
                 }
             });
-
-            if (aba === 'cabos') renderizarInputsCabosModal();
-            else if (aba === 'eletrodutos') renderizarInputsEletrodutosModal();
-            else if (aba === 'protecao') renderizarInputsProtecaoModal();
-            else if (aba === 'aparelhagem') renderizarInputsAparelhagemModal();
+            renderizarLinhasPrecoModal();
         }
 
-        function renderizarInputsCabosModal() {
-            inicializarTabelaPrecos();
-            const corpo = document.getElementById('corpoTabelaInputsCabos');
-            if (!corpo) return;
-            corpo.innerHTML = '';
-
-            const bitolas = ['1.5', '2.5', '4.0', '6.0', '10.0', '16.0', '25.0'];
-            const grupos = state.quantitativoCabosAgrupadosPorBitola || [];
-
-            bitolas.forEach(b => {
-                const precoInfo = tabelaCabosAtiva()[b] || precosPadraoCabosAtivos()[b] || { metro: 2.85, rolo100: 285.00 };
-                const grupo = grupos.find(g => parseFloat(g.secao) === parseFloat(b));
-                const metrosProj = grupo ? grupo.metrosTotal : 0;
-                const rolosProj = grupo ? grupo.rolos100Total : 0;
-                const subtotal = metrosProj * precoInfo.metro;
-
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-900/70 transition border-b border-slate-850';
-                tr.innerHTML = `
-                    <td class="p-3 align-middle font-mono font-bold text-amber-300">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs">
-                            <i class="fa-solid fa-bolt text-amber-400"></i> ${b} mm²
-                        </span>
-                    </td>
-                    <td class="p-3 align-middle text-right font-mono">
-                        <strong class="text-white block text-xs">${metrosProj} m</strong>
-                        <span class="text-[10px] text-slate-400 block font-normal">~${rolosProj} rolo(s) 100m</span>
-                    </td>
-                    <td class="p-3 align-middle">
-                        <div class="relative max-w-[150px] mx-auto">
-                            <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-500">R$</span>
-                            <input type="number" step="0.01" min="0.01" value="${precoInfo.metro.toFixed(2)}"
-                                oninput="sincronizarPrecoCaboModal('${b}', 'metro', this.value)"
-                                id="inputPrecoCaboMetro_${b}"
-                                class="w-full bg-slate-950 border border-slate-700 text-emerald-400 font-mono font-bold text-xs pl-8 pr-2 py-1.5 rounded-lg outline-none focus:border-amber-400 text-right">
-                        </div>
-                    </td>
-                    <td class="p-3 align-middle text-center text-slate-500 text-sm">
-                        <i class="fa-solid fa-arrows-left-right text-amber-400/80"></i>
-                    </td>
-                    <td class="p-3 align-middle">
-                        <div class="relative max-w-[170px] mx-auto">
-                            <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-500">R$</span>
-                            <input type="number" step="0.01" min="0.01" value="${precoInfo.rolo100.toFixed(2)}"
-                                oninput="sincronizarPrecoCaboModal('${b}', 'rolo', this.value)"
-                                id="inputPrecoCaboRolo_${b}"
-                                class="w-full bg-slate-950 border border-slate-700 text-amber-300 font-mono font-bold text-xs pl-8 pr-2 py-1.5 rounded-lg outline-none focus:border-amber-400 text-right">
-                        </div>
-                    </td>
-                    <td class="p-3 align-middle text-right font-mono font-bold text-emerald-400 text-xs" id="lblSubtotalCabo_${b}">
-                        R$ ${subtotal.toFixed(2).replace('.', ',')}
-                    </td>
-                `;
-                corpo.appendChild(tr);
-            });
-        }
-
-        function sincronizarPrecoCaboModal(bitola, campoAlterado, valor) {
-            inicializarTabelaPrecos();
-            const v = parseFloat(valor) || 0;
-            const inputMetro = document.getElementById(`inputPrecoCaboMetro_${bitola}`);
-            const inputRolo = document.getElementById(`inputPrecoCaboRolo_${bitola}`);
-            const lblSub = document.getElementById(`lblSubtotalCabo_${bitola}`);
-
-            if (campoAlterado === 'metro') {
-                const rolo = v * 100;
-                if (inputRolo) inputRolo.value = rolo.toFixed(2);
-                tabelaCabosAtiva()[bitola] = {
-                    metro: v,
-                    rolo100: rolo,
-                    customizado: true,
-                    fonte: 'Inserção Manual'
-                };
-            } else {
-                const metro = v / 100;
-                if (inputMetro) inputMetro.value = metro.toFixed(2);
-                tabelaCabosAtiva()[bitola] = {
-                    metro: metro,
-                    rolo100: v,
-                    customizado: true,
-                    fonte: 'Inserção Manual'
-                };
+        /** Linhas da aba: as seções de cabo do projeto ou cada item da lista de materiais. */
+        function linhasDaAbaDePreco(aba) {
+            if (aba === 'cabos') {
+                return (state.quantitativoCabosAgrupadosPorBitola || []).map(g => ({
+                    categoriaId: 'condutores', item: `${descricaoCaboIsolacao().nome} ${g.secao}`, rotulo: g.secao, nota: g.embalagem,
+                    unidade: 'm', rolo: 100, qtd: g.metrosTotal, preco: g.cores[0] ? g.cores[0].precoUnit : obterPrecoCaboMetro(g.secao), subtotal: g.subtotal
+                }));
             }
-
-            const grupos = state.quantitativoCabosAgrupadosPorBitola || [];
-            const grupo = grupos.find(g => parseFloat(g.secao) === parseFloat(bitola));
-            const metrosProj = grupo ? grupo.metrosTotal : 0;
-            const precoM = tabelaCabosAtiva()[bitola].metro;
-            if (lblSub) lblSub.textContent = `R$ ${(metrosProj * precoM).toFixed(2).replace('.', ',')}`;
-
-            atualizarTotalGeralModalPrecos();
+            const cats = CATEGORIAS_ABA_PRECO[aba] || [];
+            return (state.quantitativoMateriaisDetalhado || []).filter(m => cats.includes(m.categoriaId)).map(m => ({
+                categoriaId: m.categoriaId, item: m.item, rotulo: m.item, nota: '', especificacao: m.especificacao, unidade: m.unidade,
+                rolo: m.categoriaId === 'eletrodutos' && m.unidade === 'm' ? 50 : 0, qtd: m.qtdTotal, preco: m.precoUnit, subtotal: m.subtotal
+            }));
         }
 
-        function renderizarInputsEletrodutosModal() {
-            inicializarTabelaPrecos();
-            const corpo = document.getElementById('corpoTabelaInputsEletrodutos');
+        function renderizarLinhasPrecoModal() {
+            const aba = _subAbaPrecoAtiva;
+            const corpo = document.getElementById(`corpoTabelaInputs${aba.charAt(0).toUpperCase() + aba.slice(1)}`);
             if (!corpo) return;
-            corpo.innerHTML = '';
-
-            const itensEletro = [
-                { id: '20', nome: 'Eletroduto Corrugado DN 20 mm (1/2")', tipo: 'metro_rolo', roloFator: 50, unid: 'm' },
-                { id: '25', nome: 'Eletroduto Corrugado DN 25 mm (3/4")', tipo: 'metro_rolo', roloFator: 50, unid: 'm' },
-                { id: '32', nome: 'Eletroduto Corrugado DN 32 mm (1")', tipo: 'metro_rolo', roloFator: 50, unid: 'm' },
-                { id: 'curva25', nome: 'Curva 90° em PVC para Eletroduto 3/4"', tipo: 'unit', unid: 'un' },
-                { id: 'luva25', nome: 'Luva de União para Eletroduto 3/4"', tipo: 'unit', unid: 'un' },
-                { id: 'adaptador25', nome: 'Adaptador com Rosca para Caixa 3/4"', tipo: 'unit', unid: 'un' }
-            ];
-
-            const materiais = state.quantitativoMateriaisDetalhado || [];
-
-            itensEletro.forEach(it => {
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-900/70 transition border-b border-slate-850';
-
-                const matItem = materiais.find(m => m.chaveItem === it.id || m.item.includes(it.nome.substring(0, 20)));
-                const qtdProj = matItem ? matItem.qtdTotal : 0;
-
-                if (it.tipo === 'metro_rolo') {
-                    const preco = state.tabelaPrecos.eletrodutos[it.id] || { metro: 3.10, rolo50: 155.00 };
-                    const sub = qtdProj * preco.metro;
-                    tr.innerHTML = `
-                        <td class="p-3 align-middle font-bold text-white text-xs">
-                            ${it.nome}
-                        </td>
-                        <td class="p-3 align-middle text-right font-mono">
-                            ${qtdProj} ${it.unid}
-                        </td>
-                        <td class="p-3 align-middle">
-                            <div class="relative max-w-[150px] mx-auto">
-                                <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-500">R$</span>
-                                <input type="number" step="0.01" min="0.01" value="${preco.metro.toFixed(2)}"
-                                    oninput="sincronizarPrecoEletrodutoModal('${it.id}', 'metro', this.value)"
-                                    id="inputPrecoEletroMetro_${it.id}"
-                                    class="w-full bg-slate-950 border border-slate-700 text-emerald-400 font-mono font-bold text-xs pl-8 pr-2 py-1.5 rounded-lg outline-none focus:border-amber-400 text-right">
-                            </div>
-                        </td>
-                        <td class="p-3 align-middle text-center text-slate-500 text-sm">
-                            <i class="fa-solid fa-arrows-left-right text-amber-400/80"></i>
-                        </td>
-                        <td class="p-3 align-middle">
-                            <div class="relative max-w-[170px] mx-auto">
-                                <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-500">R$</span>
-                                <input type="number" step="0.01" min="0.01" value="${preco.rolo50.toFixed(2)}"
-                                    oninput="sincronizarPrecoEletrodutoModal('${it.id}', 'rolo', this.value)"
-                                    id="inputPrecoEletroRolo_${it.id}"
-                                    class="w-full bg-slate-950 border border-slate-700 text-amber-300 font-mono font-bold text-xs pl-8 pr-2 py-1.5 rounded-lg outline-none focus:border-amber-400 text-right">
-                            </div>
-                        </td>
-                        <td class="p-3 align-middle text-right font-mono font-bold text-emerald-400 text-xs" id="lblSubtotalEletro_${it.id}">
-                            R$ ${sub.toFixed(2).replace('.', ',')}
-                        </td>
-                    `;
-                } else {
-                    const preco = state.tabelaPrecos.eletrodutos[it.id]?.unit || 2.50;
-                    const sub = qtdProj * preco;
-                    tr.innerHTML = `
-                        <td class="p-3 align-middle font-bold text-white text-xs">
-                            ${it.nome}
-                        </td>
-                        <td class="p-3 align-middle text-right font-mono">
-                            ${qtdProj} ${it.unid}
-                        </td>
-                        <td colspan="3" class="p-3 align-middle text-center">
-                            <div class="relative max-w-[170px] mx-auto">
-                                <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-500">R$</span>
-                                <input type="number" step="0.01" min="0.01" value="${preco.toFixed(2)}"
-                                    oninput="sincronizarPrecoItemModal('eletrodutos', '${it.id}', this.value)"
-                                    class="w-full bg-slate-950 border border-slate-700 text-emerald-400 font-mono font-bold text-xs pl-8 pr-2 py-1.5 rounded-lg outline-none focus:border-amber-400 text-right">
-                            </div>
-                        </td>
-                        <td class="p-3 align-middle text-right font-mono font-bold text-emerald-400 text-xs">
-                            R$ ${sub.toFixed(2).replace('.', ',')}
-                        </td>
-                    `;
+            _linhasPrecoModal = linhasDaAbaDePreco(aba);
+            const campo = (i, tipo, valor, cor) => `
+                <div class="relative max-w-[170px] ${aba === 'cabos' || aba === 'eletrodutos' ? 'mx-auto' : 'ml-auto'}">
+                    <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-500">R$</span>
+                    <input type="number" step="0.01" min="0.01" value="${valor.toFixed(2)}" data-linha="${i}" data-tipo="${tipo}" aria-label="Preço de ${escHtml(_linhasPrecoModal[i].rotulo)}"
+                        oninput="digitarPrecoModal(${i}, '${tipo}', this.value)" onchange="renderizarLinhasPrecoModal()"
+                        class="w-full bg-slate-950 border border-slate-700 ${cor} font-mono font-bold text-xs pl-8 pr-2 py-1.5 rounded-lg outline-none focus:border-amber-400 text-right">
+                </div>`;
+            corpo.innerHTML = _linhasPrecoModal.map((l, i) => {
+                const nome = `<td class="p-3 align-middle font-bold text-white text-xs">${escHtml(l.rotulo)}</td>`;
+                const qtd = `<td class="p-3 align-middle text-right font-mono whitespace-nowrap">${l.qtd.toLocaleString('pt-BR')} ${escHtml(l.unidade)}${l.nota ? `<span class="text-[10px] text-slate-400 block">${escHtml(l.nota)}</span>` : ''}</td>`;
+                const sub = `<td class="p-3 align-middle text-right font-mono font-bold text-emerald-400 text-xs whitespace-nowrap" data-subtotal="${i}">${reais(l.subtotal)}</td>`;
+                const linha = miolo => `<tr class="hover:bg-slate-900/70 transition border-b border-slate-850">${miolo}</tr>`;
+                if (aba === 'cabos' || aba === 'eletrodutos') {
+                    return linha(nome + qtd + (l.rolo
+                        ? `<td class="p-3 align-middle">${campo(i, 'metro', l.preco, 'text-emerald-400')}</td>
+                           <td class="p-3 align-middle text-center text-amber-400/80 text-sm"><i class="fa-solid fa-arrows-left-right"></i></td>
+                           <td class="p-3 align-middle">${campo(i, 'rolo', l.preco * l.rolo, 'text-amber-300')}</td>`
+                        : `<td colspan="3" class="p-3 align-middle">${campo(i, 'metro', l.preco, 'text-emerald-400')}</td>`) + sub);
                 }
-                corpo.appendChild(tr);
-            });
+                const meio = aba === 'protecao' ? String(l.especificacao || '').split(',')[0] : l.unidade;
+                return linha(`${nome}<td class="p-3 align-middle text-center text-slate-400 font-mono text-[11px]">${escHtml(meio)}</td>${qtd}<td class="p-3 align-middle">${campo(i, 'metro', l.preco, 'text-emerald-400')}</td>${sub}`);
+            }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-500">Nenhum item desta categoria no projeto.</td></tr>';
+            atualizarTotalGeralModalPrecos();
         }
 
-        function sincronizarPrecoEletrodutoModal(dn, campoAlterado, valor) {
-            inicializarTabelaPrecos();
-            const v = parseFloat(valor) || 0;
-            const inputMetro = document.getElementById(`inputPrecoEletroMetro_${dn}`);
-            const inputRolo = document.getElementById(`inputPrecoEletroRolo_${dn}`);
-            const lblSub = document.getElementById(`lblSubtotalEletro_${dn}`);
-
-            if (campoAlterado === 'metro') {
-                const rolo50 = v * 50;
-                if (inputRolo) inputRolo.value = rolo50.toFixed(2);
-                state.tabelaPrecos.eletrodutos[dn] = {
-                    metro: v,
-                    rolo50: rolo50,
-                    customizado: true,
-                    fonte: 'Inserção Manual'
-                };
-            } else {
-                const metro = v / 50;
-                if (inputMetro) inputMetro.value = metro.toFixed(2);
-                state.tabelaPrecos.eletrodutos[dn] = {
-                    metro: metro,
-                    rolo50: v,
-                    customizado: true,
-                    fonte: 'Inserção Manual'
-                };
+        /** Preço digitado: vale para o item e atualiza subtotais e total. Campo vazio ou zero mantém o preço anterior. */
+        function digitarPrecoModal(i, tipo, texto) {
+            const l = _linhasPrecoModal[i], v = parseFloat(String(texto).replace(',', '.'));
+            if (!l || !(v > 0)) return;
+            gravarPrecoMaterial(l, tipo === 'rolo' ? v / l.rolo : v, 'Inserção Manual');
+            refazerListaDeMateriais();
+            const aba = _subAbaPrecoAtiva;
+            const corpo = document.getElementById(`corpoTabelaInputs${aba.charAt(0).toUpperCase() + aba.slice(1)}`);
+            linhasDaAbaDePreco(aba).forEach((n, k) => {
+                const alvo = corpo.querySelector(`[data-subtotal="${k}"]`);
+                if (alvo) alvo.textContent = reais(n.subtotal);
+            });
+            if (l.rolo) {
+                const outro = corpo.querySelector(`input[data-linha="${i}"][data-tipo="${tipo === 'rolo' ? 'metro' : 'rolo'}"]`);
+                if (outro) outro.value = (tipo === 'rolo' ? v / l.rolo : v * l.rolo).toFixed(2);
             }
-
-            const materiais = state.quantitativoMateriaisDetalhado || [];
-            const matItem = materiais.find(m => m.chaveItem === dn || m.item.includes(`DN ${dn}`));
-            const qtdProj = matItem ? matItem.qtdTotal : 0;
-            const precoM = state.tabelaPrecos.eletrodutos[dn].metro;
-            if (lblSub) lblSub.textContent = `R$ ${(qtdProj * precoM).toFixed(2).replace('.', ',')}`;
-
             atualizarTotalGeralModalPrecos();
         }
 
-        function sincronizarPrecoItemModal(categoria, chave, valor) {
+        /**
+         * Guarda o preço de um material: cabos por seção, eletrodutos por DN e o resto pelo próprio item.
+         * @param {{categoriaId: string, item: string, unidade: string}} m
+         */
+        function gravarPrecoMaterial(m, valor, fonte) {
             inicializarTabelaPrecos();
-            const v = parseFloat(valor) || 0;
-            if (!state.tabelaPrecos[categoria]) state.tabelaPrecos[categoria] = {};
-            state.tabelaPrecos[categoria][chave] = {
-                unit: v,
-                customizado: true,
-                fonte: 'Inserção Manual'
-            };
-            atualizarTotalGeralModalPrecos();
-        }
-
-        function renderizarInputsProtecaoModal() {
-            inicializarTabelaPrecos();
-            const corpo = document.getElementById('corpoTabelaInputsProtecao');
-            if (!corpo) return;
-            corpo.innerHTML = '';
-
-            const itensProt = [
-                { id: 'disj1p', nome: 'Disjuntor DIN Monopolar (1P) Curva C', norma: 'NBR IEC 60898', padrao: 14.50 },
-                { id: 'disj2p', nome: 'Disjuntor DIN Bipolar (2P) Curva C', norma: 'NBR IEC 60898', padrao: 32.00 },
-                { id: 'disj3p', nome: 'Disjuntor DIN Tripolar (3P) Curva C', norma: 'NBR IEC 60898', padrao: 62.00 },
-                { id: 'disjGeral1p', nome: 'Disjuntor Geral Monopolar (1P)', norma: 'NBR IEC 60898', padrao: 25.00 },
-                { id: 'disjGeral2p', nome: 'Disjuntor Geral Bipolar (2P)', norma: 'NBR IEC 60898', padrao: 48.00 },
-                { id: 'disjGeral3p', nome: 'Disjuntor Geral Tripolar (3P)', norma: 'NBR IEC 60898', padrao: 75.00 },
-                { id: 'qdt', nome: 'Quadro de Distribuição QDT de Embutir', norma: 'NBR IEC 60670', padrao: 145.00 },
-                { id: 'idr', nome: 'IDR Bipolar (2P) 30mA', norma: 'NBR NM 61008', padrao: 95.00 },
-                { id: 'idr4p', nome: 'IDR Tetrapolar (4P) 30mA', norma: 'NBR NM 61008', padrao: 185.00 },
-                { id: 'dps', nome: 'Dispositivo Proteção Contra Surtos (DPS) 275V', norma: 'NBR IEC 61643-1', padrao: 38.00 },
-                { id: 'pente18', nome: 'Barramento Tipo Pente DIN (18 Polos)', norma: 'NBR 5410', padrao: 38.00 }
-            ];
-
-            const materiais = state.quantitativoMateriaisDetalhado || [];
-
-            itensProt.forEach(it => {
-                const preco = state.tabelaPrecos.protecao[it.id]?.unit || it.padrao;
-                const matItem = materiais.find(m => m.chaveItem === it.id || m.item.toLowerCase().includes(it.nome.substring(0, 15).toLowerCase()));
-                const qtd = matItem ? matItem.qtdTotal : 1;
-                const sub = qtd * preco;
-
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-900/70 transition border-b border-slate-850';
-                tr.innerHTML = `
-                    <td class="p-3 align-middle font-bold text-white text-xs">
-                        ${it.nome}
-                    </td>
-                    <td class="p-3 align-middle text-center text-slate-400 font-mono text-[11px]">
-                        ${it.norma}
-                    </td>
-                    <td class="p-3 align-middle text-right font-mono">
-                        ${qtd} un
-                    </td>
-                    <td class="p-3 align-middle">
-                        <div class="relative max-w-[160px] ml-auto">
-                            <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-500">R$</span>
-                            <input type="number" step="0.01" min="0.01" value="${preco.toFixed(2)}"
-                                oninput="sincronizarPrecoItemModal('protecao', '${it.id}', this.value)"
-                                class="w-full bg-slate-950 border border-slate-700 text-emerald-400 font-mono font-bold text-xs pl-8 pr-2 py-1.5 rounded-lg outline-none focus:border-amber-400 text-right">
-                        </div>
-                    </td>
-                    <td class="p-3 align-middle text-right font-mono font-bold text-emerald-400 text-xs">
-                        R$ ${sub.toFixed(2).replace('.', ',')}
-                    </td>
-                `;
-                corpo.appendChild(tr);
-            });
-        }
-
-        function renderizarInputsAparelhagemModal() {
-            inicializarTabelaPrecos();
-            const corpo = document.getElementById('corpoTabelaInputsAparelhagem');
-            if (!corpo) return;
-            corpo.innerHTML = '';
-
-            const itens = [
-                { cat: 'caixas', id: '4x2', nome: 'Caixa de Embutir 4x2" Amarela', unid: 'un', padrao: 2.50 },
-                { cat: 'caixas', id: 'octogonal', nome: 'Caixa Octogonal 4x4" Teto/Laje', unid: 'un', padrao: 4.20 },
-                { cat: 'aparelhagem', id: 'tomada10a', nome: 'Módulo Tomada 2P+T 10A (NBR 14136)', unid: 'un', padrao: 7.50 },
-                { cat: 'aparelhagem', id: 'tomada20a', nome: 'Módulo Tomada 2P+T 20A (NBR 14136)', unid: 'un', padrao: 9.20 },
-                { cat: 'aparelhagem', id: 'interruptor_simples', nome: 'Módulo Interruptor Simples 10A', unid: 'un', padrao: 7.20 },
-                { cat: 'aparelhagem', id: 'interruptor_paralelo', nome: 'Módulo Interruptor Paralelo (Three-Way)', unid: 'un', padrao: 10.50 },
-                { cat: 'aparelhagem', id: 'placa4x2', nome: 'Placa / Espelho 4x2" com Suporte', unid: 'un', padrao: 5.50 },
-                { cat: 'iluminacao', id: 'plafon18w', nome: 'Plafon LED Quadrado 18W/24W Bivolt', unid: 'un', padrao: 26.00 },
-                { cat: 'iluminacao', id: 'plafon12w', nome: 'Painel Plafon LED Slim Redondo 12W', unid: 'un', padrao: 18.00 },
-                { cat: 'aterramento', id: 'haste', nome: 'Haste de Aterramento Aço Cobreado 5/8" × 2,40m', unid: 'un', padrao: 42.00 },
-                { cat: 'aterramento', id: 'cabo_nu', nome: 'Cabo de Cobre Nu 25 mm²', unid: 'm', padrao: 19.50 },
-                { cat: 'insumos', id: 'fita_isolante', nome: 'Fita Isolante PVC Anti-Chama 20m', unid: 'rolo', padrao: 7.50 },
-                { cat: 'insumos', id: 'conector_wago', nome: 'Conector de Emenda Rápida tipo WAGO', unid: 'un', padrao: 2.80 }
-            ];
-
-            const materiais = state.quantitativoMateriaisDetalhado || [];
-
-            itens.forEach(it => {
-                const preco = state.tabelaPrecos[it.cat]?.[it.id]?.unit ?? state.tabelaPrecos[it.cat]?.[it.id]?.metro ?? it.padrao;
-                const matItem = materiais.find(m => m.chaveItem === it.id || m.item.toLowerCase().includes(it.nome.substring(0, 15).toLowerCase()));
-                const qtd = matItem ? matItem.qtdTotal : 1;
-                const sub = qtd * preco;
-
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-900/70 transition border-b border-slate-850';
-                tr.innerHTML = `
-                    <td class="p-3 align-middle font-bold text-white text-xs">
-                        ${it.nome}
-                    </td>
-                    <td class="p-3 align-middle text-center text-slate-400 font-mono text-[11px]">
-                        ${it.unid}
-                    </td>
-                    <td class="p-3 align-middle text-right font-mono">
-                        ${qtd} ${it.unid}
-                    </td>
-                    <td class="p-3 align-middle">
-                        <div class="relative max-w-[160px] ml-auto">
-                            <span class="absolute left-2.5 top-2 text-[11px] font-mono text-slate-500">R$</span>
-                            <input type="number" step="0.01" min="0.01" value="${preco.toFixed(2)}"
-                                oninput="sincronizarPrecoItemModal('${it.cat}', '${it.id}', this.value)"
-                                class="w-full bg-slate-950 border border-slate-700 text-emerald-400 font-mono font-bold text-xs pl-8 pr-2 py-1.5 rounded-lg outline-none focus:border-amber-400 text-right">
-                        </div>
-                    </td>
-                    <td class="p-3 align-middle text-right font-mono font-bold text-emerald-400 text-xs">
-                        R$ ${sub.toFixed(2).replace('.', ',')}
-                    </td>
-                `;
-                corpo.appendChild(tr);
-            });
+            const tp = state.tabelaPrecos;
+            const secao = m.categoriaId === 'condutores' && /(\d+(?:[.,]\d+)?)\s*mm²/.exec(m.item);
+            const dn = m.categoriaId === 'eletrodutos' && m.unidade === 'm' && /DN\s*(\d+)/i.exec(m.item);
+            if (secao) tabelaCabosAtiva()[normalizarChaveBitola(secao[1])] = { metro: valor, rolo100: valor * 100, customizado: true, fonte };
+            else if (dn) tp.eletrodutos[dn[1]] = { metro: valor, rolo50: valor * 50, customizado: true, fonte };
+            else (tp.precosPorItem = tp.precosPorItem || {})[m.item] = { valor, fonte };
         }
 
         function atualizarTotalGeralModalPrecos() {
-            let total = 0;
-            const bitolas = ['1.5', '2.5', '4.0', '6.0', '10.0', '16.0', '25.0'];
-            const grupos = state.quantitativoCabosAgrupadosPorBitola || [];
-
-            bitolas.forEach(b => {
-                const grupo = grupos.find(g => parseFloat(g.secao) === parseFloat(b));
-                const metros = grupo ? grupo.metrosTotal : 0;
-                const p = obterPrecoCaboMetro(b);
-                total += (metros * p);
-            });
-
-            const materiais = state.quantitativoMateriaisDetalhado || [];
-            materiais.forEach(m => {
-                if (m.categoriaId !== 'condutores') {
-                    total += (m.subtotal || 0);
-                }
-            });
-
             const lblTot = document.getElementById('lblTotalGeralModalPrecos');
-            if (lblTot) lblTot.textContent = `R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            if (lblTot) lblTot.textContent = reais((state.quantitativoMateriaisDetalhado || []).reduce((s, m) => s + (m.subtotal || 0), 0));
+            const badge = document.getElementById('badgeFonteModalPrecos');
+            if (badge) badge.innerHTML = `<i class="fa-solid fa-tag"></i> <span>${escHtml(state.tabelaPrecos.fonteAtual || 'Personalizado')}</span>`;
         }
 
         function salvarPrecosManuaisModal() {
-            inicializarTabelaPrecos();
-            state.tabelaPrecos.fonteAtual = 'Valores Manuais (Personalizados)';
+            const mudou = _precosAntesDoModal !== JSON.stringify(state.tabelaPrecos);
+            if (mudou && state.tabelaPrecos.fonteAtual === JSON.parse(_precosAntesDoModal || '{}').fonteAtual) state.tabelaPrecos.fonteAtual = 'Valores Manuais (Personalizados)';
+            _precosAntesDoModal = null;
+            document.getElementById('modalPrecosOrcamento').classList.add('hidden');
             recalcularOrcamentoComPrecos();
-            fecharModalPrecosManuais();
-            mostrarNotificacaoToast('Valores manuais de metros e rolos aplicados com sucesso! Orçamento recalculado.', 'sucesso');
+            mostrarNotificacaoToast(mudou ? 'Preços salvos. Orçamento recalculado.' : 'Nenhum preço foi alterado.', mudou ? 'sucesso' : 'info');
         }
 
         function restaurarPrecosPadraoModal() {
             state.tabelaPrecos = JSON.parse(JSON.stringify(PRECOS_PADRAO_MATERIAIS));
             state.tabelaPrecos.fonteAtual = 'Tabela de referência do app';
-            trocarSubAbaModalPrecos(_subAbaPrecoAtiva || 'cabos');
-            atualizarTotalGeralModalPrecos();
             recalcularOrcamentoComPrecos();
-            mostrarNotificacaoToast('Valores restaurados para a tabela de referência do app.', 'info');
+            renderizarLinhasPrecoModal();
+            mostrarNotificacaoToast('Preços da tabela de referência carregados. Clique em Salvar para manter.', 'info');
         }
 
         // -------------------------------------------------------------
@@ -825,59 +560,30 @@
             }
         }
 
+        /** Preço médio de mercado da tabela de referência em todas as categorias (cabos conforme a isolação). */
         function aplicarPrecosMediosInternetAoProjeto() {
             inicializarTabelaPrecos();
-            const bitolas = ['1.5', '2.5', '4.0', '6.0', '10.0', '16.0', '25.0'];
-            bitolas.forEach(b => {
-                const ref = precosPadraoCabosAtivos()[b]?.refInternet;
-                if (ref) {
-                    tabelaCabosAtiva()[b] = {
-                        metro: ref.medio,
-                        rolo100: ref.roloMedio,
-                        customizado: true,
-                        fonte: 'Tabela de referência'
-                    };
-                }
+            Object.keys(PRECOS_PADRAO_MATERIAIS).forEach(cat => {
+                const destino = state.tabelaPrecos[cat] = state.tabelaPrecos[cat] || {};
+                Object.keys(PRECOS_PADRAO_MATERIAIS[cat]).forEach(chave => {
+                    const padrao = PRECOS_PADRAO_MATERIAIS[cat][chave], ref = padrao.refInternet;
+                    if (!ref) return;
+                    const novo = { customizado: true, fonte: 'Tabela de referência' };
+                    if (padrao.unit !== undefined) novo.unit = ref.medio;
+                    else {
+                        novo.metro = ref.medio;
+                        if (padrao.rolo100 !== undefined) novo.rolo100 = ref.roloMedio;
+                        if (padrao.rolo50 !== undefined) novo.rolo50 = ref.roloMedio;
+                    }
+                    destino[chave] = novo;
+                });
             });
 
-            ['20', '25', '32'].forEach(dn => {
-                const ref = PRECOS_PADRAO_MATERIAIS.eletrodutos[dn]?.refInternet;
-                if (ref) {
-                    state.tabelaPrecos.eletrodutos[dn] = {
-                        metro: ref.medio,
-                        rolo50: ref.roloMedio,
-                        customizado: true,
-                        fonte: 'Tabela de referência'
-                    };
-                }
-            });
-
-            Object.keys(PRECOS_PADRAO_MATERIAIS.protecao).forEach(k => {
-                const ref = PRECOS_PADRAO_MATERIAIS.protecao[k]?.refInternet;
-                if (ref) {
-                    state.tabelaPrecos.protecao[k] = {
-                        unit: ref.medio,
-                        customizado: true,
-                        fonte: 'Tabela de referência'
-                    };
-                }
-            });
-
-            Object.keys(PRECOS_PADRAO_MATERIAIS.aparelhagem).forEach(k => {
-                const ref = PRECOS_PADRAO_MATERIAIS.aparelhagem[k]?.refInternet;
-                if (ref) {
-                    state.tabelaPrecos.aparelhagem[k] = {
-                        unit: ref.medio,
-                        customizado: true,
-                        fonte: 'Tabela de referência'
-                    };
-                }
-            });
-
-            state.tabelaPrecos.fonteAtual = 'Tabela de referência (média, out/2026)';
+            state.tabelaPrecos.fonteAtual = `Tabela de referência (média, ${DATA_TABELA_PRECOS_REFERENCIA})`;
             delete state.tabelaPrecos.precosPorItem;
             recalcularOrcamentoComPrecos();
             fecharModalPesquisaPrecosInternet();
+            if (!document.getElementById('modalPrecosOrcamento').classList.contains('hidden')) renderizarLinhasPrecoModal();
             mostrarNotificacaoToast('Tabela de referência aplicada e orçamento recalculado. Confira os valores com seus fornecedores.', 'sucesso');
         }
 
@@ -890,6 +596,17 @@
         // CONTROLADORES DO MODAL 3: EDIÇÃO RÁPIDA INDIVIDUAL
         // -------------------------------------------------------------
         let _itemEmEdicaoRapida = null;
+
+        /** Preço médio de mercado do item na tabela de referência (0 se não houver). */
+        function precoMedioDoMaterial(itemNome, categoria) {
+            if (categoria === 'condutores') {
+                const s = /(\d+(?:\.\d+)?)\s*mm²/.exec(itemNome), ref = s && precosPadraoCabosAtivos()[normalizarChaveBitola(s[1])];
+                return ref ? ref.refInternet.medio : 0;
+            }
+            const m = (state.quantitativoMateriaisDetalhado || []).find(x => x.item === itemNome);
+            const ref = m && PRECOS_PADRAO_MATERIAIS[categoria] && PRECOS_PADRAO_MATERIAIS[categoria][m.chaveItem];
+            return ref && ref.refInternet ? Math.round(ref.refInternet.medio * (m.fatorPreco || 1) * 100) / 100 : 0;
+        }
 
         function editarPrecoRapidoMaterial(itemNome, precoAtual, categoria, unidade) {
             _itemEmEdicaoRapida = { itemNome, precoAtual: parseFloat(precoAtual) || 0, categoria, unidade };
@@ -915,19 +632,16 @@
                 if (inMetro) inMetro.value = _itemEmEdicaoRapida.precoAtual.toFixed(2);
                 if (inRolo) inRolo.value = (_itemEmEdicaoRapida.precoAtual * fatorRolo).toFixed(2);
 
-                let mediaRef = _itemEmEdicaoRapida.precoAtual;
-                const matchSecao = itemNome.match(/(\d+(?:\.\d+)?)\s*mm²/);
-                if (matchSecao && precosPadraoCabosAtivos()[matchSecao[1]]) {
-                    mediaRef = precosPadraoCabosAtivos()[matchSecao[1]].refInternet.medio;
-                }
+                const mediaRef = precoMedioDoMaterial(itemNome, categoria) || _itemEmEdicaoRapida.precoAtual;
                 if (lblMedia) lblMedia.textContent = `R$ ${Number(mediaRef).toFixed(2)}/m (${ehCabo ? 'R$ ' + (mediaRef * 100).toFixed(2) + '/rolo' : 'R$ ' + (mediaRef * 50).toFixed(2) + '/rolo'})`;
                 _itemEmEdicaoRapida.mediaRef = mediaRef;
             } else {
                 if (blocoMetroRolo) blocoMetroRolo.classList.add('hidden');
                 if (blocoUnidade) blocoUnidade.classList.remove('hidden');
                 if (inUnidade) inUnidade.value = _itemEmEdicaoRapida.precoAtual.toFixed(2);
-                if (lblMedia) lblMedia.textContent = `R$ ${_itemEmEdicaoRapida.precoAtual.toFixed(2)}/un`;
-                _itemEmEdicaoRapida.mediaRef = _itemEmEdicaoRapida.precoAtual;
+                const mediaRef = precoMedioDoMaterial(itemNome, categoria) || _itemEmEdicaoRapida.precoAtual;
+                if (lblMedia) lblMedia.textContent = `R$ ${mediaRef.toFixed(2)}/${unidade}`;
+                _itemEmEdicaoRapida.mediaRef = mediaRef;
             }
 
             modal.classList.remove('hidden');
@@ -990,42 +704,10 @@
             const inMetro = document.getElementById('inputEdicaoRapidaMetro');
             const inUnidade = document.getElementById('inputEdicaoRapidaUnidade');
 
-            let novoPreco = 0;
-            if (_itemEmEdicaoRapida.unidade === 'm') {
-                novoPreco = parseFloat(inMetro?.value) || _itemEmEdicaoRapida.precoAtual;
-                if (_itemEmEdicaoRapida.categoria === 'condutores') {
-                    const matchSecao = _itemEmEdicaoRapida.itemNome.match(/(\d+(?:\.\d+)?)\s*mm²/);
-                    const b = matchSecao ? matchSecao[1] : '2.5';
-                    tabelaCabosAtiva()[b] = {
-                        metro: novoPreco,
-                        rolo100: novoPreco * 100,
-                        customizado: true,
-                        fonte: 'Inserção Manual'
-                    };
-                } else if (_itemEmEdicaoRapida.categoria === 'eletrodutos') {
-                    const matchDn = _itemEmEdicaoRapida.itemNome.match(/DN\s*(\d+)/i);
-                    const dn = matchDn ? matchDn[1] : '25';
-                    state.tabelaPrecos.eletrodutos[dn] = {
-                        metro: novoPreco,
-                        rolo50: novoPreco * 50,
-                        customizado: true,
-                        fonte: 'Inserção Manual'
-                    };
-                }
-            } else {
-                novoPreco = parseFloat(inUnidade?.value) || _itemEmEdicaoRapida.precoAtual;
-            }
-
+            const novoPreco = parseFloat(((_itemEmEdicaoRapida.unidade === 'm' ? inMetro : inUnidade) || {}).value);
+            if (!(novoPreco > 0)) { mostrarNotificacaoToast('Informe um preço maior que zero.', 'aviso'); return; }
             const itemNomeSalvo = _itemEmEdicaoRapida.itemNome;
-
-            // Itens sem preço por bitola/DN: guarda o valor do próprio item (antes ele
-            // só era trocado na linha e se perdia no recálculo logo em seguida)
-            const ehMetroTabelado = _itemEmEdicaoRapida.unidade === 'm' &&
-                (_itemEmEdicaoRapida.categoria === 'condutores' || _itemEmEdicaoRapida.categoria === 'eletrodutos');
-            if (!ehMetroTabelado && novoPreco > 0) {
-                if (!state.tabelaPrecos.precosPorItem) state.tabelaPrecos.precosPorItem = {};
-                state.tabelaPrecos.precosPorItem[itemNomeSalvo] = { valor: novoPreco, fonte: 'Inserção Manual' };
-            }
+            gravarPrecoMaterial({ categoriaId: _itemEmEdicaoRapida.categoria, item: itemNomeSalvo, unidade: _itemEmEdicaoRapida.unidade }, novoPreco, 'Inserção Manual');
 
             recalcularOrcamentoComPrecos();
             fecharModalEdicaoRapidaPreco();
@@ -1034,846 +716,284 @@
 
         let _categoriaMaterialFiltroAtiva = 'todos';
 
-        function calcularQuantitativoMateriaisCompleto(comodosParaCalcular, circuitosFinais, calculoDemanda) {
+        /**
+         * Lista de materiais do projeto: metros medidos no desenho (state.metragensProjeto), dispositivos
+         * de cada quadro (state.quadros) e pontos lançados. As contagens ficam em js/quantitativos.js.
+         */
+        function calcularQuantitativoMateriaisCompleto(comodosParaCalcular, circuitosFinais) {
+            _comodosDaLista = comodosParaCalcular || [];
             const materiais = [];
-            const pavs = (state.pavimentos && Array.isArray(state.pavimentos)) ? state.pavimentos : [];
-            const imovs = (state.imoveis && Array.isArray(state.imoveis)) ? state.imoveis : [];
-            const pontos = (state.pontosEletricos && Array.isArray(state.pontosEletricos)) ? state.pontosEletricos : [];
-            const ehUnidadeEspecifica = !!state.unidadeQdtAtivaId && state.unidadeQdtAtivaId !== 'geral';
-            const imovelAtivo = (ehUnidadeEspecifica && imovs.length > 0) ? (imovs.find(i => i.id === state.unidadeQdtAtivaId) || null) : null;
+            const comodos = comodosParaCalcular || [], circuitos = circuitosFinais || [], quadros = state.quadros || [];
+            const metragens = state.metragensProjeto || { trechos: [], porCircuito: {}, eletrodutos: {}, pe: {}, metrosEletroduto: 0 };
+            const temProjeto = comodos.length > 0;
+            const rede = redeAtivaProjeto();
+            const numQuadros = quadros.length;
+            const ddr = (state.tipoConfigIdr === 'ddr_individual') && state.esquemaAterramento !== 'TN-C';
+            const preco = (cat, chave, padrao) => obterPrecoMaterial(cat, chave, padrao);
+            // preço da tabela ajustado pela corrente ou pelo tamanho; um valor digitado vale como está
+            const precoEscalado = (cat, chave, padrao, fator) => {
+                const it = state.tabelaPrecos && state.tabelaPrecos[cat] && state.tabelaPrecos[cat][chave];
+                const base = preco(cat, chave, padrao);
+                return it && it.customizado && it.fonte === 'Inserção Manual' ? base : Math.round(base * fator * 100) / 100;
+            };
 
-            // 1. DADOS DE ENTRADA & PARÂMETROS GERAIS
-            const catAtend = (calculoDemanda && calculoDemanda.categoriaAtend) ? calculoDemanda.categoriaAtend : {};
-            // alimentador dimensionado pela NBR 5410 (11-circuitos.js); a seção da concessionária é o mínimo
-            const fmtSecao = sec => `${Number(sec).toFixed(1)} mm²`;
-            const caboGeral = state.alimentadorNBR ? fmtSecao(state.alimentadorNBR.secao) : (catAtend.cabo || '10.0 mm²');
-            const caboPEGeral = state.alimentadorNBR ? fmtSecao(state.alimentadorNBR.secaoPE) : caboGeral;
-            const disjGeral = catAtend.disj || '50 A';
-            const tuboGeral = catAtend.tubo || 'DN 32 mm (1")';
+            // reserva de compra (perdas, emendas e cortes) dos itens por metro — premissa editável na aba do quadro
+            const pctReserva = Number(obterParametrosNBR().reservaCabosPct);
+            const reserva = (isFinite(pctReserva) ? Math.max(0, pctReserva) : 10) / 100;
 
-            // padrão de entrada pela categoria da distribuidora (pode ter migrado de bi para trifásico)
-            let sistemaUsado = (calculoDemanda && calculoDemanda.sistemaCategoria) || ((state.alimentacaoExterna && state.alimentacaoExterna.sistema) ? state.alimentacaoExterna.sistema : 'bifasico');
-            if (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.sistema && !(calculoDemanda && calculoDemanda.migrouSistema)) {
-                sistemaUsado = imovelAtivo.sistema;
-            }
-
-            let numCondutoresAlim = 4;
-            let detCondutoresAlim = '2 Fases (Preto/Vermelho) + 1 Neutro (Azul Claro) + 1 Terra (Verde)';
-            if (sistemaUsado === 'trifasico') {
-                numCondutoresAlim = 5;
-                detCondutoresAlim = '3 Fases (Preto/Vermelho/Branco) + 1 Neutro (Azul Claro) + 1 Terra (Verde)';
-            } else if (sistemaUsado === 'monofasico') {
-                numCondutoresAlim = 3;
-                detCondutoresAlim = '1 Fase (Preto) + 1 Neutro (Azul Claro) + 1 Terra (Verde)';
-            }
-
-            const qdtX = (state.qdtPos && typeof state.qdtPos.x === 'number') ? state.qdtPos.x : 100;
-            const qdtY = (state.qdtPos && typeof state.qdtPos.y === 'number') ? state.qdtPos.y : 100;
-            const qdtW = (state.qdtPos && typeof state.qdtPos.w === 'number') ? state.qdtPos.w : 40;
-            const qdtH = (state.qdtPos && typeof state.qdtPos.h === 'number') ? state.qdtPos.h : 30;
-            const qdtCx = qdtX + qdtW / 2;
-            const qdtCy = qdtY + qdtH / 2;
-
-            const alimX = (state.alimentacaoExterna && typeof state.alimentacaoExterna.x === 'number') ? state.alimentacaoExterna.x : 20;
-            const alimY = (state.alimentacaoExterna && typeof state.alimentacaoExterna.y === 'number') ? state.alimentacaoExterna.y : 20;
-            const alimW = (state.alimentacaoExterna && typeof state.alimentacaoExterna.w === 'number') ? state.alimentacaoExterna.w : 30;
-            const alimH = (state.alimentacaoExterna && typeof state.alimentacaoExterna.h === 'number') ? state.alimentacaoExterna.h : 20;
-            const alimCx = alimX + alimW / 2;
-            const alimCy = alimY + alimH / 2;
-
-            const distPxAlim = Math.sqrt(Math.pow(qdtCx - alimCx, 2) + Math.pow(qdtCy - alimCy, 2));
-            const escala = (typeof state.escala === 'number' && state.escala > 0) ? state.escala : 40;
-            const distCadAlim = Math.max(4, Math.ceil((distPxAlim / escala) + 3.0));
-            const distAlimUsada = (ehUnidadeEspecifica && imovelAtivo && imovelAtivo.distancia) 
-                ? imovelAtivo.distancia 
-                : ((state.alimentacaoExterna && state.alimentacaoExterna.distanciaManual) || distCadAlim);
-
-            const totalMetrosAlimentador = numCondutoresAlim * distAlimUsada;
-            const metrosPrumadaVertical = (state.prumadaAtiva !== false && state.regimeImovel === 'mesmo_imovel') ? Math.max(0, pavs.length - 1) * 3.0 : 0;
-
-            // Helper para adicionar item de material com margem (+10% norma) e preços médios SINAPI/varejo
-            function addItem(cat, catId, nome, espec, qtdCalc, unid, precoUnit, aplicacao, margemPct = 0.10, chaveItem = '') {
+            /** Item da lista. A sobra só vale para o que se compra por metro: não se perde meio disjuntor. */
+            function addItem(cat, catId, nome, espec, qtdCalc, unid, precoUnit, aplicacao, chaveItem = '', margemPct = unid === 'm' ? reserva : 0) {
                 if (!(Number(qtdCalc) > 0)) return;   // item sem quantidade não entra na lista
-                const margem = Math.ceil(qtdCalc * margemPct);
+                const margem = Math.ceil(qtdCalc * margemPct - 1e-9);
                 const qtdTotal = qtdCalc + margem;
-                let fonte = (typeof obterFontePrecoMaterial === 'function') ? obterFontePrecoMaterial(catId, chaveItem) : 'Tabela de referência';
+                let fonte = obterFontePrecoMaterial(catId, chaveItem);
                 // preço definido para este item (pesquisa na internet ou "Alterar") prevalece
                 const precoDoItem = state.tabelaPrecos && state.tabelaPrecos.precosPorItem && state.tabelaPrecos.precosPorItem[nome];
                 if (precoDoItem && Number(precoDoItem.valor) > 0) {
                     precoUnit = Number(precoDoItem.valor);
                     fonte = precoDoItem.fonte || 'Inserção Manual';
                 }
-                const subtotal = qtdTotal * precoUnit;
                 materiais.push({
-                    categoria: cat,
-                    categoriaId: catId,
-                    chaveItem: chaveItem,
-                    item: nome,
-                    especificacao: espec,
-                    qtdCalculada: qtdCalc,
-                    margemSobras: margem,
-                    qtdTotal: qtdTotal,
-                    unidade: unid,
-                    precoUnit: precoUnit,
-                    subtotal: subtotal,
-                    aplicacao: aplicacao,
-                    fontePreco: fonte
+                    categoria: cat, categoriaId: catId, chaveItem, item: nome, especificacao: espec,
+                    qtdCalculada: qtdCalc, margemSobras: margem, qtdTotal, unidade: unid,
+                    precoUnit, subtotal: qtdTotal * precoUnit, aplicacao, fontePreco: fonte
                 });
+                return materiais[materiais.length - 1];
             }
 
             // -------------------------------------------------------------
-            // CÁLCULO ESTRUTURADO DE CONDUTORES POR SEÇÃO E COR (NBR 5410)
+            // 1. CONDUTORES, POR SEÇÃO E COR
             // -------------------------------------------------------------
-            const mapCabosPorCor = {};
-            let somaMetragensFinais = 0;
+            // alimentador de cada quadro e, com imóveis separados, o ramal da rede até o centro de medição
+            const alimentadores = quadros.filter(q => q.alimentador).map(q => ({
+                nome: numQuadros > 1 ? `Alimentador ${q.nome}` : 'Alimentador geral',
+                sistema: q.sistema, secao: q.alimentador.secao, secaoPE: q.alimentador.secaoPE, distancia: q.distancia, categoria: q.categoria
+            }));
+            if (state.ramalColetivo) alimentadores.unshift(state.ramalColetivo);
 
-            function normalizarSecaoBitola(str) {
-                if (!str) return '2.5 mm²';
-                const n = parseFloat(str.toString().replace(' mm²', '').replace(',', '.').trim()) || 2.5;
-                return (n % 1 === 0 ? n.toFixed(1) : n.toString()) + ' mm²';
-            }
+            const fiacaoAut = (typeof fiacaoCabeadaAutomacao === 'function') ? fiacaoCabeadaAutomacao() : null;
+            const luzPorAtuador = new Set(!fiacaoAut ? [] : circuitos.filter(c => c.tipo === 'Iluminação' && c.escopo && Array.isArray(c.escopo.ids)
+                && c.escopo.ids.some(id => fiacaoAut.comodosLuz.has(String(id)))).map(c => c.num));
+            const cabo = descricaoCaboIsolacao();
+            const rotuloSecao = s => `${Number(s).toFixed(1)} mm²`;
+            const cabos = !temProjeto ? [] : Quantitativos.condutores({
+                circuitos, porCircuito: metragens.porCircuito, pe: metragens.pe, alimentadores, luzPorAtuador,
+                tomadasComandadas: fiacaoAut ? fiacaoAut.tomadas : new Set()
+            }).map(c => {
+                const sobra = Math.ceil(c.metros * reserva - 1e-9), total = c.metros + sobra, emb = Quantitativos.embalagem(total);
+                const precoUnit = obterPrecoCaboMetro(c.secaoNum);
+                return {
+                    secao: rotuloSecao(c.secaoNum), secaoNum: c.secaoNum, funcao: c.funcao, cor: c.cor, corHex: c.corHex, norma: c.norma,
+                    aplicacao: `${c.funcao}: ${c.usos.join(', ')}`, circuitos: c.circuitos, circuitosStr: c.circuitos.join(', '),
+                    metrosProjeto: c.metros, sobra, metrosTotal: total, precoUnit, subtotal: total * precoUnit,
+                    rolos: emb.rolos, avulso: emb.avulso, rolosSugeridos: emb.texto
+                };
+            });
+            const porBitola = new Map();
+            cabos.forEach(c => {
+                if (!porBitola.has(c.secao)) porBitola.set(c.secao, { secao: c.secao, secaoNum: c.secaoNum, metrosProjetoTotal: 0, sobraTotal: 0, metrosTotal: 0, subtotal: 0, rolos100Total: 0, avulsoTotal: 0, cores: [] });
+                const g = porBitola.get(c.secao);
+                g.metrosProjetoTotal += c.metrosProjeto;
+                g.sobraTotal += c.sobra;
+                g.metrosTotal += c.metrosTotal;
+                g.subtotal += c.subtotal;
+                g.rolos100Total += c.rolos;
+                g.avulsoTotal += c.avulso;
+                g.cores.push(c);
+            });
+            porBitola.forEach(g => {
+                g.embalagem = [g.rolos100Total ? `${g.rolos100Total} rolo${g.rolos100Total > 1 ? 's' : ''} de 100 m` : '', g.avulsoTotal ? `${g.avulsoTotal} m por metro` : ''].filter(Boolean).join(' + ');
+            });
+            state.quantitativoCabosAgrupadosPorBitola = [...porBitola.values()];
+            state.quantitativoCabosPorCor = cabos;
+            cabos.forEach(c => addItem(
+                'Condutores Elétricos', 'condutores', `${cabo.nome} ${c.secao} - Cor: ${c.cor}`,
+                `${cabo.norma}, cobre classe 5, ${cabo.isolacao}`, c.metrosProjeto, 'm', c.precoUnit,
+                `${c.aplicacao} (${c.circuitosStr})`, String(c.secaoNum % 1 === 0 ? c.secaoNum.toFixed(1) : c.secaoNum)
+            ));
 
-            function registrarCaboCor(secao, funcao, cor, corHex, metros, circRef, precoUnit, aplicacaoGeral) {
-                if (!metros || metros <= 0) return;
-                const secaoNorm = normalizarSecaoBitola(secao);
-                const key = `${secaoNorm}_${funcao}_${cor}`;
-                if (!mapCabosPorCor[key]) {
-                    let normaStr = 'NBR NM 247-3 / NBR 5410';
-                    if (cor.includes('Azul')) normaStr = 'NBR 5410 Item 6.1.5.3.1 (Obrigatório Azul Claro)';
-                    else if (cor.includes('Verde')) normaStr = 'NBR 5410 Item 6.1.5.3.2 (Obrigatório Verde ou Verde-Amarelo)';
-                    else if (cor.includes('Amarelo')) normaStr = 'NBR 5410 / NBR NM 247-3 (Retorno de Iluminação)';
-                    else normaStr = 'NBR 5410 Item 6.1.5.3.3 (Condutor Fase)';
-
-                    mapCabosPorCor[key] = {
-                        secao: secaoNorm,
-                        secaoNum: parseFloat(secaoNorm) || 2.5,
-                        funcao: funcao,
-                        cor: cor,
-                        corHex: corHex,
-                        norma: normaStr,
-                        metrosProjeto: 0,
-                        circuitos: [],
-                        precoUnit: precoUnit,
-                        aplicacao: aplicacaoGeral
-                    };
-                }
-                mapCabosPorCor[key].metrosProjeto += Math.ceil(metros);
-                if (circRef && !mapCabosPorCor[key].circuitos.includes(circRef)) {
-                    mapCabosPorCor[key].circuitos.push(circRef);
-                }
-            }
-
-            // Preços de referência dos cabos por bitola (R$/m): 750 V PVC ou 0,6/1 kV EPR/XLPE (premissas)
-            const precosCabos = {
-                '1.5': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('1.5') : 1.85),
-                '2.5': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('2.5') : 2.85),
-                '4.0': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('4.0') : 4.60),
-                '6.0': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('6.0') : 6.90),
-                '10.0': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('10.0') : 11.50),
-                '16.0': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('16.0') : 18.00),
-                '25.0': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('25.0') : 28.00),
-                '16': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('16.0') : 18.00),
-                '10': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('10.0') : 11.50),
-                '6': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('6.0') : 6.90),
-                '4': (typeof obterPrecoCaboMetro === 'function' ? obterPrecoCaboMetro('4.0') : 4.60)
+            // -------------------------------------------------------------
+            // 2. ELETRODUTOS E CONEXÕES
+            // -------------------------------------------------------------
+            const porDN = {};
+            const somarDN = (dn, metros, uso) => {
+                const r = porDN[dn] = porDN[dn] || { metros: 0, usos: [] };
+                r.metros += metros;
+                if (uso) r.usos.push(uso);
             };
-
-            (circuitosFinais || []).forEach(circ => {
-                const rota = circ.rota || circ.rotaCad || 15;
-                somaMetragensFinais += rota;
-                const secaoStr = (circ.cabo || '2.5 mm²').replace(' mm²', '').replace(',', '.').trim();
-                const bitola = `${secaoStr} mm²`;
-                const prc = (typeof obterPrecoCaboMetro === 'function') ? obterPrecoCaboMetro(secaoStr) : (precosCabos[secaoStr] || 2.85);
-                const ref = `C${circ.num} (${circ.nome})`;
-
-                const fiacaoAut = (typeof fiacaoCabeadaAutomacao === 'function') ? fiacaoCabeadaAutomacao() : null;
-                const luzPorAtuador = fiacaoAut && circ.tipo === 'Iluminação' && circ.escopo && Array.isArray(circ.escopo.ids)
-                    && circ.escopo.ids.some(id => fiacaoAut.comodosLuz.has(String(id)));
-                if (luzPorAtuador) {
-                    // Automação cabeada: a luz é chaveada pelo atuador do painel. Sem fase e retorno até os
-                    // interruptores (viram pulsadores no cabo de barramento, orçado na automação):
-                    // retorno do atuador até a luminária + neutro + proteção; a fase só vai do disjuntor ao atuador.
-                    registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, 'Neutro das luminárias comandadas pelo atuador');
-                    registrarCaboCor(bitola, 'Condutor Retorno (R)', 'Amarelo', '#eab308', rota, ref, prc, 'Retorno do atuador (painel de automação) até as luminárias');
-                    registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Proteção e aterramento de carcaças e luminárias');
-                    registrarCaboCor(bitola, 'Condutor Fase (F)', 'Preto', '#1e293b', 2, ref, prc, 'Fase do disjuntor até a entrada do atuador (dentro do quadro)');
-                } else if (circ.tipo === 'Iluminação') {
-                    // Neutro (Azul Claro) - NBR 5410 6.1.5.3.1
-                    registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, 'Retorno de neutro para lâmpadas e luminárias');
-                    // Fase (Preto) - NBR 5410 6.1.5.3.3
-                    registrarCaboCor(bitola, 'Condutor Fase (F)', 'Preto', '#1e293b', rota, ref, prc, 'Alimentação fase contínua nos interruptores de comando');
-                    // Retorno (Amarelo) - NBR 5410
-                    registrarCaboCor(bitola, 'Condutor Retorno (R)', 'Amarelo', '#eab308', Math.round(rota * 0.85), ref, prc, 'Comando entre interruptores e pontos de luz');
-                    // Terra (Verde) - NBR 5410 6.1.5.3.2
-                    registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Proteção e aterramento de carcaças e luminárias');
-                } else if (circ.tipo === 'TUG') {
-                    if (circ.polos === '2P') {
-                        // 220V Bifásico
-                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, `Fase 1 dos circuitos bifásicos de tomadas ${redeAtivaProjeto().ff}V`);
-                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, `Fase 2 dos circuitos bifásicos de tomadas ${redeAtivaProjeto().ff}V`);
-                        registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Pino central de terra das tomadas NBR 14136');
-                    } else {
-                        // 127V Monofásico
-                        registrarCaboCor(bitola, 'Condutor Fase (F)', 'Vermelho', '#ef4444', rota, ref, prc, 'Fase dos circuitos de Tomadas de Uso Geral (TUG)');
-                        registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, 'Neutro dos circuitos de Tomadas de Uso Geral (TUG)');
-                        registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Pino de aterramento central (NBR 14136)');
-                    }
-                } else if (circ.tipo === 'TUE') {
-                    if (circ.polos === '3P') {
-                        // Cargas trifásicas 3F+N 220 V (carregador veicular trifásico)
-                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, `Fase 1 dos circuitos trifásicos ${redeAtivaProjeto().ff}V`);
-                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, `Fase 2 dos circuitos trifásicos ${redeAtivaProjeto().ff}V`);
-                        registrarCaboCor(bitola, 'Condutor Fase 3 (T)', 'Branco / Cinza', '#94a3b8', rota, ref, prc, `Fase 3 dos circuitos trifásicos ${redeAtivaProjeto().ff}V`);
-                        registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, 'Neutro do circuito trifásico (eletrônica do aparelho)');
-                        registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Aterramento obrigatório da carcaça do aparelho TUE');
-                    } else if (circ.polos === '2P') {
-                        // Cargas 220V bifásicas (Chuveiro, Torneira, Ar, Forno)
-                        registrarCaboCor(bitola, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', rota, ref, prc, `Fase 1 para aparelhos de alta potência ${redeAtivaProjeto().ff}V`);
-                        registrarCaboCor(bitola, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', rota, ref, prc, `Fase 2 para aparelhos de alta potência ${redeAtivaProjeto().ff}V`);
-                        registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Aterramento obrigatório da carcaça do aparelho TUE');
-                        if (NBR5410.tueComNeutro(circ.nome)) {
-                            registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, `Neutro para placa eletrônica/comando ${redeAtivaProjeto().fn}V do aparelho`);
-                        }
-                    } else {
-                        // 127V Monofásico TUE
-                        registrarCaboCor(bitola, 'Condutor Fase (F)', 'Vermelho', '#ef4444', rota, ref, prc, 'Fase para circuito exclusivo TUE');
-                        registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, 'Neutro para circuito exclusivo TUE');
-                        registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Aterramento do pino central do aparelho TUE');
-                    }
-                } else {
-                    registrarCaboCor(bitola, 'Condutor Fase (F)', 'Vermelho', '#ef4444', rota, ref, prc, 'Condutor fase do circuito');
-                    registrarCaboCor(bitola, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', rota, ref, prc, 'Condutor neutro do circuito');
-                    registrarCaboCor(bitola, 'Condutor de Proteção (PE)', 'Verde', '#10b981', rota, ref, prc, 'Condutor de proteção (terra)');
-                }
+            Object.keys(metragens.eletrodutos).forEach(dn => {
+                const e = metragens.eletrodutos[dn];
+                somarDN(dn, e.metros, `Circuitos ${[...e.circuitos].sort((a, b) => a - b).map(n => 'C' + n).join(', ')}`);
             });
-
-            // Condutores do Alimentador Geral (Entrada no QDT)
-            const prcAlim = (typeof obterPrecoCaboMetro === 'function') ? obterPrecoCaboMetro(caboGeral) : 14.50;
-            if (sistemaUsado === 'trifasico') {
-                registrarCaboCor(caboGeral, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Fase 1 da Concessionária');
-                registrarCaboCor(caboGeral, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Fase 2 da Concessionária');
-                registrarCaboCor(caboGeral, 'Condutor Fase 3 (T)', 'Branco / Cinza', '#94a3b8', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Fase 3 da Concessionária');
-                registrarCaboCor(caboGeral, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Neutro da Concessionária');
-                registrarCaboCor(caboPEGeral, 'Condutor de Proteção (PE)', 'Verde', '#10b981', distAlimUsada, 'Alimentador Geral', prcAlim, 'Condutor de aterramento da malha / BEP');
-            } else if (sistemaUsado === 'bifasico') {
-                registrarCaboCor(caboGeral, 'Condutor Fase 1 (R)', 'Preto', '#1e293b', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Fase 1 da Concessionária');
-                registrarCaboCor(caboGeral, 'Condutor Fase 2 (S)', 'Vermelho', '#ef4444', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Fase 2 da Concessionária');
-                registrarCaboCor(caboGeral, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Neutro da Concessionária');
-                registrarCaboCor(caboPEGeral, 'Condutor de Proteção (PE)', 'Verde', '#10b981', distAlimUsada, 'Alimentador Geral', prcAlim, 'Condutor de aterramento da malha / BEP');
-            } else {
-                registrarCaboCor(caboGeral, 'Condutor Fase (F)', 'Preto', '#1e293b', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Fase Monofásica da Concessionária');
-                registrarCaboCor(caboGeral, 'Condutor Neutro (N)', 'Azul Claro', '#3b82f6', distAlimUsada, 'Alimentador Geral', prcAlim, 'Entrada Neutro da Concessionária');
-                registrarCaboCor(caboPEGeral, 'Condutor de Proteção (PE)', 'Verde', '#10b981', distAlimUsada, 'Alimentador Geral', prcAlim, 'Condutor de aterramento da malha / BEP');
-            }
-
-            // Prumada Vertical (se houver)
-            if (metrosPrumadaVertical > 0) {
-                registrarCaboCor('10.0 mm²', 'Prumada Vertical Fase', 'Vermelho', '#ef4444', metrosPrumadaVertical * (sistemaUsado === 'trifasico' ? 3 : 2), 'Prumada Shaft', 11.50, 'Interligação vertical entre pavimentos');
-                registrarCaboCor('10.0 mm²', 'Prumada Vertical Neutro', 'Azul Claro', '#3b82f6', metrosPrumadaVertical, 'Prumada Shaft', 11.50, 'Neutro da prumada vertical');
-                registrarCaboCor('10.0 mm²', 'Prumada Vertical Terra', 'Verde', '#10b981', metrosPrumadaVertical, 'Prumada Shaft', 11.50, 'Equipotencialização vertical PE');
-            }
-
-            // -------------------------------------------------------------
-            // AGRUPAMENTO ESTRUTURADO DE CONDUTORES POR BITOLA & CORES (NBR 5410)
-            // -------------------------------------------------------------
-            const ordemPrioridadeCores = {
-                'Preto': 1,
-                'Vermelho': 2,
-                'Branco / Cinza': 3,
-                'Branco': 3,
-                'Cinza': 3,
-                'Amarelo': 4,
-                'Azul Claro': 5,
-                'Verde': 6,
-                'Verde / Amarelo': 6
-            };
-
-            const quantitativoCabosPorCor = Object.values(mapCabosPorCor);
-            // reserva de compra (perdas, emendas e cortes) — premissa editável na aba do quadro
-            const parCabos = (typeof obterParametrosNBR === 'function') ? obterParametrosNBR() : {};
-            const reservaCabos = (isFinite(Number(parCabos.reservaCabosPct)) ? Number(parCabos.reservaCabosPct) : 10) / 100;
-
-            quantitativoCabosPorCor.forEach(c => {
-                c.sobra = Math.ceil(c.metrosProjeto * reservaCabos);
-                c.metrosTotal = c.metrosProjeto + c.sobra;
-                c.subtotal = c.metrosTotal * c.precoUnit;
-                
-                const rolos100 = Math.floor(c.metrosTotal / 100);
-                const sobraMetro = c.metrosTotal % 100;
-                if (rolos100 >= 1 && sobraMetro === 0) {
-                    c.rolosSugeridos = `${rolos100} rolo(s) de 100m fechado`;
-                } else if (rolos100 >= 1 && sobraMetro > 0) {
-                    c.rolosSugeridos = `${rolos100} rolo(s) de 100m + ${sobraMetro}m avulso`;
-                } else {
-                    c.rolosSugeridos = `1 rolo comercial 100m (sobra de ${100 - c.metrosTotal}m)`;
-                }
-                c.circuitosStr = c.circuitos.join(', ');
+            alimentadores.forEach(a => {
+                const n = a.sistema === 'trifasico' ? 4 : (a.sistema === 'bifasico' ? 3 : 2);
+                const calculado = NBR5410.dimensionarEletrodutoPorOcupacao(Array(n).fill(a.secao).concat([a.secaoPE])).dn;
+                const exigido = parseInt(String((a.categoria && a.categoria.tubo) || '').replace(/^\D+/, ''), 10) || 0;   // mínimo da distribuidora
+                const dn = (NBR5410.ELETRODUTOS_DN.find(e => e.dn >= Math.max(calculado, exigido)) || { dn: calculado }).dn;
+                somarDN(dn, a.distancia, a.nome);
             });
-
-            // Agrupa condutores por bitola (secaoNorm)
-            const mapGruposBitola = {};
-            quantitativoCabosPorCor.forEach(c => {
-                if (!mapGruposBitola[c.secao]) {
-                    mapGruposBitola[c.secao] = {
-                        secao: c.secao,
-                        secaoNum: c.secaoNum,
-                        metrosProjetoTotal: 0,
-                        sobraTotal: 0,
-                        metrosTotal: 0,
-                        subtotal: 0,
-                        rolos100Total: 0,
-                        cores: []
-                    };
-                }
-                const gb = mapGruposBitola[c.secao];
-                gb.metrosProjetoTotal += c.metrosProjeto;
-                gb.sobraTotal += c.sobra;
-                gb.metrosTotal += c.metrosTotal;
-                gb.subtotal += c.subtotal;
-                gb.cores.push(c);
-            });
-
-            const quantitativoCabosAgrupadosPorBitola = Object.values(mapGruposBitola).sort((a, b) => a.secaoNum - b.secaoNum);
-
-            quantitativoCabosAgrupadosPorBitola.forEach(gb => {
-                gb.rolos100Total = Math.ceil(gb.metrosTotal / 100);
-                gb.cores.sort((a, b) => {
-                    const pA = ordemPrioridadeCores[a.cor] || 10;
-                    const pB = ordemPrioridadeCores[b.cor] || 10;
-                    if (pA !== pB) return pA - pB;
-                    return a.funcao.localeCompare(b.funcao);
-                });
-            });
-
-            // Array linear de cabos ordenado por bitola e depois por cor normativa
-            const cabosOrdenadosAgrupados = [];
-            quantitativoCabosAgrupadosPorBitola.forEach(gb => {
-                gb.cores.forEach(c => cabosOrdenadosAgrupados.push(c));
-            });
-
-            state.quantitativoCabosAgrupadosPorBitola = quantitativoCabosAgrupadosPorBitola;
-            state.quantitativoCabosPorCor = cabosOrdenadosAgrupados;
-
-            // Adiciona cada condutor detalhado por cor à lista geral de materiais (Categoria 1) em ordem de bitola e cor
-            cabosOrdenadosAgrupados.forEach(c => {
-                addItem(
-                    'Condutores Elétricos', 'condutores',
-                    `${descricaoCaboIsolacao().nome} ${c.secao} - Cor: ${c.cor} (${c.funcao})`,
-                    `${descricaoCaboIsolacao().norma}, Cobre Classe 5, ${descricaoCaboIsolacao().isolacao}`,
-                    c.metrosProjeto, 'm', c.precoUnit,
-                    `${c.aplicacao} - Circuitos: ${c.circuitosStr}`,
-                    reservaCabos, c.secao.replace(' mm²', '').trim()
-                );
-            });
-
-            // -------------------------------------------------------------
-            // CATEGORIA 2: ELETRODUTOS, CONEXÕES & INFRAESTRUTURA
-            // -------------------------------------------------------------
-            const qtdAndaresChao = pavs.filter(p => (p.tipoPassagemCabos === 'chao' || (!p.tipoPassagemCabos && state.tipoPassagemCabos === 'chao'))).length;
-            const ehInfraUnica = (qtdAndaresChao > 1 || (qtdAndaresChao >= 1 && pavs.length > 1));
-            const fatorEletroduto = ehInfraUnica ? 0.75 : 1.0;
-            const metragemEletrodutoBase = Math.ceil((somaMetragensFinais * 1.15) * fatorEletroduto);
-            // Distribui a metragem de eletroduto pelo DN calculado de cada circuito
-            // (taxa de ocupação, NBR 5410 item 6.2.11.1.6 — js/nbr5410.js)
-            const rotaPorDN = {};
-            let rotaTotalCirc = 0;
-            (circuitosFinais || []).forEach(circ => {
-                const dn = circ.eletrodutoDN || 20;
-                const r = circ.rota || circ.rotaCad || 0;
-                rotaPorDN[dn] = (rotaPorDN[dn] || 0) + r;
-                rotaTotalCirc += r;
-            });
-            if (rotaTotalCirc === 0) { rotaPorDN[20] = 1; rotaTotalCirc = 1; }
-            const precoRef32 = (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('eletrodutos', '32', 4.50) : 4.50);
-            NBR5410.ELETRODUTOS_DN.forEach(e => {
-                const metros = Math.ceil(metragemEletrodutoBase * ((rotaPorDN[e.dn] || 0) / rotaTotalCirc));
-                if (metros <= 0) return;
+            const precoRef32 = preco('eletrodutos', '32', 4.50);
+            if (temProjeto) NBR5410.ELETRODUTOS_DN.forEach(e => {
+                const r = porDN[e.dn];
+                if (!r) return;
                 // DN acima de 32 sem preço cadastrado: estimativa proporcional ao DN 32 (revise com cotação)
-                const precoPadrao = { 20: 2.30, 25: 3.10, 32: 4.50 }[e.dn] || Math.round(precoRef32 * (e.dn / 32) * 100) / 100;
-                const preco = (typeof obterPrecoMaterial === 'function') ? obterPrecoMaterial('eletrodutos', String(e.dn), precoPadrao) : precoPadrao;
-                const circs = (circuitosFinais || []).filter(c => (c.eletrodutoDN || 20) === e.dn).map(c => 'C' + c.num);
+                const padrao = { 20: 2.30, 25: 3.10, 32: 4.50 }[e.dn] || Math.round(precoRef32 * (e.dn / 32) * 100) / 100;
                 addItem(
-                    'Eletrodutos & Conexões', 'eletrodutos',
-                    `Eletroduto Corrugado Flexível Reforçado DN ${e.dn} mm (${e.polegadas})`,
-                    'NBR 15465, PVC Anti-chamas (dimensionado pela taxa de ocupação, NBR 5410 item 6.2.11.1.6)',
-                    metros, 'm', preco,
-                    `Circuitos ${circs.join(', ')}`
+                    'Eletrodutos & Conexões', 'eletrodutos', `Eletroduto Corrugado Flexível Reforçado DN ${e.dn} mm (${e.polegadas})`,
+                    'NBR 15465, PVC antichama (diâmetro pela taxa de ocupação, NBR 5410 item 6.2.11.1.6)',
+                    Math.ceil(r.metros - 1e-6), 'm', preco('eletrodutos', String(e.dn), padrao), r.usos.join('; '), String(e.dn)
                 );
             });
-
-            const totComodos = (comodosParaCalcular || []).length;
-            const totCurvas = Math.max(8, Math.round(totComodos * 3.5));
-            const totLuvas = Math.max(10, Math.round(metragemEletrodutoBase / 6));
-            const totAdaptadores = Math.max(20, Math.round(totComodos * 8));
-
-            addItem(
-                'Eletrodutos & Conexões', 'eletrodutos',
-                'Curva 90° em PVC para Eletroduto 3/4" (25mm)',
-                'NBR 15465, Raio longo para fácil puxamento de condutores',
-                totCurvas, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('eletrodutos', 'curva25', 2.90) : 2.90),
-                'Transições suaves de 90° entre teto e paredes embutidas'
-            );
-            addItem(
-                'Eletrodutos & Conexões', 'eletrodutos',
-                'Luva de União / Emenda para Eletroduto 3/4" e 1"',
-                'NBR 15465, Encaixe com travamento mecânico para corrugados',
-                totLuvas, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('eletrodutos', 'luva25', 1.80) : 1.80),
-                'Emendas de trechos contínuos de eletrodutos'
-            );
-            addItem(
-                'Eletrodutos & Conexões', 'eletrodutos',
-                'Adaptador / Conector para Caixa de Embutir 3/4" (com Bucha e Arruela)',
-                'Termoplástico anti-chama, fixação de eletroduto nas caixas 4x2 e 4x4',
-                totAdaptadores, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('eletrodutos', 'adaptador25', 1.40) : 1.40),
-                'Conexão e vedação das entradas de eletroduto nas caixas de passagem'
-            );
-
-            // -------------------------------------------------------------
-            // CATEGORIA 3: CAIXAS DE PASSAGEM & DERIVAÇÃO
-            // -------------------------------------------------------------
-            const pontosNoCalculo = pontos.filter(p => (comodosParaCalcular || []).some(c => c.id === p.comodoId));
-            const totTugQtd = pontosNoCalculo.filter(p => p.tipo === 'TUG').length;
-            const totTueQtd = pontosNoCalculo.filter(p => p.tipo === 'TUE').length;
-            // na automação cabeada os interruptores viram pulsadores (orçados na automação)
-            const pulsadoresAut = (typeof fiacaoCabeadaAutomacao === 'function' && fiacaoCabeadaAutomacao()) ? fiacaoCabeadaAutomacao().pulsadores : new Set();
-            const totIntQtd = pontosNoCalculo.filter(p => p.tipo === 'INTERRUPTOR').length || totComodos;   // caixas 4x2 (pulsadores também usam)
-            const totIntConv = Math.max(0, totIntQtd - pontosNoCalculo.filter(p => p.tipo === 'INTERRUPTOR' && pulsadoresAut.has(p.id)).length);
-            const totIlumQtd = pontosNoCalculo.filter(p => p.tipo === 'ILUM').length || totComodos;
-
-            const totCaixas4x2 = totTugQtd + totTueQtd + totIntQtd;
-            const totCaixasOcto = Math.max(totIlumQtd, totComodos);
-            const totCaixas4x4 = Math.max(2, Math.round(totComodos * 0.5));
-
-            addItem(
-                'Caixas de Passagem', 'caixas',
-                'Caixa de Embutir 4x2" Termoplástica Amarela',
-                'NBR 5431 / NBR 5410, Termoplástico Anti-chamas com orelhas reforçadas para parafusos',
-                totCaixas4x2, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('caixas', '4x2', 2.50) : 2.50),
-                'Instalação embutida em paredes de alvenaria para tomadas e interruptores'
-            );
-            addItem(
-                'Caixas de Passagem', 'caixas',
-                'Caixa Octogonal de Teto 4x4" com Fundo Móvel / Para Laje',
-                'NBR 5431, Termoplástico para embutir em lajes de concreto pré-moldadas e maciças',
-                totCaixasOcto, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('caixas', 'octogonal', 4.20) : 4.20),
-                'Pontos centrais de luz no teto e derivação de circuitos de iluminação'
-            );
-            addItem(
-                'Caixas de Passagem', 'caixas',
-                'Caixa Quadrada 4x4" de Parede com Tampa',
-                'NBR 5431, Passagem intermediária de condutores e emendas',
-                totCaixas4x4, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('caixas', '4x4', 5.80) : 5.80),
-                'Derivação em paredes com grande concentração de circuitos terminais'
-            );
-            addItem(
-                'Caixas de Passagem', 'caixas',
-                'Tampa Cega Termoplástica 4x2" Branca',
-                'Acabamento branco com parafusos de fixação',
-                Math.max(4, Math.round(totCaixas4x2 * 0.1)), 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('caixas', 'tampa4x2', 3.50) : 3.50),
-                'Fechamento e proteção estética de caixas de passagem sem tomadas'
-            );
-
-            // -------------------------------------------------------------
-            // CATEGORIA 4: DISJUNTORES INDIVIDUAIS, CURVAS & QDT DIN (NBR IEC 60898)
-            // -------------------------------------------------------------
-            const mapDisjuntores = {};
-            const numQdts = ehUnidadeEspecifica ? 1 : Math.max(1, pavs.length);
-
-            // 1. Disjuntor Geral
-            const numPolsGeral = sistemaUsado === 'trifasico' ? '3P' : (sistemaUsado === 'bifasico' ? '2P' : '1P');
-            const keyGeral = `GERAL_${numPolsGeral}_${disjGeral}_CurvaC`;
-            mapDisjuntores[keyGeral] = {
-                tipo: `Disjuntor Geral Termomagnético ${numPolsGeral}`,
-                polos: numPolsGeral,
-                polosDesc: sistemaUsado === 'trifasico' ? 'Tripolar (3P)' : (sistemaUsado === 'bifasico' ? 'Bipolar (2P)' : 'Monopolar (1P)'),
-                curva: 'Curva C (5 a 10×In)',
-                correnteStr: disjGeral,
-                correnteA: parseInt(disjGeral) || 50,
-                tensao: sistemaUsado === 'monofasico' ? `${redeAtivaProjeto().fn}V / 230V` : `${redeAtivaProjeto().ff}V / 400V`,
-                icn: '3 kA / 5 kA a 230/400V (NBR IEC 60898)',
-                qtdProjeto: numQdts,
-                reserva: 0,
-                qtdTotal: numQdts,
-                precoUnit: (typeof obterPrecoMaterial === 'function') ? (sistemaUsado === 'trifasico' ? obterPrecoMaterial('protecao', 'disjGeral3p', 75.0) : (sistemaUsado === 'bifasico' ? obterPrecoMaterial('protecao', 'disjGeral2p', 48.0) : obterPrecoMaterial('protecao', 'disjGeral1p', 25.0))) : (sistemaUsado === 'trifasico' ? 75.0 : (sistemaUsado === 'bifasico' ? 48.0 : 25.0)),
-                circuitos: ['Entrada Geral do QDT (Alimentador Principal)'],
-                funcao: 'Proteção geral de entrada contra sobrecarga e curto-circuito de toda a instalação'
-            };
-
-            // 2. Disjuntores dos Circuitos Terminais
-            (circuitosFinais || []).forEach(circ => {
-                const pol = circ.polos || '1P';
-                const ampStr = circ.disj || '20 A';
-                const key = `${pol}_${ampStr}_CurvaC`;
-                if (!mapDisjuntores[key]) {
-                    const tri = pol === '3P', bi = pol === '2P';
-                    const desc = tri ? 'Tripolar (3P)' : (bi ? 'Bipolar (2P)' : 'Monopolar (1P)');
-                    const chavePreco = tri ? ['disj3p', 62.0] : (bi ? ['disj2p', 32.0] : ['disj1p', 14.5]);
-                    mapDisjuntores[key] = {
-                        tipo: `Disjuntor Termomagnético ${desc}`,
-                        polos: pol,
-                        polosDesc: desc,
-                        curva: 'Curva C (5 a 10×In)',
-                        correnteStr: ampStr,
-                        correnteA: parseInt(ampStr) || 20,
-                        tensao: (tri || bi) ? `${redeAtivaProjeto().ff}V / 400V` : `${redeAtivaProjeto().fn}V / 230V`,
-                        icn: '3 kA (NBR IEC 60898)',
-                        qtdProjeto: 0,
-                        reserva: 0,
-                        qtdTotal: 0,
-                        precoUnit: (typeof obterPrecoMaterial === 'function') ? obterPrecoMaterial('protecao', chavePreco[0], chavePreco[1]) : chavePreco[1],
-                        circuitos: [],
-                        funcao: tri ? `Proteção individual de circuitos trifásicos ${redeAtivaProjeto().ff}V (3F+N)` : (bi ? `Proteção individual de circuitos bifásicos ${redeAtivaProjeto().ff}V` : `Proteção individual de circuitos terminais ${redeAtivaProjeto().fn}V`)
-                    };
-                }
-                mapDisjuntores[key].qtdProjeto += 1;
-                mapDisjuntores[key].circuitos.push(`C${circ.num} (${circ.nome})`);
-            });
-
-            // Finaliza reserva técnica e subtotais
-            const quantitativoDisjuntoresIndividuais = Object.values(mapDisjuntores).sort((a, b) => {
-                if (a.polos !== b.polos) return a.polos.localeCompare(b.polos);
-                return a.correnteA - b.correnteA;
-            });
-
-            quantitativoDisjuntoresIndividuais.forEach(d => {
-                if (d.tipo.includes('Geral')) {
-                    d.qtdTotal = d.qtdProjeto;
-                    d.reserva = 0;
-                } else {
-                    d.reserva = Math.max(1, Math.ceil(d.qtdProjeto * 0.10));
-                    d.qtdTotal = d.qtdProjeto + d.reserva;
-                }
-                d.subtotal = d.qtdTotal * d.precoUnit;
-                d.circuitosStr = d.circuitos.join(', ');
-
-                // Adiciona item de disjuntor individual ao BOM principal
-                addItem(
-                    'Quadros & Proteção DIN', 'protecao',
-                    `${d.tipo} ${d.curva} ${d.correnteStr}`,
-                    `NBR IEC 60898, Capacidade Ics/Icn: ${d.icn}, Fixação Trilho DIN 35mm (${d.tensao})`,
-                    d.qtdProjeto, 'un', d.precoUnit,
-                    `${d.funcao} - Circuitos: ${d.circuitosStr}`,
-                    0.10
-                );
-            });
-
-            state.quantitativoDisjuntoresIndividuais = quantitativoDisjuntoresIndividuais;
-
-            // Calcula módulos DIN ocupados
-            const totModulosOcupados = quantitativoDisjuntoresIndividuais.reduce((sum, d) => sum + (d.qtdTotal * (d.polos === '3P' ? 3 : (d.polos === '2P' ? 2 : 1))), 0) +
-                                       (sistemaUsado === 'trifasico' ? 8 : (sistemaUsado === 'bifasico' ? 6 : 4));
-
-            let modulosQDT = 18;
-            if (totModulosOcupados > 30) modulosQDT = 48;
-            else if (totModulosOcupados > 20) modulosQDT = 36;
-            else if (totModulosOcupados > 12) modulosQDT = 24;
-
-            const qtdQuadrosDesc = ehUnidadeEspecifica 
-                ? '1 Unidade' 
-                : (state.regimeImovel === 'imoveis_separados' ? `${imovs.length || 1} QDTs` : `${numQdts} Unidades`);
-
-            addItem(
-                'Quadros & Proteção DIN', 'protecao',
-                `Quadro de Distribuição de Embutir (QDT) para ${modulosQDT} Módulos DIN`,
-                `NBR IEC 60670 / NBR 5410, Tampa fumê/branca, trilho DIN metálico e barramento de neutro/terra inclusos`,
-                numQdts, 'un', 145.00,
-                `Acomodação dos disjuntores, IDR e DPS do imóvel (${qtdQuadrosDesc})`
-            );
-
-            // IDR (Interruptor Diferencial Residual): modelos e quantidades do quadro (state.planoIdr)
-            const planoIdrMat = state.planoIdr || (typeof NBR5410 !== 'undefined' ? NBR5410.planejarIdrs({ circuitos: circuitosFinais || [], sistema: sistemaUsado, configIdr: state.tipoConfigIdr || 'idr_geral', esquema: state.esquemaAterramento || 'TN-S', inGeral: 0, modelo: state.modeloIdr }) : { idrs: [] });
-            const modelosIdr = {};
-            planoIdrMat.idrs.forEach(i => {
-                const k = `${i.polos}|${i.corrente}|${i.sensibilidade}|${i.tipo}`;
-                modelosIdr[k] = modelosIdr[k] || { i, qtd: 0 };
-                modelosIdr[k].qtd++;
-            });
-            Object.values(modelosIdr).forEach(({ i, qtd }) => {
-                const ehTetra = i.polos === '4P';
-                addItem(
-                    'Quadros & Proteção DIN', 'protecao',
-                    `Interruptor Diferencial Residual (IDR) ${ehTetra ? 'Tetrapolar' : 'Bipolar'} ${i.corrente} A - ${i.sensibilidade} mA - Tipo ${i.tipo}`,
-                    'NBR NM 61008 / NBR 5410 Item 5.1.3.2.2 (proteção complementar contra choques)',
-                    qtd * numQdts, 'un',
-                    (typeof obterPrecoMaterial === 'function') ? obterPrecoMaterial('protecao', ehTetra ? 'idr4p' : 'idr', ehTetra ? 185.00 : 95.00) : (ehTetra ? 185.00 : 95.00),
-                    `Desarme em fuga para terra acima de ${i.sensibilidade} mA • ${ehTetra ? '4 módulos' : '2 módulos'} DIN`,
-                    0, ehTetra ? 'idr4p' : 'idr'
-                );
-            });
-
-            // DPS (Dispositivo de Proteção contra Surtos)
-            const numDPS = (sistemaUsado === 'trifasico' ? 4 : (sistemaUsado === 'bifasico' ? 3 : 2)) * numQdts;
-            addItem(
-                'Quadros & Proteção DIN', 'protecao',
-                'Dispositivo de Proteção contra Surtos (DPS) 275V / 20kA ou 45kA Classe II',
-                'NBR IEC 61643-1 / NBR 5410, Plugável em trilho DIN com indicador verde/vermelho de vida útil',
-                numDPS, 'un', 38.00,
-                'Proteção dos eletrodomésticos contra descargas atmosféricas e transientes da rede'
-            );
-
-            // -------------------------------------------------------------
-            // SUGESTÃO E DIMENSIONAMENTO DE BARRAMENTO PENTE DIN & ACESSÓRIOS
-            // -------------------------------------------------------------
-            let modeloPenteSugerido = '';
-            let precoPenteSugerido = 38.0;
-            if (totModulosOcupados <= 12) {
-                modeloPenteSugerido = `Barramento Pente ${sistemaUsado === 'trifasico' ? 'Trifásico' : (sistemaUsado === 'bifasico' ? 'Bifásico' : 'Monofásico')} 12 Polos (80A Tipo Pino)`;
-                precoPenteSugerido = 28.0;
-            } else if (totModulosOcupados <= 18) {
-                modeloPenteSugerido = `Barramento Pente ${sistemaUsado === 'trifasico' ? 'Trifásico' : (sistemaUsado === 'bifasico' ? 'Bifásico' : 'Monofásico')} 18 Polos (80A Tipo Pino)`;
-                precoPenteSugerido = 38.0;
-            } else if (totModulosOcupados <= 24) {
-                modeloPenteSugerido = `Barramento Pente ${sistemaUsado === 'trifasico' ? 'Trifásico' : (sistemaUsado === 'bifasico' ? 'Bifásico' : 'Monofásico')} 24 Polos (80A Tipo Pino)`;
-                precoPenteSugerido = 48.0;
-            } else {
-                modeloPenteSugerido = `Barramento Pente ${sistemaUsado === 'trifasico' ? 'Trifásico' : (sistemaUsado === 'bifasico' ? 'Bifásico' : 'Monofásico')} Barra de 1 Metro (54 Polos - 80A Tipo Pino)`;
-                precoPenteSugerido = 75.0;
+            const trechosReais = metragens.trechos.filter(t => t.metros > 0).length + alimentadores.length;
+            const metrosEletroduto = Object.values(porDN).reduce((s, r) => s + r.metros, 0);
+            if (temProjeto) {
+                addItem('Eletrodutos & Conexões', 'eletrodutos', 'Luva de emenda para eletroduto corrugado',
+                    'NBR 15465, encaixe com travamento mecânico', Math.ceil(metrosEletroduto / 25), 'un', preco('eletrodutos', 'luva25', 1.80),
+                    'Emenda entre rolos (uma a cada 25 m)', 'luva25');
+                addItem('Eletrodutos & Conexões', 'eletrodutos', 'Adaptador (bucha e arruela) para caixa e quadro',
+                    'Termoplástico antichama, fixa o eletroduto na caixa e protege o fio na entrada', trechosReais * 2, 'un', preco('eletrodutos', 'adaptador25', 1.40),
+                    'Duas pontas por trecho de eletroduto', 'adaptador25');
             }
 
-            const kitBarramentoPente = [
-                {
-                    item: `Barramento Pente de Fase ${sistemaUsado === 'trifasico' ? 'Trifásico (R-S-T)' : (sistemaUsado === 'bifasico' ? 'Bifásico (R-S)' : 'Monofásico (R)')}`,
-                    espec: `${modeloPenteSugerido}, Cobre eletrolítico estanhado com perfil isolante auto-extinguível (NBR 5410 Item 6.5.4)`,
-                    qtd: numQdts,
-                    unid: 'un',
-                    precoUnit: precoPenteSugerido,
-                    subtotal: numQdts * precoPenteSugerido,
-                    motivo: 'Distribuição homogênea de fases entre disjuntores eliminando jumpers manuais'
-                },
-                {
-                    item: 'Tampa Terminal Isolante de Extremidade (End Cap)',
-                    espec: 'Termoplástico isolante antichama para fechamento seguro das pontas cortadas do barramento pente',
-                    qtd: numQdts * 2,
-                    unid: 'un',
-                    precoUnit: 3.50,
-                    subtotal: numQdts * 2 * 3.50,
-                    motivo: 'Isolação contra contato acidental e arcos elétricos (NBR 5410 Item 5.1)'
-                },
-                {
-                    item: 'Conector Genérico de Alimentação Frontal (25 mm² / 35 mm²)',
-                    espec: 'Encaixe direto no pino do barramento pente com torque reforçado para cabo alimentador geral',
-                    qtd: numQdts * (sistemaUsado === 'trifasico' ? 3 : (sistemaUsado === 'bifasico' ? 2 : 1)),
-                    unid: 'un',
-                    precoUnit: 8.50,
-                    subtotal: numQdts * (sistemaUsado === 'trifasico' ? 3 : (sistemaUsado === 'bifasico' ? 2 : 1)) * 8.50,
-                    motivo: 'Fixação firme e segura do cabo de entrada sem danificar bornes do disjuntor'
-                },
-                {
-                    item: 'Barramento de Neutro Isolado com Suporte DIN (8 a 12 Bornes)',
-                    espec: 'Latão maciço com parafusos de fenda cruzada montado em suporte termoplástico isolado para trilho DIN',
-                    qtd: numQdts,
-                    unid: 'un',
-                    precoUnit: 16.50,
-                    subtotal: numQdts * 16.50,
-                    motivo: 'Centralização organizada e segura dos condutores neutros (Azul Claro)'
-                },
-                {
-                    item: 'Barramento de Terra de Proteção (PE) com Suporte DIN (8 a 12 Bornes)',
-                    espec: 'Latão maciço para equipotencialização centralizada de todos os condutores de proteção no QDT',
-                    qtd: numQdts,
-                    unid: 'un',
-                    precoUnit: 16.50,
-                    subtotal: numQdts * 16.50,
-                    motivo: 'Equipotencialização principal e aterramento dos circuitos (Verde)'
-                }
-            ];
+            // -------------------------------------------------------------
+            // 3. CAIXAS, APARELHAGEM E LUMINÁRIAS (pontos do projeto)
+            // -------------------------------------------------------------
+            const discDoCircuito = {};
+            circuitos.forEach(c => { discDoCircuito[c.num] = parseInt(c.disj, 10) || 0; });
+            const mapaPontos = (state.unifilar && state.unifilar.porPonto) || {};
+            const ap = Quantitativos.aparelhagem({
+                comodos, pontos: state.pontosEletricos || [], correnteDoPonto: pt => discDoCircuito[mapaPontos[pt.id]] || 0,
+                ehThreeWay: Unifilar.ehThreeWay, pulsadores: (typeof pontosComAparelhoDeAutomacao === 'function') ? pontosComAparelhoDeAutomacao() : new Set()
+            });
+            const caixa = (nome, espec, qtd, chave, padrao, uso) => addItem('Caixas de Passagem', 'caixas', nome, espec, qtd, 'un', preco('caixas', chave, padrao), uso, chave);
+            caixa('Caixa de Embutir 4x2" Termoplástica Amarela', 'NBR 5431, termoplástico antichama', ap.caixas4x2, '4x2', 2.50, 'Uma por tomada, interruptor e ponto de uso específico');
+            caixa('Caixa Octogonal de Teto 4x4" com Fundo Móvel', 'NBR 5431, para laje ou forro', ap.caixasOctogonais, 'octogonal', 4.20, 'Uma por ponto de luz');
+            caixa('Caixa Quadrada 4x4" de Parede com Tampa', 'NBR 5431, passagem e emendas', temProjeto ? Quantitativos.caixasDePassagem(metragens.trechos) : 0, '4x4', 5.80, 'Cômodos que recebem mais de um eletroduto do quadro e chegada de cada andar');
 
+            const aparelho = (nome, espec, qtd, chave, padrao, uso) => addItem('Aparelhagem & Acabamentos', 'aparelhagem', nome, espec, qtd, 'un', preco('aparelhagem', chave, padrao), uso, chave);
+            aparelho('Módulo de Tomada 2P+T 10A / 250V (Padrão NBR 14136)', 'NBR 14136 / NBR NM 60884-1', ap.tomada10, 'tomada10a', 7.50, 'Pontos de uso geral de 100 VA (salas, quartos, circulação)');
+            aparelho('Módulo de Tomada 2P+T 20A / 250V (Padrão NBR 14136)', 'NBR 14136 / NBR NM 60884-1', ap.tomada20, 'tomada20a', 9.20, 'Pontos de 600 VA, tomadas de 220 V e aparelhos de uso específico até 20 A');
+            aparelho('Módulo de Interruptor Simples 10A / 250V', 'NBR NM 60669-1', ap.interruptorSimples, 'interruptor_simples', 7.20, 'Comando da iluminação de cada cômodo');
+            aparelho('Módulo de Interruptor Paralelo (Three-Way) 10A / 250V', 'NBR NM 60669-1', ap.interruptorParalelo, 'interruptor_paralelo', 10.50, 'Comando da mesma luz em dois lugares (pontos paralelos do projeto)');
+            aparelho('Placa / Espelho 4x2" com Suporte', 'Termoplástico branco, com parafusos', ap.placas, 'placa4x2', 5.50, 'Uma por tomada e interruptor');
+            aparelho('Placa 4x2" com Saída de Fio', 'Termoplástico branco, com prensa-cabo', ap.placasSaidaDeFio, 'placa_saida_fio', 6.50, 'Aparelhos ligados direto no circuito, sem tomada');
+            aparelho('Conector de Porcelana Bipolar/Tripolar 50 A', 'Porcelana com contatos de latão', ap.conectorAguaQuente, 'chuveiro_conector', 8.50, 'Chuveiros, torneiras e aquecedores elétricos');
+
+            const luminaria = (nome, espec, qtd, chave, padrao, uso) => addItem('Iluminação', 'iluminacao', nome, espec, qtd, 'un', preco('iluminacao', chave, padrao), uso, chave);
+            luminaria('Plafon LED de Sobrepor / Embutir Quadrado 18W / 24W Bivolt', '1600 a 2200 lm, IRC > 80', ap.luminarias, 'plafon18w', 26.00, 'Pontos de luz que atendem mais de 6 m²');
+            luminaria('Painel Plafon LED Slim Redondo 12W Bivolt', '900 a 1100 lm, IRC > 80', ap.luminariasPequenas, 'plafon12w', 18.00, 'Pontos de luz de até 6 m² (banheiros, lavabos, circulação)');
+
+            // -------------------------------------------------------------
+            // 4. QUADROS E PROTEÇÃO (NBR IEC 60898, NBR NM 61008)
+            // -------------------------------------------------------------
+            const protecao = (nome, espec, qtd, precoUnit, uso, chave, fator = 1) => {
+                const m = addItem('Quadros & Proteção DIN', 'protecao', nome, espec, qtd, 'un', precoUnit, uso, chave);
+                if (m) m.fatorPreco = fator;      // corrente ou tamanho, em relação ao item da tabela
+                return m;
+            };
+            const NOME_POLOS = { '1P': 'Monopolar (1P)', '2P': 'Bipolar (2P)', '3P': 'Tripolar (3P)' };
+            const FAIXA_CURVA = { B: 'Curva B (3 a 5×In)', C: 'Curva C (5 a 10×In)', D: 'Curva D (10 a 20×In)' };
+            // com imóveis separados, o centro de medição tem um disjuntor geral antes dos quadros
+            const quadrosComGeral = (state.ramalColetivo ? [{ nome: 'Centro de medição', sistema: state.ramalColetivo.sistema, inGeral: state.ramalColetivo.inGeral, circuitos: [] }] : []).concat(quadros);
+            const listaDisjuntores = (temProjeto ? Quantitativos.disjuntores(quadrosComGeral, { ddr }) : []).map(d => {
+                const n = d.polos.charAt(0), moldada = d.corrente > 125;
+                const chave = d.ddr ? `ddr${n}p` : (d.geral ? `disjGeral${n}p` : `disj${n}p`);
+                const padrao = { disj1p: 14.5, disj2p: 32, disj3p: 62, disjGeral1p: 25, disjGeral2p: 48, disjGeral3p: 75, ddr1p: 120, ddr2p: 170, ddr3p: 340 }[chave];
+                const tipo = d.ddr ? `Disjuntor com Proteção Diferencial (DDR) ${NOME_POLOS[d.polos]} 30 mA`
+                    : `Disjuntor ${d.geral ? 'Geral ' : ''}Termomagnético ${NOME_POLOS[d.polos]}`;
+                const fator = Quantitativos.fatorPrecoDisjuntor(d.corrente, d.geral);
+                const icn = d.geral ? (moldada ? '10 kA ou mais (caixa moldada)' : '5 kA') : '3 kA';
+                const item = protecao(`${tipo} ${FAIXA_CURVA[d.curva] || `Curva ${d.curva}`} ${d.corrente} A`,
+                    `${d.ddr ? 'NBR NM 61009' : (moldada ? 'NBR IEC 60947-2, caixa moldada' : 'NBR IEC 60898, trilho DIN 35 mm')}, capacidade de interrupção ${icn}`,
+                    d.qtd, precoEscalado('protecao', chave, padrao, fator),
+                    `${d.geral ? 'Proteção geral' : 'Circuitos'}: ${d.circuitos.join(', ')}`, chave, fator);
+                return {
+                    tipo, polos: d.polos, polosDesc: NOME_POLOS[d.polos], curva: FAIXA_CURVA[d.curva] || `Curva ${d.curva}`,
+                    correnteStr: `${d.corrente} A`, correnteA: d.corrente, tensao: `${d.polos === '1P' ? rede.fn : rede.ff} V`, icn,
+                    qtdProjeto: d.qtd, reserva: 0, qtdTotal: d.qtd, precoUnit: item.precoUnit, subtotal: item.subtotal,
+                    circuitos: d.circuitos, circuitosStr: d.circuitos.join(', '),
+                    funcao: d.geral ? 'Proteção geral do quadro' : (d.ddr ? 'Sobrecorrente e choque elétrico do circuito' : 'Sobrecorrente do circuito terminal')
+                };
+            });
+            state.quantitativoDisjuntoresIndividuais = listaDisjuntores;
+
+            // caixas, IDRs e DPS de cada quadro
+            const contar = (chave, dados) => { const m = new Map(); (temProjeto ? quadros : []).forEach(q => dados(q).forEach(d => { const k = chave(d); if (!m.has(k)) m.set(k, { d, qtd: 0 }); m.get(k).qtd++; })); return [...m.values()]; };
+            contar(d => d, q => [q.modulosCaixa]).sort((a, b) => a.d - b.d).forEach(({ d: modulos, qtd }) => protecao(
+                `Quadro de Distribuição de Embutir para ${modulos} Módulos DIN`, 'NBR IEC 60670 / NBR 5410 item 6.5.4, com trilhos DIN e porta',
+                qtd, precoEscalado('protecao', 'qdt', 145, Quantitativos.fatorPrecoQuadro(modulos)), 'Disjuntores, IDR, DPS e reserva de espaço (item 6.5.4.7)', 'qdt', Quantitativos.fatorPrecoQuadro(modulos)));
+            contar(i => [i.polos, i.corrente, i.sensibilidade, i.tipo].join('|'), q => (q.planoIdr && q.planoIdr.idrs) || []).forEach(({ d: i, qtd }) => {
+                const tetra = i.polos === '4P', chave = tetra ? 'idr4p' : 'idr';
+                protecao(`Interruptor Diferencial Residual (IDR) ${tetra ? 'Tetrapolar' : 'Bipolar'} ${i.corrente} A - ${i.sensibilidade} mA - Tipo ${i.tipo}`,
+                    'NBR NM 61008 / NBR 5410 item 5.1.3.2.2', qtd, precoEscalado('protecao', chave, tetra ? 185 : 95, Quantitativos.fatorPrecoIdr(i.corrente, i.tipo)),
+                    `Desliga em fuga para a terra a partir de ${i.sensibilidade} mA`, chave, Quantitativos.fatorPrecoIdr(i.corrente, i.tipo));
+            });
+            protecao('Dispositivo de Proteção contra Surtos (DPS) 275V / 20kA ou 45kA Classe II', 'NBR IEC 61643-1 / NBR 5410 item 6.3.5, trilho DIN com indicador de vida útil',
+                temProjeto ? quadros.reduce((s, q) => s + (q.numDps || 0), 0) : 0, preco('protecao', 'dps', 38), 'Surtos da rede e descargas atmosféricas (um por fase e, conforme o esquema, no neutro)', 'dps');
+
+            // barramentos e pentes de cada quadro
+            const kit = [];
+            const itemKit = (nome, espec, qtd, precoUnit, motivo, chave) => { if (qtd > 0) kit.push({ item: nome, espec, qtd, unid: 'un', precoUnit, motivo, chave }); };
+            const NOME_SIST = { trifasico: 'Trifásico', bifasico: 'Bifásico', monofasico: 'Monofásico' };
+            contar(d => d.nome, q => {
+                const polos = (q.circuitos || []).reduce((s, c) => s + (parseInt(c.polos, 10) || 1), 0);
+                const barra = [[12, 'pente12', 28], [18, 'pente18', 38], [24, 'pente24', 48]].find(([n]) => polos <= n) || [54, 'pente54', 75];
+                return polos ? [{ nome: `Barramento Pente ${NOME_SIST[q.sistema] || ''} ${barra[0]} Polos (80 A)`, chave: barra[1], preco: barra[2] }] : [];
+            }).forEach(({ d, qtd }) => itemKit(d.nome, 'Cobre com perfil isolante, tipo pino', qtd, preco('protecao', d.chave, d.preco), 'Alimenta os disjuntores sem jumpers de fio', d.chave));
+            const totalPentes = kit.reduce((s, k) => s + k.qtd, 0);
+            itemKit('Tampa Terminal para Barramento Pente', 'Termoplástico isolante', totalPentes * 2, preco('protecao', 'tampa_pente', 3.50), 'Isola as pontas cortadas do pente', 'tampa_pente');
+            // o neutro que sai de um IDR não pode se misturar com o de outro: uma barra para cada
+            const barras = { neutro: 0, neutroModulos: 0, pe: 0 };
+            quadros.forEach(q => {
+                const idrs = ((q.planoIdr && q.planoIdr.idrs) || []).filter(i => i.polosLetras.includes('N'));
+                const grupos = idrs.length ? idrs.map(i => i.circuitos.length).concat(((q.planoIdr.direto) || []).length ? [q.planoIdr.direto.length] : []) : [(q.circuitos || []).length];
+                grupos.filter(n => n > 0).forEach(n => { barras.neutro += Math.ceil((n + 1) / 12); });
+                if ((q.circuitos || []).length) barras.pe += Math.ceil((q.circuitos.length + 1) / 12);
+            });
+            itemKit('Barramento de Neutro com Suporte DIN (12 Bornes)', 'Latão com suporte isolante azul', barras.neutro, preco('protecao', 'barra_neutro', 16.50), 'Um por IDR: neutros de IDRs diferentes não se misturam', 'barra_neutro');
+            itemKit('Barramento de Terra (PE) com Suporte DIN (12 Bornes)', 'Latão com suporte verde', barras.pe, preco('protecao', 'barra_pe', 16.50), 'Condutores de proteção dos circuitos', 'barra_pe');
+            const itensKit = (temProjeto ? kit : []).map(k => {
+                const m = protecao(k.item, k.espec, k.qtd, k.precoUnit, k.motivo, k.chave);
+                return Object.assign(k, { precoUnit: m.precoUnit, subtotal: m.subtotal });
+            });
+            const q0 = quadros[0] || {};
             state.sugestaoBarramentoPente = {
-                sistema: sistemaUsado,
-                sistemaNome: sistemaUsado === 'trifasico' ? 'Trifásico (Fase R-S-T)' : (sistemaUsado === 'bifasico' ? 'Bifásico (Fase R-S)' : 'Monofásico (Fase R)'),
-                polosOcupados: totModulosOcupados,
-                modeloSugerido: modeloPenteSugerido,
-                itensKit: kitBarramentoPente,
-                totalKit: kitBarramentoPente.reduce((s, it) => s + it.subtotal, 0)
+                sistema: q0.sistema, sistemaNome: numQuadros > 1 ? `${numQuadros} quadros` : (NOME_SIST[q0.sistema] || '—'),
+                polosOcupados: quadros.reduce((s, q) => s + (q.modulosUsados || 0), 0),
+                modeloSugerido: itensKit.filter(k => /Pente/.test(k.item) && !/Tampa/.test(k.item)).map(k => (k.qtd > 1 ? `${k.qtd} × ` : '') + k.item).join('; ') || '—',
+                itensKit, totalKit: itensKit.reduce((s, it) => s + it.subtotal, 0)
             };
 
-            // Adiciona componentes do barramento ao BOM principal
-            kitBarramentoPente.forEach(kitItem => {
-                addItem(
-                    'Quadros & Proteção DIN', 'protecao',
-                    kitItem.item,
-                    kitItem.espec,
-                    kitItem.qtd, kitItem.unid, kitItem.precoUnit,
-                    kitItem.motivo
-                );
-            });
+            // -------------------------------------------------------------
+            // 5. ATERRAMENTO E INSUMOS
+            // -------------------------------------------------------------
+            if (temProjeto) {
+                const terra = (nome, espec, qtd, unid, chave, padrao, uso) => addItem('Aterramento & SPDA', 'aterramento', nome, espec, qtd, unid, preco('aterramento', chave, padrao), uso, chave);
+                terra('Haste de Aterramento em Aço Cobreado 5/8" × 2,40 metros (Camada 254µm)', 'NBR 13571 / NBR 5410 item 6.4.1', 3, 'un', 'haste', 42, 'Eletrodo de aterramento com três hastes');
+                terra('Grampo Conector Cabo-Haste em Bronze / Latão 5/8"', 'Aperto por parafuso', 3, 'un', 'grampo', 8.50, 'Ligação do cabo em cada haste');
+                terra('Caixa de Inspeção para Aterramento com Tampa (300 mm)', 'PVC ou concreto', 1, 'un', 'caixa_inspecao', 32, 'Acesso à ligação do condutor de aterramento, para inspeção e medição');
+                terra('Cabo de Cobre Nu Eletrolítico 25 mm²', 'NBR 6524; confirme a seção no projeto do aterramento (NBR 5410 item 6.4.1)', 9, 'm', 'cabo_nu', 19.50, 'Ligação entre as três hastes e o barramento principal');
+                terra('Barramento de Equipotencialização Principal (BEP) com Caixa Protetora', 'Barra de cobre com isoladores (NBR 5410 item 6.4.2.1)', 1, 'un', 'bep', 68, 'Reúne aterramento, neutro da entrada, massas metálicas e DPS');
+
+                const insumo = (nome, espec, qtd, unid, chave, padrao, uso) => addItem('Insumos & Montagem', 'insumos', nome, espec, qtd, unid, preco('insumos', chave, padrao), uso, chave);
+                const pontosEletricos = ap.caixas4x2 + ap.caixasOctogonais, nCirc = circuitos.length;
+                const circTomadas = circuitos.filter(c => c.tipo === 'TUG').length;
+                insumo('Fita Isolante de PVC Antichama 20m (750V)', 'NBR NM 60454-3-1, classe A', Math.max(1, Math.ceil(pontosEletricos / 25)), 'rolo', 'fita_isolante', 7.50, 'Um rolo a cada 25 pontos');
+                insumo('Fita de Autofusão 10m', 'Borracha EPR', 1, 'rolo', 'fita_auto_fusao', 24, 'Emendas do alimentador e de áreas externas');
+                insumo('Conector de Emenda Rápida (2, 3 e 5 vias)', 'Alavanca, para cabos flexíveis de até 4 mm²', 3 * ap.caixasOctogonais + 3 * circTomadas, 'un', 'conector_wago', 2.80, 'Fase, neutro e proteção nas caixas de luz e na derivação das tomadas');
+                insumo('Terminal Tubular (Ilhós) Sortido 1,5 a 10 mm²', 'Cobre estanhado com isolação', Math.ceil((4 * nCirc + 4 * (ap.tomada10 + ap.tomada20) + 2 * (ap.interruptorSimples + ap.interruptorParalelo)) / 50) * 50, 'un', 'terminais_ilhos', 0.35, 'Pontas dos cabos flexíveis nos disjuntores, tomadas e interruptores');
+                insumo('Bucha S6 com Parafuso', 'Nylon com parafuso zincado', 2 * (ap.luminarias + ap.luminariasPequenas) + 4 * numQuadros, 'kit', 'kit_buchas', 0.25, 'Fixação das luminárias e dos quadros');
+                insumo('Guia Passa-Fio 20m', 'Polipropileno com alma de aço', 1, 'un', 'passa_fio', 28, 'Passagem dos cabos nos eletrodutos');
+                insumo('Lubrificante para Passagem de Cabos (500ml)', 'Gel neutro, que não ataca o PVC', 1, 'un', 'vaselina', 16, 'Reduz o atrito nos trechos longos');
+            }
 
             // -------------------------------------------------------------
-            // CATEGORIA 5: APARELHAGEM DE COMANDO, TOMADAS & ACABAMENTOS
-            // -------------------------------------------------------------
-            const tugsSecasQtd = Math.max(1, Math.round(totTugQtd * 0.65));
-            const tugsMolhadasQtd = Math.max(1, totTugQtd - tugsSecasQtd);
-
-            addItem(
-                'Aparelhagem & Acabamentos', 'aparelhagem',
-                'Módulo de Tomada 2P+T 10A / 250V (Padrão NBR 14136)',
-                'NBR 14136 / NBR NM 60884-1, Pinos finos (4.0mm), termoplástico branco anti-chama',
-                tugsSecasQtd, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aparelhagem', 'tomada10a', 7.50) : 7.50),
-                'Tomadas de uso geral para salas, dormitórios, escritórios e corredores'
-            );
-            addItem(
-                'Aparelhagem & Acabamentos', 'aparelhagem',
-                'Módulo de Tomada 2P+T 20A / 250V (Padrão NBR 14136)',
-                'NBR 14136, Orifícios grossos (4.8mm) para aparelhos de maior consumo',
-                tugsMolhadasQtd, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aparelhagem', 'tomada20a', 9.20) : 9.20),
-                'Cozinhas, lavanderias, banheiros e bancadas de serviço'
-            );
-            addItem(
-                'Aparelhagem & Acabamentos', 'aparelhagem',
-                'Conector de Porcelana Tripolar 50A / Conector WAGO 221-612 para Chuveiros',
-                'Cerâmica vitrificada com contatos de latão maciço (resistente a altas temperaturas)',
-                totTueQtd, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aparelhagem', 'chuveiro_conector', 8.50) : 8.50),
-                'Conexão segura e sem derretimento de chuveiros e torneiras elétricas'
-            );
-            addItem(
-                'Aparelhagem & Acabamentos', 'aparelhagem',
-                'Módulo de Interruptor Simples 10A / 250V',
-                'NBR NM 60669-1, Contatos em prata para longa durabilidade e acionamento suave',
-                totIntConv ? Math.max(1, Math.round(totIntConv * 0.7)) : 0, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aparelhagem', 'interruptor_simples', 7.20) : 7.20),
-                'Acionamento individual de circuitos de iluminação dos cômodos'
-            );
-            addItem(
-                'Aparelhagem & Acabamentos', 'aparelhagem',
-                'Módulo de Interruptor Paralelo (Three-Way) 10A / 250V',
-                'NBR NM 60669-1, Comando de iluminação a partir de dois pontos distintos',
-                totIntConv ? Math.max(2, Math.round(totIntConv * 0.3)) : 0, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aparelhagem', 'interruptor_paralelo', 10.50) : 10.50),
-                'Controle de luz em cabeceiras de cama, escadarias e extremidades de corredores'
-            );
-
-            const totPlacas4x2 = Math.ceil(totCaixas4x2 * 0.95);
-            addItem(
-                'Aparelhagem & Acabamentos', 'aparelhagem',
-                'Placa / Espelho 4x2" com Suporte (1, 2 e 3 Postos Sortidos)',
-                'Acabamento acetinado branco alto brilho, anti-UV com parafusos ocultos',
-                totPlacas4x2, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aparelhagem', 'placa4x2', 5.50) : 5.50),
-                'Acabamento estético de embutir nas paredes'
-            );
-
-            // -------------------------------------------------------------
-            // CATEGORIA 6: ILUMINAÇÃO & LUMINÁRIAS
-            // -------------------------------------------------------------
-            addItem(
-                'Iluminação', 'iluminacao',
-                'Plafon LED de Sobrepor / Embutir Quadrado 18W / 24W Bivolt',
-                'Fluxo luminoso 1600lm - 2200lm, IRC > 80, Driver bivolt integrado (100-240V)',
-                totIlumQtd, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('iluminacao', 'plafon18w', 26.00) : 26.00),
-                'Iluminação geral difusa de alta eficiência energética para os cômodos'
-            );
-            addItem(
-                'Iluminação', 'iluminacao',
-                'Painel Plafon LED Slim Redondo 12W Bivolt (Branco Neutro)',
-                'Iluminação auxiliar embutida em forros de gesso e sancas',
-                Math.max(2, Math.round(totComodos * 0.5)), 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('iluminacao', 'plafon12w', 18.00) : 18.00),
-                'Áreas de circulação, lavabos e iluminação complementar'
-            );
-            addItem(
-                'Iluminação', 'iluminacao',
-                'Soquete Base E27 em Porcelana com Rabicho',
-                'NBR IEC 60238, Base metálica em latão com suporte de fixação em caixa 4x4',
-                Math.max(2, Math.round(totComodos * 0.3)), 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('iluminacao', 'soquete_e27', 4.50) : 4.50),
-                'Pontos provisórios de obra, áreas técnicas e depósitos'
-            );
-
-            // -------------------------------------------------------------
-            // CATEGORIA 7: SISTEMA DE ATERRAMENTO (SPDA / BEP)
-            // -------------------------------------------------------------
-            addItem(
-                'Aterramento & SPDA', 'aterramento',
-                'Haste de Aterramento em Aço Cobreado 5/8" × 2,40 metros (Camada 254µm)',
-                'NBR 13571 / NBR 5410, Alta resistência à corrosão galvânica e excelente dispersão de corrente',
-                3, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aterramento', 'haste', 42.00) : 42.00),
-                'Eletrodo de aterramento em configuração de triângulo no solo'
-            );
-            addItem(
-                'Aterramento & SPDA', 'aterramento',
-                'Grampo Conector Tipo Grampo Cabo-Haste em Bronze / Latão 5/8"',
-                'Fixação mecânica de alta pressão com parafuso sextavado',
-                3, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aterramento', 'grampo', 8.50) : 8.50),
-                'Conexão firme entre a haste de aterramento e o condutor de cobre nu'
-            );
-            addItem(
-                'Aterramento & SPDA', 'aterramento',
-                'Caixa de Inspeção Cilíndrica para Aterramento em PVC / Concreto com Tampa',
-                'DN 300mm com tampa reforçada para tráfego leve',
-                3, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aterramento', 'caixa_inspecao', 32.00) : 32.00),
-                'Acesso para medição periódica da resistência de aterramento (< 10 ohms)'
-            );
-            addItem(
-                'Aterramento & SPDA', 'aterramento',
-                'Cabo de Cobre Nu Eletrolítico 25 mm² ou 16 mm²',
-                'NBR 6524, Cobre tempera meio-dura para interligação do anel de aterramento',
-                15, 'm', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aterramento', 'cabo_nu', 19.50) : 19.50),
-                'Interligação equipotencial entre as 3 hastes de aterramento e o BEP'
-            );
-            addItem(
-                'Aterramento & SPDA', 'aterramento',
-                'Barramento de Equipotencialização Principal (BEP) com Caixa Protetora',
-                'Barra de cobre maciço 150mm com furos roscados e isoladores',
-                1, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('aterramento', 'bep', 68.00) : 68.00),
-                'Equipotencialização de todas as massas metálicas, neutro e aterramento da edificação'
-            );
-
-            // -------------------------------------------------------------
-            // CATEGORIA 8: INSUMOS DE MONTAGEM & FIXAÇÃO
-            // -------------------------------------------------------------
-            addItem(
-                'Insumos & Montagem', 'insumos',
-                'Fita Isolante de PVC Anti-Chamas 20m (750V / 90°C)',
-                'NBR NM 60454-3-1, Classe A, alta elasticidade e excelente poder de adesão',
-                6, 'rolo', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('insumos', 'fita_isolante', 7.50) : 7.50),
-                'Isolação elétrica segura de emendas de condutores e barramentos'
-            );
-            addItem(
-                'Insumos & Montagem', 'insumos',
-                'Fita de Auto-Fusão 10m (Alta Tensão / Vedação Dielétrica)',
-                'Borracha etileno-propileno (EPR), funde-se em massa homogênea sem cola',
-                1, 'rolo', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('insumos', 'fita_auto_fusao', 24.00) : 24.00),
-                'Vedação à prova d\'água de emendas do alimentador principal e áreas externas'
-            );
-            addItem(
-                'Insumos & Montagem', 'insumos',
-                'Kit Conectores de Emenda Rápida tipo Mola (2, 3 e 5 vias - Linha WAGO 221)',
-                'Alavanca de engate rápido transparente para cabos flexíveis e rígidos até 4mm²',
-                25, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('insumos', 'conector_wago', 2.80) : 2.80),
-                'Emendas rápidas e seguras sem solda nas caixas de teto e derivações 4x2'
-            );
-            addItem(
-                'Insumos & Montagem', 'insumos',
-                'Terminais Tubulares Ilhós Estanhados Sortidos (1,5mm² a 10mm²)',
-                'Cobre estanhado com isolação plástica para prensagem em pontas de cabos flexíveis',
-                100, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('insumos', 'terminais_ilhos', 0.35) : 0.35),
-                'Crimpagem nas pontas dos cabos para encaixe perfeito nos disjuntores DIN e bornes'
-            );
-            addItem(
-                'Insumos & Montagem', 'insumos',
-                'Kit Buchas Plásticas S6 com Aba + Parafusos Auto-atarraxantes Zincados',
-                'Polietileno de alta densidade com parafusos fenda cruzada',
-                80, 'kit', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('insumos', 'kit_buchas', 0.25) : 0.25),
-                'Fixação firme de caixas 4x2 em alvenaria, luminárias e suportes'
-            );
-            addItem(
-                'Insumos & Montagem', 'insumos',
-                'Fita Guia Passa-Fio em Polipropileno com Alma de Aço 20m',
-                'Ponta flexível de latão arredondada para passagem suave em curvas',
-                1, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('insumos', 'passa_fio', 28.00) : 28.00),
-                'Puxamento de condutores através da rede de eletrodutos embutidos'
-            );
-            addItem(
-                'Insumos & Montagem', 'insumos',
-                'Vaselina Industrial Líquida / Gel Lubrificante para Cabos (500ml)',
-                'Não degrada a capa plástica do PVC e reduz o atrito mecânico em 80%',
-                1, 'un', (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('insumos', 'vaselina', 16.00) : 16.00),
-                'Lubrificação facilitadora do puxamento de condutores em eletrodutos longos'
-            );
-
-            // -------------------------------------------------------------
-            // CATEGORIA 9: AUTOMAÇÃO RESIDENCIAL (aba Automação, quando incluída no projeto)
+            // 6. AUTOMAÇÃO RESIDENCIAL (aba Automação, quando incluída no projeto)
             // -------------------------------------------------------------
             if (typeof obterMateriaisAutomacao === 'function') {
                 obterMateriaisAutomacao().forEach(it => addItem(
                     'Automação Residencial', 'automacao', it.item, it.especificacao, it.qtd, it.unidade,
-                    (typeof obterPrecoMaterial === 'function' ? obterPrecoMaterial('automacao', it.chave, it.precoRef) : it.precoRef),
-                    it.aplicacao, it.margem || 0, it.chave
+                    preco('automacao', it.chave, it.precoRef), it.aplicacao, it.chave, it.margem || 0
                 ));
             }
 
@@ -1936,6 +1056,13 @@
             }
         }
 
+        /** Rolos fechados e metros avulsos, somando cada seção e cor (não dá para juntar cores num rolo só). */
+        function textoRolosDeCabo() {
+            const l = state.quantitativoCabosPorCor || [];
+            const rolos = l.reduce((s, c) => s + c.rolos, 0), avulso = l.reduce((s, c) => s + c.avulso, 0);
+            return [rolos ? `${rolos} rolo${rolos > 1 ? 's' : ''} de 100 m` : '', avulso ? `${avulso} m avulsos` : ''].filter(Boolean).join(' + ') || '0 m';
+        }
+
         function renderizarTabelaMateriaisCompleta(materiais) {
             if (!materiais || !Array.isArray(materiais)) {
                 materiais = state.quantitativoMateriaisDetalhado || [];
@@ -1995,7 +1122,7 @@
             if (kpiCabos) kpiCabos.textContent = `${totMetrosCabos.toLocaleString('pt-BR')} m`;
 
             const kpiRolos = document.getElementById('kpiRolosSugeridos');
-            if (kpiRolos) kpiRolos.textContent = `~${Math.ceil(totMetrosCabos / 100)} rolos de 100m`;
+            if (kpiRolos) kpiRolos.textContent = textoRolosDeCabo();
 
             const kpiEletro = document.getElementById('kpiTotalMetrosEletrodutos');
             if (kpiEletro) kpiEletro.textContent = `${totMetrosEletro.toLocaleString('pt-BR')} m`;
@@ -2031,8 +1158,8 @@
                 const gruposBitola = state.quantitativoCabosAgrupadosPorBitola || [];
                 let somaCabosProj = 0, somaCabosSobras = 0, somaCabosTot = 0;
 
-                if (gruposBitola.length > 0) {
-                    gruposBitola.forEach((gb, idxGrupo) => {
+                {
+                    gruposBitola.forEach(gb => {
                         somaCabosProj += gb.metrosProjetoTotal;
                         somaCabosSobras += gb.sobraTotal;
                         somaCabosTot += gb.metrosTotal;
@@ -2079,7 +1206,7 @@
                                 ${gb.metrosTotal} m
                             </td>
                             <td class="p-3 text-center font-mono font-bold text-emerald-400 text-xs">
-                                ~${gb.rolos100Total} rolos de 100m
+                                ${gb.embalagem}
                             </td>
                             <td class="p-3 text-right font-mono text-emerald-300 text-xs font-bold">
                                 R$ ${gb.subtotal.toFixed(2).replace('.', ',')}
@@ -2130,60 +1257,13 @@
                             corpoCabos.appendChild(tr);
                         });
                     });
-                } else {
-                    const cabosList = state.quantitativoCabosPorCor || [];
-                    cabosList.forEach((c, idx) => {
-                        somaCabosProj += c.metrosProjeto;
-                        somaCabosSobras += c.sobra;
-                        somaCabosTot += c.metrosTotal;
-
-                        const tr = document.createElement('tr');
-                        tr.className = (idx % 2 === 0 ? 'bg-slate-950/40 hover:bg-slate-800/50' : 'bg-slate-900/30 hover:bg-slate-800/50') + ' transition';
-                        tr.innerHTML = `
-                            <td class="p-3 align-top font-mono font-bold text-amber-300">
-                                <span class="inline-block px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-xs">
-                                    ${c.secao}
-                                </span>
-                            </td>
-                            <td class="p-3 align-top">
-                                <strong class="text-white block font-semibold text-xs">${c.funcao}</strong>
-                                <span class="text-[11px] text-slate-400 block mt-0.5">${c.aplicacao || ''}</span>
-                            </td>
-                            <td class="p-3 align-top">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-3.5 h-3.5 rounded-full inline-block border border-slate-500 shadow-sm flex-shrink-0" style="background-color: ${c.corHex};"></span>
-                                    <span class="text-xs font-semibold text-slate-200">${c.cor}</span>
-                                </div>
-                                <span class="text-[10px] text-slate-400 block mt-0.5">${c.norma}</span>
-                            </td>
-                            <td class="p-3 align-top text-slate-400 text-[11px] font-mono leading-snug">
-                                ${descricaoCaboIsolacao().norma}<br><span class="text-slate-500">${descricaoCaboIsolacao().isolacaoCurta}</span>
-                            </td>
-                            <td class="p-3 align-top text-right font-mono text-slate-300 text-xs">
-                                ${c.metrosProjeto} m
-                            </td>
-                            <td class="p-3 align-top text-right font-mono text-amber-400 text-[11px]">
-                                +${c.sobra} m
-                            </td>
-                            <td class="p-3 align-top text-right font-mono font-bold text-blue-400 text-xs">
-                                ${c.metrosTotal} m
-                            </td>
-                            <td class="p-3 align-top text-center text-emerald-400 font-mono text-[11px]">
-                                ${c.rolosSugeridos}
-                            </td>
-                            <td class="p-3 align-top text-slate-400 text-[11px] leading-snug">
-                                ${c.circuitosStr || 'Geral'}
-                            </td>
-                        `;
-                        corpoCabos.appendChild(tr);
-                    });
                 }
 
                 const elCabosResumoMetros = document.getElementById('cabosResumoTotalMetros');
                 if (elCabosResumoMetros) elCabosResumoMetros.textContent = `${somaCabosTot} m`;
 
                 const elCabosResumoRolos = document.getElementById('cabosResumoTotalRolos');
-                if (elCabosResumoRolos) elCabosResumoRolos.textContent = `~${Math.ceil(somaCabosTot / 100)} rolos (100m)`;
+                if (elCabosResumoRolos) elCabosResumoRolos.textContent = textoRolosDeCabo();
 
                 const rCabosProj = document.getElementById('rodapeCabosQtdProjeto');
                 if (rCabosProj) rCabosProj.textContent = `${somaCabosProj} m`;
@@ -2195,7 +1275,7 @@
                 if (rCabosTot) rCabosTot.textContent = `${somaCabosTot} m`;
 
                 const rCabosRol = document.getElementById('rodapeCabosRolos');
-                if (rCabosRol) rCabosRol.textContent = `~${Math.ceil(somaCabosTot / 100)} rolos`;
+                if (rCabosRol) rCabosRol.textContent = textoRolosDeCabo();
             }
 
             // 2. RENDERIZAÇÃO DO QUADRO INDIVIDUAL DE DISJUNTORES (NBR IEC 60898)
@@ -2203,11 +1283,9 @@
             if (corpoDisj) {
                 corpoDisj.innerHTML = '';
                 const disjList = state.quantitativoDisjuntoresIndividuais || [];
-                let somaDisjProj = 0, somaDisjRes = 0, somaDisjTot = 0, somaDisjSub = 0, somaPolos = 0;
+                let somaDisjTot = 0, somaDisjSub = 0, somaPolos = 0;
 
                 disjList.forEach((d, idx) => {
-                    somaDisjProj += d.qtdProjeto;
-                    somaDisjRes += d.reserva;
                     somaDisjTot += d.qtdTotal;
                     somaDisjSub += d.subtotal;
                     somaPolos += d.qtdTotal * (d.polos === '3P' ? 3 : (d.polos === '2P' ? 2 : 1));
@@ -2235,12 +1313,6 @@
                         <td class="p-3 align-top text-center font-mono text-slate-400 text-xs">
                             ${d.tensao}
                         </td>
-                        <td class="p-3 align-top text-right font-mono text-slate-300 text-xs">
-                            ${d.qtdProjeto} un
-                        </td>
-                        <td class="p-3 align-top text-right font-mono text-amber-400 text-[11px]">
-                            +${d.reserva} un
-                        </td>
                         <td class="p-3 align-top text-right font-mono font-bold text-rose-400 text-xs">
                             ${d.qtdTotal} un
                         </td>
@@ -2262,12 +1334,6 @@
 
                 const elDisjTotalPol = document.getElementById('disjResumoTotalPolos');
                 if (elDisjTotalPol) elDisjTotalPol.textContent = `${somaPolos} módulos DIN`;
-
-                const rDisjProj = document.getElementById('rodapeDisjQtdProjeto');
-                if (rDisjProj) rDisjProj.textContent = `${somaDisjProj} un`;
-
-                const rDisjRes = document.getElementById('rodapeDisjReserva');
-                if (rDisjRes) rDisjRes.textContent = `+${somaDisjRes} un`;
 
                 const rDisjTot = document.getElementById('rodapeDisjTotalCompra');
                 if (rDisjTot) rDisjTot.textContent = `${somaDisjTot} un`;
@@ -2462,105 +1528,65 @@
             }
         }
 
-        function copiarListaComprasTexto() {
+        /** Copia um texto; sem a API do navegador (arquivo local ou http), usa um campo temporário. */
+        async function copiarTexto(texto, mensagem) {
+            let ok = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(texto); ok = true; }
+            } catch (e) { /* sem permissão: tenta o campo temporário */ }
+            if (!ok) {
+                const campo = document.createElement('textarea');
+                campo.value = texto;
+                campo.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+                document.body.appendChild(campo);
+                campo.select();
+                try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+                campo.remove();
+            }
+            mostrarNotificacaoToast(ok ? mensagem : 'O navegador não permitiu copiar. Use a exportação para o Excel ou a impressão.', ok ? 'sucesso' : 'erro');
+            return ok;
+        }
+
+        /** Lista de compras em texto, para mandar ao fornecedor: cada item uma vez, com a quantidade a comprar. */
+        function textoListaDeCompras() {
             const materiais = state.quantitativoMateriaisDetalhado || [];
-            if (materiais.length === 0) {
+            const pct = Number(obterParametrosNBR().reservaCabosPct);
+            const linha = '='.repeat(55);
+            const l = [linha, 'LISTA DE MATERIAIS PARA COMPRA E COTAÇÃO', `Projeto: ${(state.projetoAtual && state.projetoAtual.nome) || 'Instalação elétrica residencial'}`,
+                `Data: ${new Date().toLocaleDateString('pt-BR')} (cabos e eletrodutos com ${isFinite(pct) ? pct : 10}% de sobra)`, linha, ''];
+
+            l.push('[ CONDUTORES ELÉTRICOS ]');
+            (state.quantitativoCabosAgrupadosPorBitola || []).forEach(g => {
+                l.push(`${descricaoCaboIsolacao().nome} ${g.secao}: ${g.metrosTotal} m (${reais(g.subtotal)})`);
+                g.cores.forEach(c => l.push(`  • ${c.cor}: ${c.metrosTotal} m (${c.rolosSugeridos})`));
+            });
+            l.push('');
+
+            const cats = [...new Set(materiais.filter(m => m.categoriaId !== 'condutores').map(m => m.categoria))];
+            cats.forEach(cat => {
+                l.push(`[ ${cat.toUpperCase()} ]`);
+                materiais.filter(m => m.categoria === cat).forEach(m => l.push(`  • ${m.qtdTotal} ${m.unidade} - ${m.item}`, `      ${m.especificacao}`));
+                l.push('');
+            });
+
+            if (typeof textoMaoDeObraParaCopiar === 'function') l.push(textoMaoDeObraParaCopiar().replace(/\n+$/, ''), '');
+            const tot = state.orcamentoMaoDeObra && state.orcamentoMaoDeObra.totais;
+            l.push(linha, `MATERIAL: ${reais(materiais.reduce((s, m) => s + m.subtotal, 0))}`);
+            if (tot) {
+                l.push(`MÃO DE OBRA: ${reais(tot.maoDeObra)}`);
+                if (tot.bdi) l.push(`BDI / MARGEM (${tot.bdiPct}%): ${reais(tot.bdi)}`);
+                l.push(`TOTAL GERAL: ${reais(tot.total)}`);
+            }
+            l.push(linha);
+            return l.join('\n');
+        }
+
+        function copiarListaComprasTexto() {
+            if (!(state.quantitativoMateriaisDetalhado || []).length) {
                 mostrarNotificacaoToast('Nenhum material calculado no momento.', 'aviso');
                 return;
             }
-
-            let txt = `=======================================================\n`;
-            txt += `LISTA DE MATERIAIS PARA COMPRA & COTAÇÃO - NBR 5410\n`;
-            txt += `Projeto: ${(state.projetoAtual && state.projetoAtual.nome) || 'Instalação Elétrica Residencial'}\n`;
-            txt += `Data: ${new Date().toLocaleDateString('pt-BR')} - Quantidades com margem de sobras (+10%)\n`;
-            txt += `=======================================================\n\n`;
-
-            // 1. CONDUTORES DETALHADOS AGRUPADOS POR BITOLA & CORES (NBR 5410)
-            const gruposCabos = state.quantitativoCabosAgrupadosPorBitola || [];
-            if (gruposCabos.length > 0) {
-                txt += `[ CONDUTORES ELÉTRICOS AGRUPADOS POR BITOLA & CORES (NBR 5410 ITEM 6.1.5.3) ]\n`;
-                gruposCabos.forEach(gb => {
-                    txt += `► CONDUTORES BITOLA ${gb.secao} — Subtotal: ${gb.metrosTotal}m (Projeto: ${gb.metrosProjetoTotal}m + Sobra: ${gb.sobraTotal}m) | ~${gb.rolos100Total} rolos de 100m | R$ ${gb.subtotal.toFixed(2).replace('.', ',')}\n`;
-                    gb.cores.forEach(c => {
-                        txt += `   • Cor: ${c.cor} (${c.funcao}): ${c.metrosTotal}m [Projeto: ${c.metrosProjeto}m + Sobra: ${c.sobra}m] | Embalagem: ${c.rolosSugeridos} | Circuitos: ${c.circuitosStr}\n`;
-                    });
-                    txt += `\n`;
-                });
-            } else {
-                const cabosList = state.quantitativoCabosPorCor || [];
-                if (cabosList.length > 0) {
-                    txt += `[ CONDUTORES ELÉTRICOS POR SEÇÃO & COR (NBR 5410 ITEM 6.1.5.3) ]\n`;
-                    cabosList.forEach(c => {
-                        txt += ` • ${c.secao} - Cor: ${c.cor} (${c.funcao}): ${c.metrosTotal}m (Projeto: ${c.metrosProjeto}m + Sobra: ${c.sobra}m)\n`;
-                        txt += `   Embalagem Sugerida: ${c.rolosSugeridos} | Circuitos: ${c.circuitosStr}\n`;
-                    });
-                    txt += `\n`;
-                }
-            }
-
-            // 2. DISJUNTORES INDIVIDUAIS POR POLOS, CURVA E CORRENTE
-            const disjList = state.quantitativoDisjuntoresIndividuais || [];
-            if (disjList.length > 0) {
-                txt += `[ QUADRO DE DISJUNTORES INDIVIDUAIS DIN (NBR IEC 60898) ]\n`;
-                disjList.forEach(d => {
-                    txt += ` • ${d.tipo} ${d.curva} ${d.correnteStr} (${d.tensao}): ${d.qtdTotal} un (Projeto: ${d.qtdProjeto} + Reserva: ${d.reserva})\n`;
-                    txt += `   Circuitos: ${d.circuitosStr}\n`;
-                });
-                txt += `\n`;
-            }
-
-            // 3. SUGESTÃO DE BARRAMENTO PENTE DIN & ACESSÓRIOS
-            const sb = state.sugestaoBarramentoPente;
-            if (sb && sb.itensKit) {
-                txt += `[ SUGESTÃO DE BARRAMENTO TIPO PENTE DIN & ACESSÓRIOS (NBR 5410 ITEM 6.5.4) ]\n`;
-                txt += `Modelo Sugerido: ${sb.modeloSugerido} (${sb.polosOcupados} módulos ocupados)\n`;
-                sb.itensKit.forEach(it => {
-                    txt += ` • ${it.qtd} ${it.unid} - ${it.item} (R$ ${it.subtotal.toFixed(2)})\n`;
-                });
-                txt += `\n`;
-            }
-
-            // 4. BOM COMPLETO POR CATEGORIA
-            const cats = {};
-            materiais.forEach(m => {
-                if (!cats[m.categoria]) cats[m.categoria] = [];
-                cats[m.categoria].push(m);
-            });
-
-            let totalEstimado = 0;
-            Object.keys(cats).forEach(cat => {
-                txt += `[ ${cat.toUpperCase()} ]\n`;
-                cats[cat].forEach(it => {
-                    totalEstimado += it.subtotal;
-                    txt += ` • ${it.qtdTotal} ${it.unidade || it.unid || 'un'} - ${it.item}\n`;
-                    txt += `   Especificação: ${it.especificacao}\n`;
-                });
-                txt += `\n`;
-            });
-
-            // Mão de obra e totais do orçamento
-            if (typeof textoMaoDeObraParaCopiar === 'function') txt += textoMaoDeObraParaCopiar();
-            const totOrc = state.orcamentoMaoDeObra && state.orcamentoMaoDeObra.totais;
-            const brl = v => `R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-            txt += `=======================================================\n`;
-            txt += `MATERIAL: ${brl(totalEstimado)}\n`;
-            if (totOrc) {
-                txt += `MÃO DE OBRA: ${brl(totOrc.maoDeObra)}\n`;
-                if (totOrc.bdi) txt += `BDI / MARGEM (${totOrc.bdiPct}%): ${brl(totOrc.bdi)}\n`;
-                txt += `TOTAL GERAL: ${brl(totOrc.total)}\n`;
-            }
-            txt += `Normas Atendidas: ABNT NBR 5410, NBR 14136, NBR 15465, NBR IEC 60898, NBR IEC 61008\n`;
-            txt += `=======================================================\n`;
-
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(txt).then(() => {
-                    mostrarNotificacaoToast('Lista de compras completa copiada para a área de transferência!', 'sucesso');
-                }).catch(() => {
-                    mostrarNotificacaoToast('Lista copiada!', 'sucesso');
-                });
-            } else {
-                mostrarNotificacaoToast('Lista pronta para cotação.', 'info');
-            }
+            copiarTexto(textoListaDeCompras(), 'Lista de compras copiada.');
         }
 
         let _carregandoExcel = false;
@@ -2634,21 +1660,21 @@
                         `Curva ${c.curva}`,
                         `Fase ${c.fase}`,
                         c.rota,
-                        `${c.deltaVPct ? c.deltaVPct.toFixed(1) : '1.2'}%`,
-                        c.eletroduto || 'DN 20 mm',
-                        c.idrTag || 'IDR 30mA',
-                        'CONFORME NBR 5410'
+                        `${(Number(c.deltaVPct) || 0).toFixed(1).replace('.', ',')}%`,
+                        c.eletroduto,
+                        state.tipoConfigIdr === 'ddr_individual' ? 'DDR 30 mA' : c.idrTag,
+                        c.conforme ? 'Conforme' : `Conferir: ${(c.alertas || []).join(' ') || 'fora dos limites'}`
                     ]);
                 });
                 const wsCircuitos = XLSX.utils.aoa_to_sheet(linhasCircuitos);
                 XLSX.utils.book_append_sheet(wb, wsCircuitos, 'Quadro de Circuitos');
 
                 // 3. ABA 3: QUANTITATIVO DE MATERIAIS PARA COMPRA (BOM DETALHADO)
-                const cabecalhoMateriais = ['Categoria', 'Item / Descrição', 'Especificação Técnica / Norma ABNT', 'Qtd. Projeto', 'Sobra (+10%)', 'Total para Compra', 'Unidade', 'Preço Unit. Est. (R$)', 'Subtotal Est. (R$)', 'Aplicação no Projeto'];
+                const cabecalhoMateriais = ['Categoria', 'Item / Descrição', 'Especificação Técnica / Norma ABNT', 'Qtd. Projeto', 'Sobra', 'Total para Compra', 'Unidade', 'Preço Unit. Est. (R$)', 'Subtotal Est. (R$)', 'Aplicação no Projeto'];
                 const linhasMateriais = [cabecalhoMateriais];
 
                 const mats = state.quantitativoMateriaisDetalhado || [];
-                if (mats.length > 0) {
+                {
                     let totalGeralReais = 0;
                     mats.forEach(it => {
                         totalGeralReais += (it.subtotal || 0);
@@ -2666,31 +1692,6 @@
                         ]);
                     });
                     linhasMateriais.push(['', '', '', '', '', '', 'TOTAL GERAL ESTIMADO:', '', Number(totalGeralReais.toFixed(2)), 'Tabela de referência — conferir com fornecedores']);
-                } else {
-                    const lisCabos = document.querySelectorAll('#listaCabos li');
-                    lisCabos.forEach(li => {
-                        const desc = li.querySelector('.font-semibold') ? li.querySelector('.font-semibold').innerText : 'Cabo';
-                        const det = li.querySelector('.text-slate-400') ? li.querySelector('.text-slate-400').innerText : 'NBR 5410';
-                        const qtd = li.querySelector('strong') ? li.querySelector('strong').innerText : '0';
-                        linhasMateriais.push(['Cabos Flexíveis', desc, det, qtd, '0', qtd, 'm', 2.50, 0, 'Instalação Elétrica']);
-                    });
-
-                    const lisQuadros = document.querySelectorAll('#listaQuadros li');
-                    lisQuadros.forEach(li => {
-                        const desc = (li.querySelector('.font-semibold') || li.querySelector('span')) ? (li.querySelector('.font-semibold') || li.querySelector('span')).innerText : 'Quadro';
-                        const detEl = li.querySelector('.text-slate-400');
-                        const det = detEl ? detEl.innerText : 'NBR 5410 / NBR IEC 60898';
-                        const qtd = li.querySelector('strong') ? li.querySelector('strong').innerText : '0';
-                        linhasMateriais.push(['Quadro e Eletrodutos', desc, det, qtd, '0', qtd, 'un/m', 15.00, 0, 'Infraestrutura']);
-                    });
-
-                    const lisPontos = document.querySelectorAll('#listaPontosTomadas li');
-                    lisPontos.forEach(li => {
-                        const desc = li.querySelector('.font-semibold') ? li.querySelector('.font-semibold').innerText : 'Ponto';
-                        const det = li.querySelector('.text-slate-400') ? li.querySelector('.text-slate-400').innerText : 'NBR 14136';
-                        const qtd = li.querySelector('strong') ? li.querySelector('strong').innerText : '0';
-                        linhasMateriais.push(['Pontos e Acessórios', desc, det, qtd, '0', qtd, 'un', 8.50, 0, 'Acabamento']);
-                    });
                 }
 
                 const wsMateriais = XLSX.utils.aoa_to_sheet(linhasMateriais);
@@ -2722,22 +1723,22 @@
 
                 
                 // 5. ABA 5: CABOS DETALHADOS AGRUPADOS POR BITOLA & COR (NBR 5410)
-                const cabecalhoCabos = ['Bitola / Seção', 'Função Normativa', 'Cor Normativa NBR 5410', 'Norma Regulamentar', 'Qtd. Projeto (m)', 'Sobra (+10%) (m)', 'Total Compra (m)', 'Embalagem Recomendada', 'Preço Unit. (R$)', 'Subtotal (R$)', 'Circuitos Atendidos'];
+                const cabecalhoCabos = ['Bitola / Seção', 'Função Normativa', 'Cor Normativa NBR 5410', 'Norma Regulamentar', 'Qtd. Projeto (m)', 'Sobra (m)', 'Total Compra (m)', 'Embalagem Recomendada', 'Preço Unit. (R$)', 'Subtotal (R$)', 'Circuitos Atendidos'];
                 const linhasCabos = [cabecalhoCabos];
                 const gruposCabosXlsx = state.quantitativoCabosAgrupadosPorBitola || [];
 
-                if (gruposCabosXlsx.length > 0) {
+                {
                     gruposCabosXlsx.forEach(gb => {
                         // Linha de Cabeçalho / Subtotal da Bitola
                         linhasCabos.push([
                             `► CONDUTORES BITOLA ${gb.secao}`,
                             'Agrupamento Normativo',
                             `${gb.cores.length} cores`,
-                            'NBR NM 247-3 / NBR 5410',
+                            descricaoCaboIsolacao().norma,
                             gb.metrosProjetoTotal,
                             gb.sobraTotal,
                             gb.metrosTotal,
-                            `~${gb.rolos100Total} rolo(s) 100m`,
+                            gb.embalagem,
                             '',
                             Number(gb.subtotal.toFixed(2)),
                             `SUBTOTAL BITOLA ${gb.secao}`
@@ -2760,29 +1761,12 @@
                         });
                         linhasCabos.push(['', '', '', '', '', '', '', '', '', '', '']); // Linha de respiro
                     });
-                } else {
-                    const cabosListXlsx = state.quantitativoCabosPorCor || [];
-                    cabosListXlsx.forEach(cb => {
-                        linhasCabos.push([
-                            cb.secao,
-                            cb.funcao,
-                            cb.cor,
-                            cb.norma,
-                            cb.metrosProjeto,
-                            cb.sobra,
-                            cb.metrosTotal,
-                            cb.rolosSugeridos,
-                            Number(cb.precoUnit.toFixed(2)),
-                            Number(cb.subtotal.toFixed(2)),
-                            cb.circuitosStr
-                        ]);
-                    });
                 }
                 const wsCabosCores = XLSX.utils.aoa_to_sheet(linhasCabos);
                 XLSX.utils.book_append_sheet(wb, wsCabosCores, 'Cabos por Seção e Cor');
 
                 // 6. ABA 6: DISJUNTORES INDIVIDUAIS DIN (NBR IEC 60898)
-                const cabecalhoDisj = ['Dispositivo / Tipo', 'Polos', 'Curva Magnética', 'Corrente (In)', 'Tensão (Un)', 'Capacidade Ruptura', 'Qtd. Projeto', 'Reserva (+10%)', 'Total Compra', 'Preço Unit. (R$)', 'Subtotal (R$)', 'Circuitos Protegidos'];
+                const cabecalhoDisj = ['Dispositivo / Tipo', 'Polos', 'Curva Magnética', 'Corrente (In)', 'Tensão (Un)', 'Capacidade Ruptura', 'Quantidade', 'Preço Unit. (R$)', 'Subtotal (R$)', 'Circuitos Protegidos'];
                 const linhasDisj = [cabecalhoDisj];
                 const disjListXlsx = state.quantitativoDisjuntoresIndividuais || [];
                 disjListXlsx.forEach(dj => {
@@ -2793,8 +1777,6 @@
                         dj.correnteStr,
                         dj.tensao,
                         dj.icn,
-                        dj.qtdProjeto,
-                        dj.reserva,
                         dj.qtdTotal,
                         Number(dj.precoUnit.toFixed(2)),
                         Number(dj.subtotal.toFixed(2)),
@@ -2824,7 +1806,7 @@
                 const wsBar = XLSX.utils.aoa_to_sheet(linhasBar);
                 XLSX.utils.book_append_sheet(wb, wsBar, 'Sugestão Barramento Pente');
 
-                XLSX.writeFile(wb, 'Projeto_Eletrico_MultiPavimentos_NBR5410.xlsx');
+                XLSX.writeFile(wb, nomeArquivoObra('Projeto_Eletrico', 'xlsx'));
                 mostrarNotificacaoToast('Planilha do Excel gerada.', 'sucesso');
 
             } catch (err) {

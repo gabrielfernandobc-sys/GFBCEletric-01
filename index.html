@@ -29,6 +29,8 @@
     <script src="js/pesquisa-precos.js"></script>
     <!-- Diagrama unifilar NBR 5444 na aba Instalações (circuito de cada ponto, condutores por eletroduto) -->
     <script src="js/unifilar.js"></script>
+    <script src="js/metragens.js"></script>
+    <script src="js/quantitativos.js"></script>
     <!-- Mão de obra do orçamento (modos por ponto, %, m² e horas) -->
     <script src="js/mao-de-obra.js"></script>
     <!-- Modelos do "Novo Projeto" (em metros, com terreno próprio) -->
@@ -181,7 +183,7 @@
                         <span class="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">Exportações & Relatórios</span>
                         <div class="space-y-1">
                             <button onclick="abrirModalImpressaoPDF(); fecharDrawerMobile();" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow">
-                                <i class="fa-solid fa-file-pdf text-amber-300"></i> Imprimir 6 Pranchas PDF
+                                <i class="fa-solid fa-file-pdf text-amber-300"></i> Imprimir pranchas (PDF)
                             </button>
                             <button onclick="exportarParaExcel(); fecharDrawerMobile();" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 text-xs">
                                 <i class="fa-solid fa-file-excel text-sm"></i> Exportar Lista Excel (.xlsx)
@@ -254,7 +256,7 @@
                     <i class="fa-solid fa-circle-check"></i> <span>Sem pendências</span>
                 </button>
                 <!-- AÇÃO PRINCIPAL + MENU ARQUIVO -->
-                <button onclick="salvarPontoRapido(); salvarProjetoNaPastaServidor();" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 transition flex items-center gap-1.5 active:scale-95" title="Salvar Projeto (Ctrl+S)">
+                <button id="btnSalvarProjeto" onclick="salvarProjeto()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 transition flex items-center gap-1.5 active:scale-95" title="Salvar Projeto (Ctrl+S)">
                     <i class="fa-solid fa-floppy-disk"></i> <span>Salvar</span>
                 </button>
                 <div class="relative" id="menuArquivoWrapper">
@@ -305,10 +307,10 @@
                             <i class="fa-solid fa-tags text-emerald-400 w-4 text-center"></i><span class="flex-1">Atualizar preços (SINAPI / planilha)</span>
                         </button>
                         <div class="my-1 border-t border-slate-800" role="separator"></div>
-                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirSobre()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirLicenca()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
                             <i class="fa-solid fa-key text-amber-400 w-4 text-center"></i><span class="flex-1">Licença do app</span>
                         </button>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirSobre()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
                             <i class="fa-solid fa-circle-info text-slate-400 w-4 text-center"></i><span class="flex-1">Sobre, licenças e suporte</span>
                         </button>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); iniciarTour()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 flex items-center gap-2.5">
@@ -338,19 +340,9 @@
                     <i class="fa-solid fa-sun text-amber-400 text-xs"></i> <span class="hidden sm:inline text-xs font-bold text-slate-300">Claro</span>
                 </button>
 
-                <button onclick="toggleFullscreenViewport('cad')" class="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800 transition text-xs" title="Tela Cheia">
+                <button onclick="alternarTelaCheiaDaAba()" class="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 hover:text-white hover:bg-slate-800 transition text-xs" title="Tela Cheia">
                     <i class="fa-solid fa-expand"></i>
                 </button>
-
-                <!-- Elementos ocultos exigidos pela suíte de testes -->
-                <button onclick="abrirModalGerenciarProjetos()" class="hidden"><span id="badgeContagemSalvos">0</span></button>
-                <button onclick="abrirModalNovoProjeto()" class="hidden"></button>
-                <button onclick="exportarParaExcel()" class="hidden"></button>
-                <button id="btnRegimeMesmoImovel" onclick="alterarRegimeImovel('mesmo_imovel')" class="hidden"></button>
-                <button id="btnRegimeImoveisSeparados" onclick="alterarRegimeImovel('imoveis_separados')" class="hidden"></button>
-                <button id="btnModoCad" class="hidden"></button>
-                <button id="btnModoManual" class="hidden"></button>
-                <span id="badgeInfraUnica" class="hidden"></span>
             </div>
         </header>
 
@@ -534,11 +526,8 @@
                             <div class="w-px h-6 bg-slate-800"></div>
                             <div class="mob-conteudo flex items-center gap-1" role="group" aria-label="Inserir">
                                 <span class="mob-ocultar text-[9px] font-black uppercase tracking-wider text-slate-500 px-1">Inserir</span>
-                                <button onclick="abrirModalTransicaoTipo('porta')" class="px-2.5 py-1.5 rounded-lg font-bold text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-600 flex items-center gap-1.5 transition" title="Inserir Porta Arquitetônica">
-                                    <i class="fa-solid fa-door-open text-amber-400"></i> + Porta
-                                </button>
-                                <button onclick="abrirModalTransicaoTipo('janela')" class="px-2.5 py-1.5 rounded-lg font-bold text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-600 flex items-center gap-1.5 transition" title="Inserir Janela">
-                                    <i class="fa-regular fa-window-maximize text-sky-400"></i> + Janela
+                                <button onclick="mostrarPortasEVaos()" class="px-2.5 py-1.5 rounded-lg font-bold text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-600 flex items-center gap-1.5 transition" title="Portas e vãos entre cômodos vizinhos">
+                                    <i class="fa-solid fa-door-open text-amber-400"></i> Portas e vãos
                                 </button>
                                 <button onclick="abrirModalAnotacao()" class="px-2.5 py-1.5 rounded-lg font-bold text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-600 flex items-center gap-1.5 transition" title="Texto e Anotações CAD">
                                     <i class="fa-solid fa-font text-slate-400"></i> Texto
@@ -631,29 +620,6 @@
                                     <input type="checkbox" id="layerChkGrid" checked onchange="toggleCamada('grid', this.checked)" class="rounded text-amber-500">
                                     <span>🏁 Grade / Grid CAD</span>
                                 </label>
-                            </div>
-                        </div>
-
-                        <!-- FLYOUT DRAWER: EDITAR CÔMODOS -->
-                        <div id="painelEditarHUD" class="woca-flyout-drawer hidden">
-                            <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800 mb-2">
-                                <div class="flex items-center gap-1.5">
-                                    <i class="fa-solid fa-pen-ruler text-amber-500"></i>
-                                    <h4 class="font-bold text-xs text-slate-800 dark:text-white uppercase tracking-wider">Editar Planta</h4>
-                                </div>
-                                <button onclick="togglePainelEditarHUD()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs p-1">
-                                    <i class="fa-solid fa-xmark"></i>
-                                </button>
-                            </div>
-                            <div class="space-y-2 text-xs">
-                                <button onclick="abrirModalNovoComodo()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-1.5 px-3 rounded-lg flex items-center justify-center gap-1.5 shadow">
-                                    <i class="fa-solid fa-plus-circle"></i> Novo Cômodo
-                                </button>
-                                <div id="listaComodosHUD" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
-                                <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between text-[11px] text-slate-500">
-                                    <span>Total de Cômodos:</span>
-                                    <span id="lblContagemComodosHUD" class="font-bold text-slate-700 dark:text-slate-300">0</span>
-                                </div>
                             </div>
                         </div>
 
@@ -799,11 +765,6 @@
                             </select>
                         </div>
 
-                        <!-- BOTÃO DESTACAR / ENFATIZAR CIRCUITO -->
-                        <button id="btnDestacarCircuito" onclick="toggleDestacarCircuito()" class="px-3 py-1.5 rounded-xl font-bold text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Destacar traçado e fiação deste circuito com brilho e espessura reforçada">
-                            <i class="fa-solid fa-highlighter text-amber-400"></i> <span id="lblBtnDestacarCircuito">Destacar</span>
-                        </button>
-
                         <!-- BOTÃO OCULTAR CIRCUITO ATIVO -->
                         <button id="btnOcultarCircuito" onclick="toggleOcultarCircuito()" class="px-3 py-1.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5 shadow-sm active:scale-95" title="Ocultar ou exibir a fiação do circuito selecionado no desenho">
                             <i class="fa-solid fa-eye-slash text-sky-400"></i> <span id="lblBtnOcultarCircuito">Ocultar Circuito</span>
@@ -846,7 +807,6 @@
                             </button>
                             <button onclick="resetarZoomCad()" class="px-2 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-600 dark:text-amber-300 font-bold text-[10px] flex items-center justify-center transition active:scale-90" title="100%"><span class="lbl-zoom-cad-pct">100%</span></button>
                             <button id="btnEnquadrarInstalacoes" onclick="enquadrarPlantaCad()" class="px-2 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[10px] flex items-center gap-1 transition active:scale-90" title="Enquadrar: ajusta a planta inteira à tela (zoom também com Ctrl + roda do mouse ou pinça)"><i class="fa-solid fa-vector-square"></i> <span class="hidden sm:inline">Enquadrar</span></button>
-                            <button onclick="centralizarProjetoNoCanvas('instalacoesCanvas'); desenharInstalacoes();" class="px-2 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-600 dark:text-sky-300 font-bold text-[10px] flex items-center gap-1 transition active:scale-90" title="Centralizar Desenho na Tela"><i class="fa-solid fa-arrows-to-dot"></i> <span class="hidden sm:inline">Centralizar</span></button>
                             <div class="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5"></div>
                             <button id="btnFullscreenInstalacoes" onclick="toggleFullscreenViewport('instalacoes')" class="px-2.5 h-7 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition shadow active:scale-90" title="Expandir Passagem de Cabos e Eletrodutos em Tela Cheia">
                                 <i class="fa-solid fa-expand"></i> <span class="hidden sm:inline text-[11px]">Tela Cheia</span>
@@ -1120,16 +1080,7 @@
 
                     <!-- BARRA DE FERRAMENTAS 3D -->
                     <div class="mob-trilho flex flex-wrap items-center gap-2 text-xs">
-                        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
-                            <button id="btn3dVerTodos" onclick="setFiltro3d('todos')" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-500 text-slate-950 shadow">
-                                Todos Andares
-                            </button>
-                            <button id="btn3dVerTerreo" onclick="setFiltro3d('terreo')" class="px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white">
-                                Só Térreo
-                            </button>
-                            <button id="btn3dVerSuperior" onclick="setFiltro3d('superior')" class="px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white">
-                                Só 1º Andar
-                            </button>
+                        <div id="filtroAndares3d" role="group" aria-label="Andares exibidos" class="flex flex-wrap bg-slate-950 p-1 rounded-xl border border-slate-800">
                         </div>
                         <!-- FILTRO VISUAL DE ELEMENTOS 3D -->
                         <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -1169,9 +1120,6 @@
                         </button>
                         <button onclick="initThreeEngine(); reconstruirCena3D();" class="px-2.5 py-1.5 rounded-xl text-slate-400 hover:text-amber-300 bg-slate-950 border border-slate-800" title="Recarregar Motor 3D">
                             <i class="fa-solid fa-arrows-rotate"></i>
-                        </button>
-                        <button id="btn3dFullscreenToolbar" onclick="toggleFullscreenViewport('3d')" class="px-3 py-1.5 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center gap-1.5 shadow transition active:scale-95" title="Expandir Maquete 3D em Tela Cheia">
-                            <i class="fa-solid fa-expand"></i> <span>Tela Cheia 3D</span>
                         </button>
                     </div>
                 </div>
@@ -1253,6 +1201,8 @@
                     <!-- Preenchido dinamicamente via renderizarBotoesUnidadesQDT() -->
                 </div>
             </div>
+            <!-- unidades (nome, andares e medição) quando os imóveis são separados -->
+            <div id="listaUnidadesImoveis" class="hidden space-y-2"></div>
 
             <!-- PAINEL OFICIAL DA CONCESSIONÁRIA / DISTRIBUIDORA LOCAL & CÁLCULO DE DEMANDA (NBR 5410 ITEM 9.5.2 & PRODIST) -->
             <div class="bg-gradient-to-r from-sky-950/90 via-slate-900 to-slate-900 border-2 border-sky-500/50 p-5 rounded-2xl shadow-2xl space-y-4">
@@ -1331,7 +1281,6 @@
                     <h2 id="tituloAlimentadorGeral" class="text-base font-black text-amber-400 flex items-center gap-2">
                         <i class="fa-solid fa-charging-station text-xl"></i> ALIMENTADOR GERAL DA EDIFICAÇÃO (NBR 5410)
                     </h2>
-                    <span id="badgeModoUtilizado" class="bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full uppercase">MODO CAD AUTOMÁTICO</span>
                 </div>
 
                 <!-- ALIMENTAÇÃO EXTERNA -->
@@ -1718,7 +1667,11 @@
                             class="w-24 bg-slate-900 border border-slate-700 text-amber-300 font-mono font-bold px-2 py-1 rounded">
                     </label>
                     <span id="lblFatoresCorrecaoNBR" class="font-mono text-sky-300 font-bold pb-1">FCA 0.70 × FCT 1.00 = 0.70 × Iz</span>
-                    <span class="text-slate-500 text-[10px] pb-1 max-w-md">Use o nº de circuitos do trecho de eletroduto mais carregado (normalmente a saída do quadro). Circuitos em eletroduto exclusivo: 1.</span>
+                    <span class="text-slate-500 text-[10px] pb-1 max-w-md">Máximo de circuitos em cada eletroduto. Trechos com mais circuitos entram na lista de materiais como eletrodutos em paralelo.</span>
+                    <label class="w-full flex items-center gap-2 text-slate-300 cursor-pointer">
+                        <input id="chkTueEletrodutoProprio" type="checkbox" checked onchange="alterarEletrodutoProprioTue(this.checked)" class="rounded text-amber-500 bg-slate-900 border-slate-700">
+                        <span>Aparelhos de 25 A ou mais (chuveiro, cooktop…) em eletroduto próprio, do quadro ao ponto (sem FCA)</span>
+                    </label>
                     <div class="w-full flex flex-wrap items-end gap-4 pt-2 border-t border-slate-800">
                         <label class="flex flex-col gap-1">
                             <span class="text-slate-400 font-semibold">Sobra de fio em cada caixa (m)</span>
@@ -1813,7 +1766,7 @@
                                     Quantitativo Detalhado de Materiais & Orçamento NBR 5410
                                 </h2>
                                 <p class="hidden sm:block text-slate-400 text-xs mt-0.5">
-                                    Relação técnica completa com condutores por cor/função, infraestrutura de eletrodutos, quadros, dispositivos DIN, aparelhagem, iluminação e aterramento com margem normativa de sobras (+10%).
+                                    Relação técnica completa com condutores por cor/função, infraestrutura de eletrodutos, quadros, dispositivos DIN, aparelhagem, iluminação e aterramento. Cabos e eletrodutos levam a sobra de compra definida nas premissas.
                                 </p>
                             </div>
                         </div>
@@ -1939,18 +1892,12 @@
                             <span class="text-slate-400 text-[11px] font-medium flex items-center gap-1.5">
                                 <i class="fa-solid fa-calculator text-amber-300"></i> Orçamento Total
                             </span>
-                            <button onclick="abrirModalPrecosManuais()" class="text-[10px] text-amber-400 hover:text-amber-300 font-bold transition flex items-center gap-1" title="Ajustar valores em metros e rolos">
-                                <i class="fa-solid fa-pen-to-square"></i> Editar
-                            </button>
                         </div>
                         <div class="mt-2">
                             <strong id="kpiTotalOrcamentoEstimado" class="text-base font-black text-emerald-400 font-mono">R$ 0,00</strong>
                             <span id="kpiDetalheOrcamento" class="block text-[10px] text-slate-400 font-mono leading-snug mt-0.5"></span>
                             <div class="flex items-center justify-between gap-1 mt-0.5">
                                 <span id="kpiFonteOrcamentoInfo" class="text-[10px] text-slate-400 truncate block">tabela de referência</span>
-                                <button onclick="abrirModalPesquisaPrecosInternet()" class="text-[9px] text-sky-400 hover:underline flex-shrink-0" title="Ver a tabela de referência e onde conferir os preços">
-                                    <i class="fa-solid fa-globe"></i> Fontes
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -2069,7 +2016,7 @@
                                     <th class="p-3 min-w-[260px]">Item / Descrição do Material</th>
                                     <th class="p-3 min-w-[200px]">Especificação Técnica / Norma</th>
                                     <th class="p-3 text-right w-24">Qtd. Projeto</th>
-                                    <th class="p-3 text-right w-24">Sobra (+10%)</th>
+                                    <th class="p-3 text-right w-24">Sobra</th>
                                     <th class="p-3 text-right w-28">Total Compra</th>
                                     <th class="p-3 text-center w-16">Unid.</th>
                                     <th class="p-3 text-right min-w-[150px]">Preço Unit.</th>
@@ -2141,7 +2088,7 @@
                                         <th class="p-3 min-w-[200px]">Cor Normativa NBR 5410</th>
                                         <th class="p-3 min-w-[180px]">Especificação Técnica</th>
                                         <th class="p-3 text-right w-24">Qtd. Projeto</th>
-                                        <th class="p-3 text-right w-24">Sobra (+10%)</th>
+                                        <th class="p-3 text-right w-24">Sobra</th>
                                         <th class="p-3 text-right w-28">Total Compra</th>
                                         <th class="p-3 text-center min-w-[160px]">Embalagem Recomendada</th>
                                         <th class="p-3 min-w-[220px]">Circuitos Atendidos</th>
@@ -2198,9 +2145,7 @@
                                         <th class="p-3 text-center w-28">Curva Magnética</th>
                                         <th class="p-3 text-center w-24">Corrente (In)</th>
                                         <th class="p-3 text-center w-24">Tensão (Un)</th>
-                                        <th class="p-3 text-right w-24">Qtd. Projeto</th>
-                                        <th class="p-3 text-right w-24">Reserva (+10%)</th>
-                                        <th class="p-3 text-right w-28">Total Compra</th>
+                                        <th class="p-3 text-right w-28">Quantidade</th>
                                         <th class="p-3 text-right min-w-[150px]">Preço Unit.</th>
                                         <th class="p-3 text-right w-28">Subtotal</th>
                                         <th class="p-3 min-w-[260px]">Circuitos Protegidos</th>
@@ -2212,8 +2157,6 @@
                                 <tfoot class="bg-slate-900 font-bold text-white border-t-2 border-slate-700 sticky bottom-0 z-10 shadow-[0_-6px_12px_rgba(0,0,0,0.35)]">
                                     <tr>
                                         <td colspan="5" class="p-3 text-right text-slate-300">TOTAL DE DISPOSITIVOS DE PROTEÇÃO DIN:</td>
-                                        <td class="p-3 text-right font-mono text-slate-300" id="rodapeDisjQtdProjeto">0 un</td>
-                                        <td class="p-3 text-right font-mono text-amber-400" id="rodapeDisjReserva">+0 un</td>
                                         <td class="p-3 text-right font-mono text-rose-400 font-black text-sm" id="rodapeDisjTotalCompra">0 un</td>
                                         <td class="p-3 text-center text-slate-400">-</td>
                                         <td class="p-3 text-right font-mono text-emerald-400 font-black text-sm" id="rodapeDisjSubtotal">R$ 0,00</td>
@@ -2239,7 +2182,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Curva C (5 a 10 × In) - Padrão do Projeto
                             </h4>
                             <p class="text-[11px] text-slate-300 leading-relaxed">
-                                <strong>Padrão obrigatório NBR 5410 para instalações prediais</strong>. Suporta a corrente momentânea de partida (inrush) de lâmpadas LED, geladeiras, motores de ar-condicionado e micro-ondas sem desarme acidental, garantindo proteção térmica segura para os cabos.
+                                <strong>A mais usada em instalações prediais</strong> (a NBR 5410 não fixa a curva). Suporta a corrente momentânea de partida (inrush) de lâmpadas LED, geladeiras, motores de ar-condicionado e micro-ondas sem desarme acidental, garantindo proteção térmica segura para os cabos.
                             </p>
                         </div>
                         <div class="border border-slate-800/80 rounded-lg p-3 bg-slate-900/50 space-y-1.5">
@@ -2285,7 +2228,7 @@
                                 </div>
                                 <div class="flex justify-between p-2 rounded bg-slate-900/60 border border-slate-800">
                                     <span class="text-slate-400">Capacidade de Corrente:</span>
-                                    <strong class="text-emerald-400 font-mono">80A / 100A (In)</strong>
+                                    <strong class="text-emerald-400 font-mono">80 A</strong>
                                 </div>
                                 <div class="flex justify-between p-2 rounded bg-slate-900/60 border border-slate-800">
                                     <span class="text-slate-400">Tipo de Conexão:</span>
@@ -2388,10 +2331,10 @@
                     <!-- CARD 2: MARGENS DE SOBRA & CRITÉRIOS DE COMPRA -->
                     <div class="border border-slate-800 rounded-xl p-4 bg-slate-950 space-y-2.5">
                         <h4 class="font-bold text-white flex items-center gap-2">
-                            <i class="fa-solid fa-ruler-combined text-blue-400"></i> Critérios de Compra & Sobras Normativas
+                            <i class="fa-solid fa-ruler-combined text-blue-400"></i> Critérios de Compra & Sobras
                         </h4>
                         <p class="text-[11px] text-slate-400 leading-relaxed">
-                            • <strong>Sobras de Condutores (+10%):</strong> prevê 15cm a 20cm em cada caixa 4x2/4x4 para emendas e conexões seguras, subidas e descidas verticais em paredes e entrada no QDT.<br>
+                            • <strong>Sobra de cabos e eletrodutos:</strong> percentual definido nas premissas (10% de fábrica), para cortes e perdas. As subidas, descidas e pontas nas caixas já estão nos metros de projeto. A NBR 5410 não fixa sobra. Itens por unidade entram sem sobra.<br>
                             • <strong>Rolos Comerciais:</strong> Recomenda-se a aquisição de rolos fechados padrão de 100 metros para redução de perdas e melhor custo unitário.<br>
                             • <strong>Eletrodutos:</strong> Comprimento comercial em barras de 3 metros (rígido) ou rolos de 25m/50m (corrugado reforçado).
                         </p>
@@ -2411,40 +2354,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- CONTÊINER LEGADO COLAPSÁVEL (PRESERVA IDS listaCabos, listaQuadros, listaPontosTomadas) -->
-                <details class="group border border-slate-800/80 rounded-xl bg-slate-950/40 p-4 transition">
-                    <summary class="cursor-pointer text-xs font-bold text-slate-400 hover:text-white flex items-center justify-between select-none">
-                        <span class="flex items-center gap-2">
-                            <i class="fa-solid fa-list-check text-amber-400"></i> Resumo Rápido em Listas Agrupadas
-                        </span>
-                        <span class="text-[11px] text-slate-500 group-open:rotate-180 transition-transform">
-                            <i class="fa-solid fa-chevron-down"></i>
-                        </span>
-                    </summary>
-                    <div class="mt-4 pt-4 border-t border-slate-800 space-y-4">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                            <div class="border border-slate-800/60 rounded-xl p-3 bg-slate-950 space-y-2">
-                                <h3 class="font-bold text-white text-xs flex items-center gap-2">
-                                    <i class="fa-solid fa-scroll text-blue-400"></i> Condutores Flexíveis Agrupados
-                                </h3>
-                                <ul id="listaCabos" class="space-y-2"></ul>
-                            </div>
-                            <div class="border border-slate-800/60 rounded-xl p-3 bg-slate-950 space-y-2">
-                                <h3 class="font-bold text-white text-xs flex items-center gap-2">
-                                    <i class="fa-solid fa-shield-halved text-amber-400"></i> Infraestrutura & Quadros DIN
-                                </h3>
-                                <ul id="listaQuadros" class="space-y-2"></ul>
-                            </div>
-                        </div>
-                        <div class="border border-slate-800/60 rounded-xl p-3 bg-slate-950 text-xs space-y-2">
-                            <h3 class="font-bold text-white text-xs flex items-center gap-2">
-                                <i class="fa-solid fa-plug text-emerald-400"></i> Pontos de Tomada, Caixas & Acessórios
-                            </h3>
-                            <ul id="listaPontosTomadas" class="grid grid-cols-1 md:grid-cols-3 gap-3"></ul>
-                        </div>
-                    </div>
-                </details>
             </div>
         </div>
 
@@ -2495,8 +2404,8 @@
             <!-- SUB-PAINEL 1: SALVAR & EXPORTAR -->
             <div id="subpainel-salvar" class="subpainel-arquivos space-y-5">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    <!-- CARD 1: SALVAR NA PASTA DO COMPUTADOR -->
-                    <div class="bg-slate-900 border border-slate-800 hover:border-sky-500/50 rounded-2xl p-5 shadow-xl flex flex-col justify-between transition group">
+                    <!-- CARD 1: SALVAR NA PASTA DO COMPUTADOR (só com o servidor local) -->
+                    <div class="so-servidor-local bg-slate-900 border border-slate-800 hover:border-sky-500/50 rounded-2xl p-5 shadow-xl flex flex-col justify-between transition group">
                         <div class="space-y-3">
                             <div class="flex items-center justify-between">
                                 <span class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/40 flex items-center justify-center text-lg shadow-inner">
@@ -2515,7 +2424,7 @@
                             <button onclick="salvarProjetoNaPastaServidor()" class="w-full bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-sky-600/25 active:scale-95 text-xs">
                                 <i class="fa-solid fa-floppy-disk"></i> Salvar na Pasta Agora
                             </button>
-                            <button onclick="abrirPastaProjetosNoExplorer()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 text-[11px]">
+                            <button onclick="abrirPastaProjetosNoExplorer()" class="so-servidor-local w-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold py-1.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 text-[11px]">
                                 <i class="fa-solid fa-folder-open text-amber-400"></i> Abrir Pasta no Windows
                             </button>
                         </div>
@@ -2606,13 +2515,13 @@
                             <div>
                                 <h3 class="font-bold text-white text-sm group-hover:text-blue-300 transition">Imprimir / Pranchas PDF NBR 5410</h3>
                                 <p class="text-slate-400 text-xs mt-1 leading-relaxed">
-                                    Gera o conjunto completo de 6 pranchas técnicas regulamentadas com planta, unifilar, quadro de cargas e carimbo.
+                                    Gera o conjunto completo de pranchas em escala, com planta e instalações de cada pavimento, unifilar, quadro de cargas e carimbo.
                                 </p>
                             </div>
                         </div>
                         <div class="mt-4 pt-3 border-t border-slate-800">
                             <button onclick="abrirModalImpressaoPDF()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 active:scale-95 text-xs">
-                                <i class="fa-solid fa-print text-amber-300"></i> Gerar PDF das 6 Pranchas
+                                <i class="fa-solid fa-print text-amber-300"></i> Gerar PDF das pranchas
                             </button>
                         </div>
                     </div>
@@ -2687,7 +2596,7 @@
                             <button onclick="carregarListaProjetosPastaServidor()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
                                 <i class="fa-solid fa-rotate-right"></i> Atualizar Lista
                             </button>
-                            <button onclick="abrirPastaProjetosNoExplorer()" class="bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
+                            <button onclick="abrirPastaProjetosNoExplorer()" class="so-servidor-local bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
                                 <i class="fa-solid fa-folder-open"></i> Abrir Pasta
                             </button>
                         </div>
@@ -3022,7 +2931,6 @@
         </div>
 
 
-    </div>
 
     <!-- MODAL DE CRIAÇÃO DE NOVO PAVIMENTO -->
     <div id="modalNovoPavimento" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
@@ -3305,17 +3213,6 @@
                                     <button type="button" onclick="aplicarDimensoesComodo(0.80, 2.50, 'Corredor')" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">🚪 Corredor 0.80×2.50m</button>
                                     <button type="button" onclick="aplicarDimensoesComodo(0.60, 0.80, 'Depósito')" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">🗄️ Depósito 0.60×0.80m</button>
                                 </div>
-                            </div>
-                        </div>
-
-                        <div id="painelDimensionamentoManual" class="grid grid-cols-2 gap-2 hidden">
-                            <div>
-                                <label class="block font-semibold text-amber-400 uppercase mb-1 text-xs">Área Direta (m²)</label>
-                                <input id="numAreaManual" type="number" step="0.05" min="0.1" placeholder="Ex: 16.0" class="w-full bg-slate-950 border border-amber-500/50 text-white rounded-xl p-2.5 focus:ring-2 focus:ring-amber-400 outline-none">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-amber-400 uppercase mb-1 text-xs">Perímetro (m)</label>
-                                <input id="numPerimManual" type="number" step="0.05" min="0.5" placeholder="Ex: 16.0" class="w-full bg-slate-950 border border-amber-500/50 text-white rounded-xl p-2.5 focus:ring-2 focus:ring-amber-400 outline-none">
                             </div>
                         </div>
                     </div>
@@ -3784,9 +3681,9 @@
                     <div>
                         <h3 class="text-sm font-bold text-white flex items-center gap-2">
                             <span>Central de Impressão & Exportação PDF</span>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">6 Pranchas ABNT</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">Pranchas em escala</span>
                         </h3>
-                        <p class="text-[11px] text-slate-400">Gere todas as pranchas técnicas regulamentadas com carimbo técnico e memorial</p>
+                        <p class="text-[11px] text-slate-400">Uma planta e um projeto elétrico por pavimento, com carimbo, quadro de cargas, materiais e memorial</p>
                     </div>
                 </div>
                 <button onclick="fecharModalImpressaoPDF()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
@@ -3795,53 +3692,61 @@
             </div>
 
             <div class="p-5 overflow-y-auto space-y-4 text-xs">
-                <!-- LISTA DAS 6 FOLHAS DO PROJETO -->
+                <!-- FOLHAS DO PROJETO -->
                 <div class="space-y-2">
-                    <span class="font-bold text-sky-400 uppercase text-[11px] block">Pranchas que compõem o Projeto Completo:</span>
+                    <span class="font-bold text-sky-400 uppercase text-[11px] block">Folhas do projeto completo:</span>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-slate-300 text-[11px]">
                         <div class="p-2.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-300 flex items-center justify-center font-bold font-mono text-xs">01</span>
+                            <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-300 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-ruler-combined"></i></span>
                             <div>
-                                <strong class="text-white block">Folha 01: Planta Baixa CAD 2D</strong>
-                                <span class="text-[10px] text-slate-400">Arquitetura, cotas, áreas e perímetros</span>
+                                <strong class="text-white block">Planta baixa</strong>
+                                <span class="text-[10px] text-slate-400">Uma por pavimento, com cotas e áreas, e a implantação no lote</span>
                             </div>
                         </div>
                         <div class="p-2.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold font-mono text-xs">02</span>
+                            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-diagram-project"></i></span>
                             <div>
-                                <strong class="text-white block">Folha 02: Projeto Elétrico 2D</strong>
-                                <span class="text-[10px] text-slate-400">TUG, TUE, luz, retornos e tubulações</span>
+                                <strong class="text-white block">Projeto elétrico</strong>
+                                <span class="text-[10px] text-slate-400">Uma por pavimento, em unifilar NBR 5444 com legenda</span>
                             </div>
                         </div>
                         <div class="p-2.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-blue-500/20 text-blue-300 flex items-center justify-center font-bold font-mono text-xs">03</span>
+                            <span class="w-6 h-6 rounded-lg bg-blue-500/20 text-blue-300 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-cube"></i></span>
                             <div>
-                                <strong class="text-white block">Folha 03: Maquete 3D BIM</strong>
-                                <span class="text-[10px] text-slate-400">Isométrico dos pavimentos e prumadas</span>
+                                <strong class="text-white block">Maquete 3D</strong>
+                                <span class="text-[10px] text-slate-400">Perspectiva dos pavimentos e prumadas</span>
                             </div>
                         </div>
                         <div class="p-2.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center font-bold font-mono text-xs">04</span>
+                            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-bolt"></i></span>
                             <div>
-                                <strong class="text-white block">Folha 04: Quadro de Distribuição</strong>
-                                <span class="text-[10px] text-slate-400">QDT DIN, disjuntores e balanceamento</span>
+                                <strong class="text-white block">Quadro de cargas</strong>
+                                <span class="text-[10px] text-slate-400">Disjuntor geral, alimentador, DR, DPS e circuitos de cada quadro</span>
                             </div>
                         </div>
                         <div class="p-2.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center font-bold font-mono text-xs">05</span>
+                            <span class="w-6 h-6 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-list-check"></i></span>
                             <div>
-                                <strong class="text-white block">Folha 05: Lista de Materiais</strong>
-                                <span class="text-[10px] text-slate-400">Quantitativo de cabos, tubos e caixas</span>
+                                <strong class="text-white block">Lista de materiais</strong>
+                                <span class="text-[10px] text-slate-400">Quantidades, mão de obra e orçamento</span>
                             </div>
                         </div>
                         <div class="p-2.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold font-mono text-xs">06</span>
+                            <span class="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-300 flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-book"></i></span>
                             <div>
-                                <strong class="text-white block">Folha 06: Memorial NBR 5410</strong>
-                                <span class="text-[10px] text-slate-400">Critérios de bitolas e justificativa legal</span>
+                                <strong class="text-white block">Memorial NBR 5410</strong>
+                                <span class="text-[10px] text-slate-400">Critérios e justificativa das bitolas</span>
                             </div>
                         </div>
                     </div>
+                    <label class="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                        <span class="font-bold">Papel:</span>
+                        <select id="selPdfPapel" class="bg-slate-950 border border-slate-700 text-white rounded-lg p-1.5 text-xs">
+                            <option value="A4" selected>A4</option>
+                            <option value="A3">A3 (desenho maior)</option>
+                        </select>
+                        <span class="text-[10px] text-slate-400">As plantas saem em escala: imprima em 100%, sem “ajustar à página”.</span>
+                    </label>
                 </div>
 
                 <!-- INFORMAÇÕES DO CARIMBO TÉCNICO -->
@@ -3874,17 +3779,17 @@
                 <!-- BOTÕES DE IMPRESSÃO -->
                 <div class="pt-2 flex flex-col sm:flex-row justify-end gap-2">
                     <button type="button" onclick="imprimirApenasFolhaAtual()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2.5 px-4 rounded-xl transition text-xs border border-slate-700">
-                        Imprimir Folha Atual
+                        Imprimir só a folha desta aba
                     </button>
                     <button type="button" onclick="imprimirTodasFolhasProjeto()" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-2.5 px-5 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-lg shadow-blue-600/30">
-                        <i class="fa-solid fa-file-pdf text-amber-300 text-sm"></i> Imprimir Todas as 6 Folhas (Projeto Completo)
+                        <i class="fa-solid fa-file-pdf text-amber-300 text-sm"></i> Imprimir todas as folhas
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- CONTAINER OCULTO NA TELA E VISÍVEL APENAS NA IMPRESSÃO (@media print) PARA AS 6 FOLHAS -->
+    <!-- CONTAINER OCULTO NA TELA E VISÍVEL APENAS NA IMPRESSÃO (@media print): PRANCHAS -->
     <div id="containerPranchasImpressaoCompleta" class="hidden print:block w-full"></div>
     <!-- PROPOSTA COMERCIAL: impressa sozinha (body.imprimindo-proposta), js/app/21-escritorio-proposta.js -->
     <div id="containerPropostaImpressao" class="hidden w-full"></div>
@@ -3907,6 +3812,10 @@
                     <select id="selModalPontoPredefinido" onchange="aoSelecionarAparelhoModalPonto(this.value)" class="w-full bg-slate-950 border border-amber-500/40 text-amber-300 rounded-xl p-2 outline-none focus:ring-1 focus:ring-amber-400 text-xs">
                         <option value="">-- Escolha um aparelho para auto-preencher --</option>
                     </select>
+                </div>
+                <div id="boxModalPontoComodo" class="hidden">
+                    <label for="selModalPontoComodo" class="block font-semibold text-slate-300 mb-1">Cômodo</label>
+                    <select id="selModalPontoComodo" onchange="aoMudarComodoPontoModal(this.value)" class="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 outline-none focus:ring-1 focus:ring-amber-400"></select>
                 </div>
                 <div id="boxModalPontoDestino" class="hidden">
                     <label class="block font-semibold text-emerald-400 mb-1 flex items-center justify-between">
@@ -4814,10 +4723,10 @@
                         <p class="text-slate-400 text-[11px]">Todos os projetos salvos nesta pasta ficam gravados permanentemente no seu disco e prontos para backup ou compartilhamento.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                        <button onclick="salvarProjetoNaPastaServidor()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 whitespace-nowrap">
+                        <button onclick="salvarProjetoNaPastaServidor()" class="so-servidor-local bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 whitespace-nowrap">
                             <i class="fa-solid fa-floppy-disk"></i> Salvar Projeto Atual na Pasta
                         </button>
-                        <button onclick="abrirPastaProjetosNoExplorer()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap" title="Abrir pasta 'projetos' no Explorador de Arquivos do Windows">
+                        <button onclick="abrirPastaProjetosNoExplorer()" class="so-servidor-local bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap" title="Abrir pasta 'projetos' no Explorador de Arquivos do Windows">
                             <i class="fa-solid fa-folder-open text-amber-400"></i> Abrir Pasta no Windows
                         </button>
                     </div>
@@ -5366,19 +5275,19 @@
 
             <!-- OPÇÕES TOUCH PARA CELULAR -->
             <div class="space-y-2.5 text-xs">
-                <!-- 0. Fixar Cômodos na Planta e Salvar -->
-                <button onclick="toggleFixarComodos(); fecharModalSalvarMobile();" class="w-full bg-gradient-to-r from-amber-500/20 to-yellow-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 font-bold p-3 rounded-xl transition flex items-center gap-3 text-left active:scale-95 shadow-md shadow-amber-500/10">
-                    <span class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-sm text-amber-300 shrink-0">
-                        <i class="fa-solid fa-lock"></i>
+                <!-- 1. Salvar: grava no aparelho e cria um ponto de restauração (o mesmo do botão Salvar do computador) -->
+                <button onclick="salvarProjeto(); fecharModalSalvarMobile();" class="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold p-3 rounded-xl transition flex items-center gap-3 shadow-lg shadow-amber-600/20 text-left active:scale-95">
+                    <span class="w-8 h-8 rounded-lg bg-black/20 flex items-center justify-center text-sm shrink-0">
+                        <i class="fa-solid fa-floppy-disk text-amber-200"></i>
                     </span>
                     <div class="flex-1">
-                        <span class="font-bold text-amber-200 block">Fixar Cômodos & Salvar Planta</span>
-                        <span class="text-[10px] text-amber-300/80 font-normal">Trava todos os cômodos para impedir movimentos acidentais e salva</span>
+                        <span class="font-bold text-white block">Salvar projeto</span>
+                        <span class="text-[10px] text-amber-100 font-normal">Guarda neste aparelho e cria um ponto de restauração</span>
                     </div>
-                    <i class="fa-solid fa-chevron-right text-xs text-amber-400"></i>
+                    <i class="fa-solid fa-chevron-right text-xs text-amber-200"></i>
                 </button>
 
-                <!-- 1. Baixar Arquivo no Celular -->
+                <!-- 2. Baixar Arquivo no Celular -->
                 <button onclick="exportarArquivoProjeto(); fecharModalSalvarMobile();" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold p-3 rounded-xl transition flex items-center gap-3 shadow-lg shadow-emerald-600/20 text-left active:scale-95">
                     <span class="w-8 h-8 rounded-lg bg-black/20 flex items-center justify-center text-sm shrink-0">
                         <i class="fa-solid fa-file-arrow-down text-emerald-200"></i>
@@ -5390,32 +5299,8 @@
                     <i class="fa-solid fa-chevron-right text-xs text-emerald-200"></i>
                 </button>
 
-                <!-- 2. Salvar Ponto Instantâneo -->
-                <button onclick="salvarPontoRapido(); fecharModalSalvarMobile();" class="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold p-3 rounded-xl transition flex items-center gap-3 shadow-lg shadow-amber-600/20 text-left active:scale-95">
-                    <span class="w-8 h-8 rounded-lg bg-black/20 flex items-center justify-center text-sm shrink-0">
-                        <i class="fa-solid fa-camera-rotate text-amber-200"></i>
-                    </span>
-                    <div class="flex-1">
-                        <span class="font-bold text-white block">Criar Ponto de Restauração (Snapshot)</span>
-                        <span class="text-[10px] text-amber-100 font-normal">Grava instantaneamente com data e hora para desfazer se precisar</span>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-xs text-amber-200"></i>
-                </button>
-
-                <!-- 3. Salvar no Navegador Local -->
-                <button onclick="salvarProjetoAtualNoLocalStorage(); fecharModalSalvarMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold p-3 rounded-xl transition flex items-center gap-3 text-left active:scale-95">
-                    <span class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-sm text-sky-400 shrink-0">
-                        <i class="fa-solid fa-database"></i>
-                    </span>
-                    <div class="flex-1">
-                        <span class="font-bold text-white block">Salvar na Memória Local (Navegador)</span>
-                        <span class="text-[10px] text-slate-400 font-normal">Mantém o projeto guardado no seu celular sem precisar de arquivo</span>
-                    </div>
-                    <i class="fa-solid fa-chevron-right text-xs text-slate-500"></i>
-                </button>
-
-                <!-- 4. Salvar na Pasta do Servidor -->
-                <button onclick="salvarProjetoNaPastaServidor(); fecharModalSalvarMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold p-3 rounded-xl transition flex items-center gap-3 text-left active:scale-95">
+                <!-- 3. Salvar na Pasta do Servidor -->
+                <button onclick="salvarProjetoNaPastaServidor(); fecharModalSalvarMobile();" class="so-servidor-local w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold p-3 rounded-xl transition flex items-center gap-3 text-left active:scale-95">
                     <span class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-sm text-indigo-400 shrink-0">
                         <i class="fa-solid fa-server"></i>
                     </span>
@@ -5426,9 +5311,21 @@
                     <i class="fa-solid fa-chevron-right text-xs text-slate-500"></i>
                 </button>
 
+                <!-- 4. Travar a planta (não é uma forma de salvar) -->
+                <button onclick="toggleFixarComodos(); fecharModalSalvarMobile();" class="w-full bg-gradient-to-r from-amber-500/20 to-yellow-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 font-bold p-3 rounded-xl transition flex items-center gap-3 text-left active:scale-95 shadow-md shadow-amber-500/10">
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-sm text-amber-300 shrink-0">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                    <div class="flex-1">
+                        <span class="font-bold text-amber-200 block">Travar ou destravar os cômodos</span>
+                        <span class="text-[10px] text-amber-300/80 font-normal">Evita mover a planta sem querer ao tocar na tela</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-xs text-amber-400"></i>
+                </button>
+
                 <!-- 5. Histórico e Gerenciador -->
                 <button onclick="abrirModalGerenciarProjetos(); fecharModalSalvarMobile();" class="w-full bg-slate-950 hover:bg-slate-900 text-amber-300 border border-slate-800 font-bold p-2.5 rounded-xl transition flex items-center justify-center gap-2 text-center text-xs active:scale-95">
-                    <i class="fa-solid fa-clock-rotate-left"></i> Ver Histórico Completo de Versões & Checkpoints
+                    <i class="fa-solid fa-clock-rotate-left"></i> Projetos e pontos de restauração
                 </button>
             </div>
         </div>

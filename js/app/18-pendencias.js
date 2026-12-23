@@ -89,8 +89,13 @@
                         'materiais', { rotulo: 'Atualizar preços', chamada: 'abrirAtualizarPrecos()' });
                 }
             }
-            const alim = state.alimentadorNBR;
-            if (alim && Array.isArray(alim.alertas)) alim.alertas.forEach(a => add('erro', 'Alimentador do quadro', a, 'alimentador'));
+            const alim = state.alimentadorNBR, quadros = state.quadros || [], variosQuadros = quadros.length > 1;
+            if (alim && Array.isArray(alim.alertas)) alim.alertas.forEach(a => add('erro', state.ramalColetivo ? 'Ramal do centro de medição' : 'Alimentador do quadro', a, 'alimentador'));
+            quadros.forEach(q => {
+                const onde = variosQuadros ? ` (${q.nome})` : '';
+                if (q.alimentador && q.alimentador !== alim) (q.alimentador.alertas || []).forEach(a => add('erro', 'Alimentador do quadro' + onde, a, 'alimentador'));
+                ((q.planoIdr && q.planoIdr.alertas) || []).forEach(a => add('aviso', 'Dispositivo DR do quadro' + onde, a, 'alimentador'));
+            });
 
             // 3. distribuição de cargas e eletroduto do trecho agrupado
             const fases = state.cargaPorFaseNBR;

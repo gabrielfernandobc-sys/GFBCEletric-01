@@ -932,10 +932,10 @@ teste('pranchas: sem responsável técnico saem como estudo preliminar; com nome
         return { sem, avisoModal, avisoModalOk, com, prox, nomeProjeto: state.projetoAtual.nome };
     });
     assert.deepEqual(errosNovos(), []);
-    assert.equal(r.sem.folhas, 6);
-    assert.equal(r.sem.marcas, 6);
+    assert.equal(r.sem.folhas, 7);          // planta, elétrica, implantação, 3D, quadro, materiais e memorial
+    assert.equal(r.sem.marcas, 7);
     assert.match(r.sem.carimbo, /RESP\. TÉCNICO: não informado — estudo preliminar/);
-    assert.match(r.sem.carimbo, /FOLHA: 01 \/ 06/);
+    assert.match(r.sem.carimbo, /FOLHA: 01 \/ 07/);
     assert.ok(r.sem.aviso);
     assert.equal(r.sem.eng, false);                                          // o nome genérico não aparece mais
     assert.match(r.avisoModal, /ESTUDO PRELIMINAR/);
@@ -1084,7 +1084,7 @@ teste('carga inicial: three.js e SheetJS só quando usados (pranchas com a maque
             await imprimirPranchas(null);
             await new Promise(r => setTimeout(r, 400));
             window.print = imprimirOriginal;
-            const folha3d = document.querySelectorAll('#containerPranchasImpressaoCompleta .folha-prancha-abnt')[2];
+            const folha3d = document.querySelector('#containerPranchasImpressaoCompleta .folha-prancha-abnt[data-aba="visualizacao3d"]');
             const img = folha3d && folha3d.querySelector('img');
             const temWebGL = !!document.createElement('canvas').getContext('webgl');
             return { impressoes, three: typeof THREE, orbit: typeof THREE !== 'undefined' && !!THREE.OrbitControls, temWebGL,
@@ -1125,7 +1125,7 @@ teste('carga inicial: three.js e SheetJS só quando usados (pranchas com a maque
         // com a cópia local (libs/xlsx.full.min.js, SheetJS 0.20.2): planilha de verdade, com todas as abas
         const fs = require('fs');
         const [download] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exportarParaExcel())]);
-        assert.equal(download.suggestedFilename(), 'Projeto_Eletrico_MultiPavimentos_NBR5410.xlsx');
+        assert.equal(download.suggestedFilename(), 'Projeto_Eletrico_Casa_terrea_3_quartos_com_suite_e_garagem.xlsx');
         const bytes = fs.readFileSync(await download.path());
         assert.equal(bytes.subarray(0, 2).toString('latin1'), 'PK', 'o .xlsx é um arquivo zip');
         const planilha = await p.evaluate(b64 => {
@@ -1757,6 +1757,162 @@ teste('origem autorizada: fora dos endereços da lista, aviso fixo e marca "cóp
         assert.ok(r.marcas.length > 0 && r.marcas.every(m => m === 'CÓPIA NÃO AUTORIZADA'));
         assert.equal(r.dxf, true);
         assert.match(r.sobre, /não autorizada/);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+});
+
+teste('pranchas: planta e unifilar de cada pavimento em escala verdadeira, sem mexer no projeto aberto', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        selecionarTemplateNovoProjeto('sobrado_3suites'); confirmarIniciarNovoProjeto();
+        const foto = () => JSON.stringify([state.comodos, state.pontosEletricos, state.transicoes, state.escadas, state.qdtPos, state.prumadaPos,
+            state.alimentacaoExterna, state.terreno, state.escala, state.pavimentoAtivoId, state.estiloInstalacoes]);
+        const antes = foto();
+        gerarPranchasImpressao();
+        const c = document.getElementById('containerPranchasImpressaoCompleta');
+        const folhas = [...c.querySelectorAll('.folha-prancha-abnt')];
+        const figuras = [...c.querySelectorAll('.figura-prancha')].map(f => {
+            const img = f.querySelector('img');
+            return { pav: f.closest('.folha-prancha-abnt').dataset.pavimento, aba: f.closest('.folha-prancha-abnt').dataset.aba, escala: Number(f.dataset.escala),
+                larguraMm: parseFloat(img.style.width), alturaMm: parseFloat(img.style.height), png: img.src.startsWith('data:image/png') && img.src.length > 3000 };
+        });
+        const medidas = {};
+        ['terreo', 'superior'].forEach(p => {
+            const cs = state.comodos.filter(k => k.pavimentoId === p), e = state.escala;
+            medidas[p] = { w: (Math.max(...cs.map(k => k.x + k.largura * e)) - Math.min(...cs.map(k => k.x))) / e, h: (Math.max(...cs.map(k => k.y + k.comprimento * e)) - Math.min(...cs.map(k => k.y))) / e };
+        });
+        const texto = c.textContent;
+        return { igual: antes === foto(), abas: folhas.map(f => [f.dataset.aba, f.dataset.pavimento || ''].join(':')), figuras, medidas,
+            quadro: /Quadro geral — trifásico, disjuntor geral 3P \d+ A/.test(texto), circuitos: c.querySelectorAll('.folha-prancha-abnt[data-aba="alimentador"] tbody tr').length, total: state.circuitosCalculados.length };
+    });
+    assert.ok(r.igual, 'gerar as pranchas não pode mover nem redimensionar o projeto');
+    assert.deepEqual(r.abas, ['planta:terreo', 'planta:superior', 'instalacoes:terreo', 'instalacoes:superior', 'visualizacao3d:', 'alimentador:', 'materiais:', 'duvidas:']);
+    r.figuras.forEach(f => {
+        assert.ok(f.png, 'figura desenhada');
+        assert.ok([20, 25, 50, 75, 100, 125, 200, 250, 500].includes(f.escala), `escala normalizada: 1:${f.escala}`);
+        assert.ok(f.larguraMm <= 190 && f.alturaMm <= 260, `${f.larguraMm} × ${f.alturaMm} mm cabe no A4`);
+    });
+    // a imagem tem o tamanho do pavimento na escala do carimbo (mais a margem das cotas)
+    ['terreo', 'superior'].forEach(p => {
+        const f = r.figuras.find(x => x.pav === p && x.aba === 'instalacoes'), m = r.medidas[p];
+        const sobraW = f.larguraMm * f.escala / 1000 - m.w, sobraH = f.alturaMm * f.escala / 1000 - m.h;
+        assert.ok(sobraW >= 0 && sobraW < 4 && sobraH >= 0 && sobraH < 4, `${p}: margens de ${sobraW.toFixed(2)} e ${sobraH.toFixed(2)} m`);
+    });
+    assert.ok(r.quadro);
+    assert.equal(r.circuitos, r.total);
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('modelos: o quadro não fica em cima de porta nem de escada', async () => {
+    const r = await app.pagina.evaluate(async () => {
+        const ruins = [];
+        for (const id of ModelosProjeto.ORDEM.filter(m => m !== 'em_branco')) {
+            selecionarTemplateNovoProjeto(id); confirmarIniciarNovoProjeto();
+            const e = state.escala, q = state.qdtPos, cx = q.x + q.w / 2, cy = q.y + q.h / 2;
+            state.transicoes.filter(t => t.pavimentoId === 'terreo').forEach(t => {
+                const [hw, hh] = t.orientacao === 'V' ? [0.1, 0.4] : [0.4, 0.1];           // vão de 0,80 m
+                if (Math.abs(t.x - cx) < (0.56 + hw) * e && Math.abs(t.y - cy) < (0.32 + hh) * e) ruins.push(id);
+            });
+        }
+        return ruins;
+    });
+    assert.deepEqual(r, []);
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('atalhos: Ctrl+S salva em qualquer aba; Delete e letras só mexem no desenho nas abas de desenho', async () => {
+    const p = app.pagina;
+    await p.evaluate(() => { selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto(); trocarAba('materiais'); });
+    const antes = await p.evaluate(() => {
+        state.pontoSelecionadoId = state.pontosEletricos[0].id;
+        return { pontos: state.pontosEletricos.length, copias: (state.checkpoints || []).length };
+    });
+    await p.locator('body').press('Delete');
+    await p.locator('body').press('t');
+    assert.equal(await p.evaluate(() => state.pontosEletricos.length), antes.pontos, 'Delete na lista de materiais não apaga ponto');
+    await p.locator('body').press('Control+s');
+    await p.waitForFunction(() => /salvo neste navegador|pasta "projetos\/"/.test(document.body.textContent));
+    await p.evaluate(() => { state.pontoSelecionadoId = null; trocarAba('planta'); });
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('preços: Cancelar desfaz o que foi digitado e Salvar aplica ao orçamento', async () => {
+    const r = await app.pagina.evaluate(() => {
+        selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto();
+        const total = () => Math.round(state.quantitativoMateriaisDetalhado.reduce((s, m) => s + m.subtotal, 0) * 100) / 100;
+        const inicial = total();
+        const digitar = v => { abrirModalPrecosManuais(); trocarSubAbaModalPrecos('cabos'); const i = document.querySelector('#corpoTabelaInputsCabos input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+        digitar('99'); const durante = total();
+        fecharModalPrecosManuais(); const cancelado = total();
+        digitar('99'); salvarPrecosManuaisModal(); const salvo = total();
+        const fonte = state.tabelaPrecos.fonteAtual;
+        restaurarPrecosPadraoModal(); recalcularOrcamentoComPrecos();
+        return { inicial, durante, cancelado, salvo, fonte, volta: total() };
+    });
+    assert.ok(r.durante > r.inicial);
+    assert.equal(r.cancelado, r.inicial);
+    assert.equal(r.salvo, r.durante);
+    assert.match(r.fonte, /Manuais/);
+    assert.equal(r.volta, r.inicial);
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('dica do cabo mostra o circuito, a bitola e o disjuntor calculados; pendência avisa o IDR menor que o geral', async () => {
+    const r = await app.pagina.evaluate(() => {
+        selecionarTemplateNovoProjeto('sobrado_3suites'); confirmarIniciarNovoProjeto();
+        const cabos = obterCabosVirtuaisInstalacoes(state).filter(c => /^C\d+ — /.test(c.circuito));
+        const errados = cabos.filter(c => {
+            const circ = state.circuitosCalculados.find(k => `C${k.num} — ${k.nome}` === c.circuito);
+            return !circ || !c.detalhes.includes(String(circ.cabo).replace('.', ',')) || !c.detalhes.includes(`disjuntor ${circ.disjuntor} A`);
+        });
+        const q = state.quadros[0], idr = q.planoIdr.idrs[0];
+        return { cabos: cabos.length, errados: errados.length, idr: idr.corrente, geral: q.inGeral, aviso: coletarPendenciasProjeto().some(p => /Dispositivo DR/.test(p.titulo)) };
+    });
+    assert.ok(r.cabos > 20);
+    assert.equal(r.errados, 0);
+    assert.equal(r.aviso, r.idr < r.geral);
+    assert.deepEqual(errosNovos(), []);
+});
+
+teste('projeto de exemplo da primeira abertura: casa dentro dos recuos, andar de cima apoiado e quadro numa parede livre', async () => {
+    const novo = await abrirApp();
+    try {
+        const r = await novo.pagina.evaluate(() => {
+            const e = state.escala, t = state.terreno, q = state.qdtPos;
+            const ret = c => ({ x0: (c.x - t.x) / e, y0: (c.y - t.y) / e, x1: (c.x - t.x) / e + c.largura, y1: (c.y - t.y) / e + c.comprimento });
+            const terreo = state.comodos.filter(c => c.pavimentoId === 'terreo').map(ret), superior = state.comodos.filter(c => c.pavimentoId === 'superior').map(ret);
+            const foraDoRecuo = terreo.filter(c => c.x0 < t.recuoLateral - 0.01 || c.x1 > t.largura - t.recuoLateral + 0.01 || c.y0 < t.recuoFundos - 0.01 || c.y1 > t.comprimento - t.recuoFrontal + 0.01).length;
+            const areaApoiada = s => terreo.reduce((a, c) => a + Math.max(0, Math.min(s.x1, c.x1) - Math.max(s.x0, c.x0)) * Math.max(0, Math.min(s.y1, c.y1) - Math.max(s.y0, c.y0)), 0) / ((s.x1 - s.x0) * (s.y1 - s.y0));
+            const dentro = state.comodos.find(c => c.pavimentoId === 'terreo' && q.x >= c.x && q.x + q.w <= c.x + c.largura * e && q.y >= c.y && q.y + q.h <= c.y + c.comprimento * e);
+            return { foraDoRecuo, apoio: Math.min(...superior.map(areaApoiada)), quadro: dentro && dentro.nome, sistema: coletarPendenciasProjeto().filter(p => /Padrão de entrada precisa/.test(p.titulo)).length,
+                naoConformes: state.circuitosCalculados.filter(c => !c.conforme).length };
+        });
+        assert.deepEqual(r, { foraDoRecuo: 0, apoio: 1, quadro: 'Sala de Estar', sistema: 0, naoConformes: 0 });
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+});
+
+teste('prancha de automação: uma planta por pavimento em fundo branco e nomes do sistema cabeado', async () => {
+    const novo = await abrirApp();
+    try {
+        const r = await novo.pagina.evaluate(async () => {
+            selecionarTemplateNovoProjeto('sobrado_3suites'); confirmarIniciarNovoProjeto();
+            alterarAutomacao('incluir', true);
+            const aut = calcularAutomacao();
+            const caixa = document.createElement('div');
+            caixa.innerHTML = htmlPranchaAutomacao(aut, '');
+            const imgs = [...caixa.querySelectorAll('img')];
+            await Promise.all(imgs.map(i => i.decode()));
+            const cv = document.createElement('canvas'); cv.width = 4; cv.height = 4;
+            const ctx = cv.getContext('2d'); ctx.drawImage(imgs[0], 0, 0);
+            return { cabeada: aut.cabeada, plantas: imgs.map(i => i.alt), canto: [...ctx.getImageData(1, 1, 1, 1).data].slice(0, 3), atrasDoInterruptor: caixa.textContent.includes('atrás do interruptor') };
+        });
+        assert.equal(r.plantas.length, 2);
+        assert.deepEqual(r.canto, [255, 255, 255]);
+        assert.equal(r.atrasDoInterruptor, !r.cabeada);
         assert.deepEqual(novo.erros, []);
     } finally {
         await novo.navegador.close();

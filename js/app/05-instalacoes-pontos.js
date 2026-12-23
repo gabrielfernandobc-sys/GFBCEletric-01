@@ -221,13 +221,13 @@
 
                 // 3. Curvas de Eletrodutos
                 if (state.ferramentaInstalacoes === 'curvas_eletroduto') {
-                    for (let circNum in state.eletrodutoWaypoints) {
-                        const wps = state.eletrodutoWaypoints[circNum] || [];
+                    for (const c of comodosAndar) {               // só as curvas do andar mostrado
+                        const wps = state.eletrodutoWaypoints[c.id] || [];
                         for (let i = 0; i < wps.length; i++) {
                             const wp = wps[i];
                             const dist = Math.sqrt(Math.pow(mx - wp.x, 2) + Math.pow(my - wp.y, 2));
                             if (dist <= 12) {
-                                state.arrastandoInstalacoes = { tipo: 'waypoint', circNum: parseInt(circNum, 10), index: i };
+                                state.arrastandoInstalacoes = { tipo: 'waypoint', comodoId: c.id, index: i };
                                 state.offsetArrasto = { x: mx - wp.x, y: my - wp.y };
                                 return;
                             }
@@ -237,12 +237,11 @@
                     const qdtCx = state.qdtPos.x + state.qdtPos.w / 2;
                     const qdtCy = state.qdtPos.y + state.qdtPos.h / 2;
 
-                    comodosAndar.forEach((c, idx) => {
+                    for (const c of comodosAndar) {
                         const luzX = c.x + (c.largura * state.escala) / 2;
                         const luzY = c.y + (c.comprimento * state.escala) / 2;
-                        const circNum = idx + 1;
 
-                        const wps = state.eletrodutoWaypoints[circNum] || [];
+                        const wps = state.eletrodutoWaypoints[c.id] || [];
                         const pontosRota = [{ x: qdtCx, y: qdtCy }, ...wps, { x: luzX, y: luzY }];
 
                         for (let s = 0; s < pontosRota.length - 1; s++) {
@@ -250,16 +249,16 @@
                             const p2 = pontosRota[s + 1];
                             const distSeg = distPontoParaSegmento(mx, my, p1.x, p1.y, p2.x, p2.y);
                             if (distSeg <= 15) {
-                                if (!state.eletrodutoWaypoints[circNum]) state.eletrodutoWaypoints[circNum] = [];
-                                state.eletrodutoWaypoints[circNum].splice(s, 0, { x: mx, y: my });
-                                state.arrastandoInstalacoes = { tipo: 'waypoint', circNum, index: s };
+                                if (!state.eletrodutoWaypoints[c.id]) state.eletrodutoWaypoints[c.id] = [];
+                                state.eletrodutoWaypoints[c.id].splice(s, 0, { x: mx, y: my });
+                                state.arrastandoInstalacoes = { tipo: 'waypoint', comodoId: c.id, index: s };
                                 state.offsetArrasto = { x: 0, y: 0 };
                                 desenharInstalacoes();
                                 atualizarTabelas();
                                 return;
                             }
                         }
-                    });
+                    }
                 }
             
                 // Clicou com botão esquerdo no espaço vazio: mover livremente a representação (Pan)
@@ -321,8 +320,8 @@
                         if (tooltip) {
                             const tit = document.getElementById('tooltipInstalacoesTitulo');
                             const sub = document.getElementById('tooltipInstalacoesSub');
-                            if (tit) tit.innerHTML = `⚡ ${caboHover.nome}`;
-                            if (sub) sub.innerHTML = `<span class="font-mono text-cyan-300 font-bold">${caboHover.circuito}</span> • ${caboHover.detalhes}`;
+                            if (tit) tit.textContent = `⚡ ${caboHover.nome}`;
+                            if (sub) sub.innerHTML = `<span class="font-mono text-cyan-300 font-bold">${escHtml(caboHover.circuito)}</span> • ${escHtml(caboHover.detalhes)}`;
                             tooltip.style.left = Math.min(rect.width - 270, Math.max(10, e.clientX - rect.left + 16)) + 'px';
                             tooltip.style.top = Math.min(rect.height - 70, Math.max(10, e.clientY - rect.top + 16)) + 'px';
                             tooltip.classList.remove('hidden');
@@ -496,7 +495,7 @@
                         desenharInstalacoes();
                     }
                 } else if (arr.tipo === 'waypoint') {
-                    const wp = state.eletrodutoWaypoints[arr.circNum][arr.index];
+                    const wp = (state.eletrodutoWaypoints[arr.comodoId] || [])[arr.index];
                     if (wp) {
                         wp.x = mx - state.offsetArrasto.x;
                         wp.y = my - state.offsetArrasto.y;
@@ -611,6 +610,27 @@
             desenharInstalacoes();
         }
 
+        /**
+         * Lugar de um ponto novo: a luz no centro do cômodo (ou no vão mais livre, se já houver luz);
+         * os demais na parede, no trecho mais distante dos pontos que já existem.
+         */
+        function posicaoParaPontoNovo(c, tipo) {
+            const w = c.largura * state.escala, h = c.comprimento * state.escala, r = recuoDaParede(c);
+            const outros = state.pontosEletricos.filter(p => p.comodoId === c.id && (tipo !== 'ILUM' || p.tipo === 'ILUM'));
+            const candidatos = [];
+            if (tipo === 'ILUM') {
+                [0.5, 0.25, 0.75].forEach(fx => [0.5, 0.25, 0.75].forEach(fy => candidatos.push({ x: c.x + w * fx, y: c.y + h * fy })));
+            } else {
+                for (let i = 1; i < 12; i++) {
+                    const f = i / 12, x = c.x + r + (w - 2 * r) * f, y = c.y + r + (h - 2 * r) * f;
+                    candidatos.push({ x, y: c.y + h - r }, { x: c.x + w - r, y }, { x, y: c.y + r }, { x: c.x + r, y });
+                }
+            }
+            if (!outros.length) return candidatos[0];
+            const folga = q => Math.min(...outros.map(p => Math.hypot(p.x - q.x, p.y - q.y)));
+            return candidatos.reduce((a, b) => (folga(b) > folga(a) + 1e-6 ? b : a));
+        }
+
         // MODAL DE PONTOS ELÉTRICOS
         let pontoEmEdicaoModal = null;
 
@@ -644,27 +664,15 @@
                     }
                 } else {
                     const comodosAndar = state.comodos.filter(c => c.pavimentoId === state.pavimentoAtivoId);
-                    let comodo = comodosAndar[0];
+                    const selComodo = document.getElementById('selModalPontoComodo');
+                    const comodo = comodosAndar.find(c => String(c.id) === (selComodo && selComodo.value)) || comodosAndar[0];
                     if (!comodo) {
                         alert('Cadastre um cômodo primeiro neste pavimento para adicionar pontos elétricos!');
                         fecharModalPonto();
                         return;
                     }
 
-                    let posX = comodo.x + (comodo.largura * state.escala) / 2;
-                    let posY = comodo.y + (comodo.comprimento * state.escala) / 2;
-
-                    if (tipo === 'ILUM') {
-                        const luzesExistentes = state.pontosEletricos.filter(p => p.comodoId === comodo.id && p.tipo === 'ILUM');
-                        if (luzesExistentes.length > 0) {
-                            posX += (luzesExistentes.length % 2 === 0 ? 30 : -30);
-                            posY += (luzesExistentes.length > 1 ? 30 : -30);
-                        }
-                    } else {
-                        const m = 25;
-                        posX = comodo.x + m + Math.random() * Math.max(20, (comodo.largura * state.escala - m * 2));
-                        posY = comodo.y + m + Math.random() * Math.max(20, (comodo.comprimento * state.escala - m * 2));
-                    }
+                    const { x: posX, y: posY } = posicaoParaPontoNovo(comodo, tipo);
 
                     state.pontosEletricos.push({
                         id: 'pt_' + tipo.toLowerCase() + '_' + Date.now(),
@@ -728,11 +736,24 @@
                 selAltura.value = 'baixa';
             }
 
-            // o ponto novo entra no primeiro cômodo do pavimento (ver o submit do formulário)
-            const comodoNovo = state.comodos.find(c => c.pavimentoId === state.pavimentoAtivoId) || null;
+            // cômodo do ponto novo: o do ponto selecionado no desenho ou o primeiro do andar; dá para trocar
+            const comodosAndar = state.comodos.filter(c => c.pavimentoId === state.pavimentoAtivoId);
+            const selecionado = state.pontosEletricos.find(p => p.id === state.pontoSelecionadoId);
+            const comodoNovo = comodosAndar.find(c => selecionado && c.id === selecionado.comodoId) || comodosAndar[0] || null;
+            const selComodo = document.getElementById('selModalPontoComodo');
+            if (selComodo) {
+                selComodo.innerHTML = comodosAndar.map(c => `<option value="${textoSeguro(c.id)}">${textoSeguro(c.nome)}</option>`).join('');
+                if (comodoNovo) selComodo.value = String(comodoNovo.id);
+            }
+            document.getElementById('boxModalPontoComodo').classList.toggle('hidden', !comodosAndar.length);
             if (typeof atualizarDestinoTomadaModal === 'function') atualizarDestinoTomadaModal(tipoPadrao, comodoNovo, '');
             document.getElementById('btnModalExcluirPonto').classList.add('hidden');
             document.getElementById('modalPontoEletrico').classList.remove('hidden');
+        }
+
+        function aoMudarComodoPontoModal(id) {
+            const c = state.comodos.find(x => String(x.id) === String(id)) || null;
+            atualizarDestinoTomadaModal(document.getElementById('selModalPontoTipo').value, c, '');
         }
 
         function abrirModalPontoEdicao(pt) {
@@ -747,6 +768,7 @@
             document.getElementById('selModalPontoAltura').value = pt.altura || (pt.tipo === 'ILUM' ? 'teto' : 'media');
             const comodoPt = state.comodos.find(c => String(c.id) === String(pt.comodoId)) || null;
             if (typeof atualizarDestinoTomadaModal === 'function') atualizarDestinoTomadaModal(pt.tipo, comodoPt, pt.destino || '');
+            document.getElementById('boxModalPontoComodo').classList.add('hidden');
             document.getElementById('btnModalExcluirPonto').classList.remove('hidden');
             document.getElementById('modalPontoEletrico').classList.remove('hidden');
         }

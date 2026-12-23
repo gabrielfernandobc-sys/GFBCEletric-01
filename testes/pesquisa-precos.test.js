@@ -15,6 +15,11 @@ test('consultas de busca por tipo de material', () => {
     assert.equal(P.montarConsulta(cabo10), 'cabo flexível 10mm 750v rolo 100m');
     assert.equal(P.montarConsulta(eletroduto), 'eletroduto corrugado reforçado 3/4 rolo 50m');
     assert.equal(P.montarConsulta(disjuntor), 'Disjuntor Termomagnético Bipolar Curva C 25 A');
+    // a sensibilidade do IDR faz parte da busca e nenhuma consulta termina em "ou", "/" ou preposição
+    const un = item => P.montarConsulta({ categoriaId: 'protecao', unidade: 'un', item });
+    assert.equal(un('Interruptor Diferencial Residual (IDR) Tetrapolar 63 A - 30 mA - Tipo AC'), 'Interruptor Diferencial Residual Tetrapolar 63 A 30 mA Tipo AC');
+    assert.equal(un('Dispositivo de Proteção contra Surtos (DPS) 275V / 20kA ou 45kA Classe II'), 'Dispositivo de Proteção contra Surtos 275V Classe II');
+    assert.equal(un('Plafon LED de Sobrepor / Embutir Quadrado 18W / 24W Bivolt'), 'Plafon LED de Sobrepor Quadrado 18W Bivolt');
 });
 
 test('links de busca das lojas trazem a consulta codificada', () => {

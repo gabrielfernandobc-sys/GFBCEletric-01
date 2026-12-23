@@ -68,6 +68,7 @@
     /** Condutores de um circuito no eletroduto (sem o de proteção, que é um só por trecho). */
     function condutoresCircuito(num, polos) {
         if (polos === '3P') return [{ tipo: 'F', circ: num }, { tipo: 'F', circ: num }, { tipo: 'F', circ: num }, { tipo: 'N', circ: num }];
+        if (polos === '2P+N') return [{ tipo: 'F', circ: num }, { tipo: 'F', circ: num }, { tipo: 'N', circ: num }];
         return polos === '2P' ? [{ tipo: 'F', circ: num }, { tipo: 'F', circ: num }] : [{ tipo: 'F', circ: num }, { tipo: 'N', circ: num }];
     }
 
@@ -76,6 +77,23 @@
         // proteção (um só por eletroduto) e cabo de barramento por último
         const chave = c => c.tipo === 'T' ? Infinity : (c.tipo === 'B' ? Number.MAX_SAFE_INTEGER : (c.circ || 0));
         return lista.slice().sort((a, b) => (chave(a) - chave(b)) || (ordem[a.tipo] - ordem[b.tipo]));
+    }
+
+    /**
+     * Ordem das tomadas em sequência: dando a volta no cômodo pelas paredes, com o corte no maior vão
+     * (assim o eletroduto não atravessa o cômodo de um lado para o outro).
+     */
+    function ordenarPelaParede(tomadas, centro) {
+        const volta = tomadas.map(t => ({ t, ang: Math.atan2(t.y - centro.y, t.x - centro.x) })).sort((a, b) => a.ang - b.ang).map(o => o.t);
+        let corte = 0, maior = -1;
+        volta.forEach((t, i) => {
+            const ant = volta[(i + volta.length - 1) % volta.length];
+            const vao = Math.abs(t.x - ant.x) + Math.abs(t.y - ant.y);
+            if (vao > maior + 1e-9) { maior = vao; corte = i; }
+        });
+        const seq = volta.slice(corte).concat(volta.slice(0, corte));
+        const ult = seq[seq.length - 1];
+        return (ult.x + ult.y) < (seq[0].x + seq[0].y) ? seq.reverse() : seq;
     }
 
     /**
@@ -88,7 +106,7 @@
      * @param {string} p.letra                     comando padrão do cômodo ("a", "b"...)
      * @param {number} p.circIlum                  circuito de iluminação do cômodo
      * @param {Object} p.circPorPonto              circuito de cada ponto (atribuirCircuitos)
-     * @param {Object} p.polosPorCircuito          '1P' | '2P' por número de circuito
+     * @param {Object} p.polosPorCircuito          '1P' | '2P' | '2P+N' | '3P' por número de circuito
      * @param {boolean} p.encadearTugs             tomadas ligadas em sequência (true) ou radiais
      * @param {Set|Array} [p.interruptoresComNeutro] ids dos interruptores inteligentes (exigem neutro na caixa)
      * @param {Set|Array} [p.interruptoresBarramento] ids dos interruptores que viraram pulsadores de automação
@@ -96,7 +114,8 @@
      * @param {boolean}   [p.luzPorAtuador]    a luz do cômodo é comandada pelo atuador do painel: o trecho
      *                     quadro → luminária leva o retorno vindo do atuador no lugar da fase
      * @param {string}    [p.rotuloBarramento] 'KNX', 'RS-485' ou 'Comando 24 V'
-     * @returns {Array<{tipo, de, para, via?, condutores, pontoId?}>}
+     * @param {number}    [p.toleranciaLuz] ponto de luz a menos disso do centro é a luminária principal (px; padrão 10)
+     * @returns {Array<{tipo, de, para, via?, condutores, pontoId?, circuitoPonto?}>}
      */
     function montarTrechosComodo(p) {
         const trechos = [];
@@ -107,7 +126,8 @@
         const L = p.circIlum;
 
         const interr = pontos.filter(pt => pt.tipo === 'INTERRUPTOR');
-        const luzesExtras = pontos.filter(pt => pt.tipo === 'ILUM' && Math.hypot(pt.x - luz.x, pt.y - luz.y) > 10);
+        const tolLuz = p.toleranciaLuz > 0 ? p.toleranciaLuz : 10;
+        const luzesExtras = pontos.filter(pt => pt.tipo === 'ILUM' && Math.hypot(pt.x - luz.x, pt.y - luz.y) > tolLuz);
         const tugs = pontos.filter(pt => pt.tipo === 'TUG');
         const tues = pontos.filter(pt => pt.tipo === 'TUE');
         const letraDe = pt => (pt && pt.comando) || p.letra || 'a';
@@ -136,19 +156,19 @@
         // tomadas de uso geral
         if (tugs.length) {
             if (p.encadearTugs && tugs.length > 1) {
-                const seq = tugs.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y));
+                const seq = ordenarPelaParede(tugs, luz);
                 let anterior = luz;
                 seq.forEach((t, i) => {
                     // circuitos que seguem a partir deste trecho (este ponto e os seguintes)
                     const circs = [...new Set(seq.slice(i).map(circDe).filter(n => n != null))];
                     const cond = [].concat(...circs.map(n => condutoresCircuito(n, polos[n])), [{ tipo: 'T' }]);
-                    trechos.push({ tipo: 'tug', de: anterior, para: t, pontoId: t.id, condutores: cond });
+                    trechos.push({ tipo: 'tug', de: anterior, para: t, pontoId: t.id, circuitoPonto: circDe(t), condutores: cond });
                     anterior = t;
                 });
             } else {
                 tugs.forEach(t => {
                     const n = circDe(t);
-                    trechos.push({ tipo: 'tug', de: luz, para: t, pontoId: t.id,
+                    trechos.push({ tipo: 'tug', de: luz, para: t, pontoId: t.id, circuitoPonto: n,
                         condutores: [].concat(n != null ? condutoresCircuito(n, polos[n]) : [], [{ tipo: 'T' }]) });
                 });
             }
@@ -156,7 +176,7 @@
         // tomadas de uso específico: circuito próprio
         tues.forEach(t => {
             const n = circDe(t);
-            trechos.push({ tipo: 'tue', de: luz, para: t, pontoId: t.id,
+            trechos.push({ tipo: 'tue', de: luz, para: t, pontoId: t.id, circuitoPonto: n,
                 condutores: [].concat(n != null ? condutoresCircuito(n, polos[n]) : [], [{ tipo: 'T' }]) });
         });
 
@@ -208,7 +228,7 @@
     }
 
     return Object.freeze({
-        atribuirCircuitos, montarTrechosComodo, condutoresCircuito, ehThreeWay,
+        atribuirCircuitos, montarTrechosComodo, ordenarPelaParede, condutoresCircuito, ehThreeWay,
         curva, pontoNaCurva, amostrarCurva, rotuloCircuitos
     });
 });

@@ -12,7 +12,7 @@
             const partes = [
                 `I<sub>b</sub> ${fmt(c.ibVal.toFixed(1))} A ≤ I<sub>n</sub> ${c.disjuntor} A ≤ I<sub>z</sub> ${fmt((c.izCorrigida || 0).toFixed(1))} A ` +
                     `(Tab. ${c.isolacao === 'epr' ? 37 : 36} B1 × FCA ${fmt((c.fca || 1).toFixed(2))} × FCT ${fmt((c.fct || 1).toFixed(2))})`,
-                `ΔV ${fmt(c.deltaVPct.toFixed(1))}% em ${Math.round(c.ehManual ? c.rota : (c.distanciaCritica || c.rota))} m (item 6.2.7: ≤ 4%; método ${c.metodoQueda === 'detalhado' ? 'detalhado' : 'simplificado'})`,
+                `ΔV ${fmt(c.deltaVPct.toFixed(1))}% em ${Math.round(c.distanciaCritica || c.rota)} m (item 6.2.7: ≤ 4%; método ${c.metodoQueda === 'detalhado' ? 'detalhado' : 'simplificado'})`,
                 `Seção mín. ${fmt(secMin)} mm² (Tab. 47)`,
                 `PE ${fmt(c.secaoPE || c.secaoMm2)} mm² (Tab. 58)`
             ];
@@ -102,7 +102,7 @@
         }
 
         // =====================================================================
-        // CENTRAL DE IMPRESSÃO & EXPORTAÇÃO PDF DAS 6 FOLHAS DO PROJETO ABNT
+        // CENTRAL DE IMPRESSÃO & EXPORTAÇÃO PDF DAS PRANCHAS DO PROJETO
         // =====================================================================
         function abrirModalImpressaoPDF() {
             const modal = document.getElementById('modalImpressaoPDF');
@@ -136,17 +136,15 @@
             const alertas = circs.filter(c => c.alertas && c.alertas.length).map(c => `C${c.num}: ${c.alertas.join(' ')}`);
             return `<p style="margin: 0 0 4px 0;">Critérios: seção mínima da Tabela 47 (1,5 mm² iluminação; 2,5 mm² força); disjuntor = menor corrente nominal comercial ≥ I<sub>b</sub>;
                     seção = menor que atende I<sub>n</sub> ≤ I<sub>z</sub> × FCA × FCT (Tabela ${iso.id === 'epr' ? 37 : 36}, método B1, cobre/${iso.rotulo}, 2 condutores carregados) e queda de tensão ≤ 4% (item 6.2.7).
-                    Premissas deste projeto: rede ${redeAtivaProjeto().rotulo}; ${p.circuitosAgrupados} circuito(s) por eletroduto → FCA ${fmt(fca, 2)} (Tabela 42); ${p.temperaturaAmbiente} °C → FCT ${fmt(fct, 2)} (Tabela 40).
+                    Premissas deste projeto: rede ${redeAtivaProjeto().rotulo}; ${p.circuitosAgrupados} circuito(s) por eletroduto → FCA ${fmt(fca, 2)} (Tabela 42)${p.tueEletrodutoProprio !== false ? '; TUEs de 25 A ou mais em eletroduto próprio (FCA 1,00)' : ''}; ${p.temperaturaAmbiente} °C → FCT ${fmt(fct, 2)} (Tabela 40).
                     ${textoMetodoQuedaNBR()} Correntes e quedas comparadas com 2 casas decimais. Condutor de proteção (PE) pela Tabela 58.</p>
                 <table style="width: 100%; border-collapse: collapse; font-size: 7.5pt; margin: 4px 0 6px 0;">
-                    <thead><tr style="background: #f1f5f9;"><th ${td}>Bitola</th><th ${td}>I<sub>z</sub> Tab. 36</th><th ${td}>I<sub>z</sub> corrigida</th><th ${td}>PE</th><th ${td}>Circuitos (disjuntor)</th></tr></thead>
+                    <thead><tr style="background: #f1f5f9;"><th ${td}>Bitola</th><th ${td}>I<sub>z</sub> Tab. ${iso.id === 'epr' ? 37 : 36}</th><th ${td}>I<sub>z</sub> corrigida</th><th ${td}>PE</th><th ${td}>Circuitos (disjuntor)</th></tr></thead>
                     <tbody>${linhas}</tbody>
                 </table>
                 ${alertas.length ? `<p style="margin: 0 0 6px 0; color: #b91c1c;"><strong>Atenção:</strong> ${alertas.join(' • ')}</p>` : ''}`;
         }
 
-        // Prancha correspondente à aba aberta (Planta → 01 ... Guia NBR → 06)
-        const _PRANCHA_POR_ABA = { planta: 0, instalacoes: 1, visualizacao3d: 2, alimentador: 3, materiais: 4, duvidas: 5 };
 
         /** Espera o motor 3D (até `limiteMs`) para a imagem da maquete sair na prancha 03. */
         async function aguardarMotor3DParaPrancha(limiteMs = 8000) {
@@ -158,16 +156,19 @@
             }
         }
 
-        async function imprimirPranchas(somenteIndice) {
+        /** Imprime todas as pranchas ou só as da `aba` indicada (na planta e nas instalações, a do pavimento aberto). */
+        async function imprimirPranchas(aba) {
             fecharModalImpressaoPDF();
             document.body.classList.remove('imprimindo-proposta');      // as pranchas nunca saem escondidas pela proposta
-            const soUmaFolha = somenteIndice !== null && somenteIndice !== undefined;
-            if (!soUmaFolha || somenteIndice === _PRANCHA_POR_ABA.visualizacao3d) await aguardarMotor3DParaPrancha();
+            if (!aba || aba === 'visualizacao3d') await aguardarMotor3DParaPrancha();
             if (!gerarPranchasImpressao()) { window.print(); return; }
             const container = document.getElementById('containerPranchasImpressaoCompleta');
-            const folhas = container.querySelectorAll('.folha-prancha-abnt');
-            folhas.forEach((f, i) => f.classList.toggle('folha-atual', somenteIndice === i));
-            container.classList.toggle('so-folha-atual', somenteIndice !== null && somenteIndice !== undefined);
+            const folhas = [...container.querySelectorAll('.folha-prancha-abnt')];
+            const daAba = folhas.filter(f => f.dataset.aba === aba);
+            const doAndar = daAba.filter(f => !f.dataset.pavimento || f.dataset.pavimento === state.pavimentoAtivoId);
+            const escolhidas = doAndar.length ? doAndar : daAba;       // aba sem prancha própria (Arquivos) → todas
+            folhas.forEach(f => f.classList.toggle('folha-atual', escolhidas.includes(f)));
+            container.classList.toggle('so-folha-atual', escolhidas.length > 0);
             const limpar = () => {
                 container.classList.remove('so-folha-atual');
                 folhas.forEach(f => f.classList.remove('folha-atual'));
@@ -178,21 +179,132 @@
         }
 
         function imprimirApenasFolhaAtual() {
-            const idx = _PRANCHA_POR_ABA[state.abaAtiva];
-            imprimirPranchas(idx === undefined ? null : idx);   // aba sem prancha própria (Arquivos) → todas
+            imprimirPranchas(state.abaAtiva);
         }
 
         function imprimirTodasFolhasProjeto() {
             imprimirPranchas(null);
         }
 
-        // Monta as 6 pranchas ABNT no container de impressão (não imprime)
+        // Área útil (mm) para o desenho em cada papel, já sem margens, cabeçalho, barra de escala e carimbo
+        const _AREA_PRANCHA = {
+            A4: { paisagem: [262, 122], retrato: [176, 204] },
+            A3: { paisagem: [386, 206], retrato: [262, 324] }
+        };
+        const _ESCALAS_PRANCHA = [20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 5000];
+        const _PX_POR_MM = 96 / 25.4;
+
+        function papelDasPranchas() {
+            const sel = document.getElementById('selPdfPapel');
+            return sel && _AREA_PRANCHA[sel.value] ? sel.value : 'A4';
+        }
+
+        /** Menor escala comercial (1:n) em que `w × h` metros cabem na área (mm); null se nenhuma. */
+        function escalaQueCabe(w, h, area) {
+            return _ESCALAS_PRANCHA.find(n => w * 1000 / n <= area[0] && h * 1000 / n <= area[1]) || null;
+        }
+
+        /** Retângulo (m) da construção num pavimento, com folga para as cotas e o quadro. */
+        function recorteDoPavimento(pavId) {
+            const e = state.escala || 35;
+            const caixas = (state.comodos || []).filter(c => c.pavimentoId === pavId).map(c => [c.x / e, c.y / e, c.x / e + c.largura, c.y / e + c.comprimento]);
+            if (!caixas.length) return null;
+            const q = state.qdtPos;
+            if (q) caixas.push([(q.x + q.w / 2) / e - 0.4, (q.y + q.h / 2) / e - 0.4, (q.x + q.w / 2) / e + 0.4, (q.y + q.h / 2) / e + 0.4]);
+            const x = Math.min(...caixas.map(c => c[0])) - 1, y = Math.min(...caixas.map(c => c[1])) - 1;
+            return { x, y, w: Math.max(...caixas.map(c => c[2])) + 0.6 - x, h: Math.max(...caixas.map(c => c[3])) + 0.6 - y };
+        }
+
+        /** Retângulo (m) do lote com o passeio; null sem lote. */
+        function recorteDoLote() {
+            const t = state.terreno, e = state.escala || 35;
+            if (!t || !t.ativo) return null;
+            const a = state.alimentacaoExterna;
+            const base = Math.max(t.y / e + t.comprimento + 2, a ? (a.y + a.h) / e : 0);
+            return { x: t.x / e - 1, y: t.y / e - 0.5, w: t.largura + 2, h: base - t.y / e + 2 };
+        }
+
+        /** Orientação e escala do papel para um recorte: a folha em que o desenho sai maior. */
+        function enquadrarNoPapel(recorte, papel) {
+            const opcoes = ['paisagem', 'retrato'].map(orientacao => ({ orientacao, area: _AREA_PRANCHA[papel][orientacao], escala: escalaQueCabe(recorte.w, recorte.h, _AREA_PRANCHA[papel][orientacao]) }))
+                .filter(o => o.escala);
+            return opcoes.sort((a, b) => a.escala - b.escala)[0] || { orientacao: 'paisagem', area: _AREA_PRANCHA[papel].paisagem, escala: 5000 };
+        }
+
+        /** Figura em escala: o desenho em milímetros, o título com a escala e a barra para conferir a impressão. */
+        function figuraEmEscala(tipo, pavId, recorte, escala, titulo) {
+            const mm = m => (m * 1000 / escala).toFixed(1);
+            const src = imagemDoPavimento({ tipo, pavId, recorte, pxPorMetro: 1000 / escala * _PX_POR_MM });
+            const barra = [1, 2, 5, 10, 20, 50].find(m => m * 1000 / escala >= 20) || 50;
+            return `<figure class="figura-prancha" data-escala="${escala}" style="margin: 0; flex: none; text-align: left; break-inside: avoid;">
+                <img src="${src}" alt="${escHtml(titulo)}" style="display: block; width: ${mm(recorte.w)}mm; height: ${mm(recorte.h)}mm; max-width: none;">
+                <figcaption style="display: flex; align-items: flex-end; gap: 10px; margin-top: 2mm; font-size: 8pt; color: #0f172a;">
+                    <strong style="white-space: nowrap;">${escHtml(titulo)} — 1:${escala}</strong>
+                    <span class="barra-escala" style="flex: none; width: ${mm(barra)}mm; border: 1px solid #0f172a; border-top: 0; height: 1.6mm; box-sizing: border-box;"></span><span style="white-space: nowrap;">${barra} m</span>
+                </figcaption>
+            </figure>`;
+        }
+
+        /** Legenda do unifilar: os mesmos símbolos da aba Instalações. */
+        function legendaUnifilarParaImpressao() {
+            const itens = [...document.querySelectorAll('#legendaUnifilar svg')].map(svg => {
+                const copia = svg.cloneNode(true);
+                const rotulo = [...svg.parentElement.childNodes].filter(n => n !== svg).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+                copia.removeAttribute('class');
+                copia.setAttribute('width', '34');
+                copia.setAttribute('height', '14');
+                return `<span style="display: inline-flex; align-items: center; gap: 3px;">${copia.outerHTML}${escHtml(rotulo)}</span>`;
+            });
+            return `<div class="legenda-prancha" style="display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 7pt; color: #0f172a; border: 1px solid #cbd5e1; padding: 3px 6px; margin-top: 2mm;">
+                ${itens.join('')}<span>O número junto aos traços é o circuito do quadro.</span></div>`;
+        }
+
+        /** Dados de cada quadro (geral, alimentador, DR, DPS, módulos) e os seus circuitos. */
+        /** Texto de cada quadro (geral, alimentador, DR, DPS e módulos) e do ramal do centro de medição, para a prancha e o memorial. */
+        function descreverQuadros() {
+            const fmt = (v, d = 1) => Number(v).toFixed(d).replace('.', ',');
+            const bitola = s => fmt(s, s % 1 ? 1 : 0) + ' mm²';
+            const polos = { monofasico: '1P', bifasico: '2P', trifasico: '3P' }, nomeSistema = { monofasico: 'monofásico', bifasico: 'bifásico', trifasico: 'trifásico' };
+            const nFases = { monofasico: 1, bifasico: 2, trifasico: 3 };
+            const cabos = (a, sistema) => `${nFases[sistema] || 1}F + N ${bitola(a.secao)} + PE ${bitola(a.secaoPE)}`;
+            const r = state.ramalColetivo;
+            const quadros = (state.quadros || []).map(q => {
+                const idrs = (q.planoIdr && q.planoIdr.idrs) || [], a = q.alimentador;
+                return {
+                    nome: q.nome, sistema: nomeSistema[q.sistema] || q.sistema, geral: `${polos[q.sistema] || ''} ${q.inGeral} A`.trim(),
+                    alimentador: a ? `${cabos(a, q.sistema)}, ${fmt(q.distancia)} m, ΔV ${fmt(a.quedaPct)}%` : '',
+                    dr: idrs.length ? idrs.map(d => `${d.polos} ${d.corrente} A / ${d.sensibilidade} mA tipo ${d.tipo} (${d.nome})`).join('; ')
+                        : (state.esquemaAterramento !== 'TN-C' && state.tipoConfigIdr === 'ddr_individual' ? 'DDR em cada circuito' : 'sem DR'),
+                    dps: `${q.numDps || 0} classe II`,
+                    modulos: `${q.modulosCaixa} módulos (${q.modulosUsados} usados, ${q.modulosReserva} de reserva)`,
+                    avisos: ((q.planoIdr && q.planoIdr.alertas) || []).concat((a && a.alertas) || []), circuitos: q.circuitos
+                };
+            });
+            return { quadros, ramal: r ? { geral: `${polos[r.sistema] || ''} ${r.inGeral} A`.trim(), cabos: `${cabos(r, r.sistema)}, ${fmt(r.distancia)} m` } : null };
+        }
+
+        function htmlQuadrosParaImpressao() {
+            const th = t => `<th style="padding: 5px; border: 1px solid #334155;">${t}</th>`;
+            const { quadros, ramal } = descreverQuadros();
+            const linhaRamal = ramal ? `<p class="resumo-quadro" style="font-size: 8pt; margin: 0 0 6px;"><strong>Centro de medição:</strong> disjuntor geral ${ramal.geral} • ramal ${ramal.cabos}.</p>` : '';
+            return linhaRamal + quadros.map(q => `<div style="margin-bottom: 8px;">
+                    <p class="resumo-quadro" style="font-size: 8pt; margin: 0 0 4px; line-height: 1.5;"><strong>${escHtml(q.nome)}</strong> — ${q.sistema}, disjuntor geral ${q.geral}${q.alimentador ? ` • alimentador ${q.alimentador}` : ''}<br>
+                        DR: ${escHtml(q.dr)} • DPS: ${q.dps} • quadro de ${q.modulos}${q.avisos.length ? `<br><span style="color: #b91c1c;"><strong>Atenção:</strong> ${escHtml(q.avisos.join(' '))}</span>` : ''}</p>
+                    <table style="width: 100%; font-size: 8pt; border-collapse: collapse; text-align: left;">
+                        <thead><tr style="background: #0f172a; color: #ffffff;">${['Circ.', 'Descrição', 'Tipo', 'Potência', 'Tensão', 'Fase', 'Ib (A)', 'Disjuntor', 'Bitola', 'ΔV', 'Proteção DR'].map(th).join('')}</tr></thead>
+                        <tbody>${gerarLinhasTabelaPdfCircuitos(q.circuitos)}</tbody>
+                    </table></div>`).join('');
+        }
+
+        // Monta as pranchas no container de impressão (não imprime): uma planta e um projeto elétrico por
+        // pavimento, maquete, quadros, materiais, memorial e, quando incluída, a automação
         function gerarPranchasImpressao() {
             const modal = document.getElementById('modalImpressaoPDF');
             if (modal) modal.classList.add('hidden');
 
             const container = document.getElementById('containerPranchasImpressaoCompleta');
             if (!container) return false;
+            if (!state.circuitosCalculados || state.circuitosCalculados.length === 0) atualizarTabelas();
 
             const campoObra = document.getElementById('txtPdfNomeObra');
             const nomeObra = textoSeguro((campoObra && campoObra.value.trim()) || (state.projetoAtual && state.projetoAtual.nome) || 'Projeto Elétrico Residencial NBR 5410');
@@ -202,8 +314,6 @@
             const assinado = typeof Termos !== 'undefined' && Termos.responsavelCompleto(resp);
             const projetista = assinado ? textoSeguro(Termos.textoResponsavel(resp)) : '<span style="color:#b91c1c;font-weight:700;">não informado — estudo preliminar</span>';
             const documentoResp = assinado && resp.documento ? textoSeguro(resp.documento) : '';
-            const temAutomacaoPrancha = !!((typeof obterResultadoAutomacao === 'function') && obterResultadoAutomacao());
-            const totalFolhas = temAutomacaoPrancha ? 7 : 6;
             // licença conferida de novo nesta saída (js/app/25-licenca.js): marca d'água e "Licenciado para"
             const licencaPranchas = (typeof conferirLicencaParaSaida === 'function') ? conferirLicencaParaSaida() : { rodape: '', marcaDagua: '' };
             // demanda e fonte dos fatores (norma conferida ou valor de referência) no quadro de cargas
@@ -214,241 +324,132 @@
                 ? `<p class="aviso-prancha">${escHtml(Termos.AVISO_PRANCHA)}${licencaPranchas.rodape ? ` <strong class="licenciado-para">${escHtml(licencaPranchas.rodape)}.</strong>` : ''}</p>` : '';
             // Identidade do escritório (js/app/21-escritorio-proposta.js): logotipo e nome no título das folhas
             const cabEscritorio = (typeof cabecalhoEscritorioHtml === 'function') ? cabecalhoEscritorioHtml({ alturaLogo: 40, tamanhoNome: '13pt' }) : null;
-            const tituloPrancha = cabEscritorio || '<h1 style="font-size: 16pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>';
+            const tituloPrancha = cabEscritorio || '<h1 style="font-size: 14pt; font-weight: 900; margin: 0; color: #0f172a;">PRO-ELÉTRICA CAD NBR 5410</h1>';
             const perfilEsc = (typeof obterPerfilEscritorio === 'function') ? obterPerfilEscritorio() : {};
             const empresaCarimbo = perfilEsc.nomeEmpresa ? escHtml([perfilEsc.nomeEmpresa, perfilEsc.documento, perfilEsc.telefone].filter(Boolean).join(' — ')) : '';
-            /** Carimbo técnico ABNT de cada folha (antes repetido em cada prancha, com o total fixo em 6). */
-            const carimboPrancha = (folha, margem) => `
-                    <div class="carimbo-tecnico" style="margin-top: ${margem || 15}px; padding: 10px; display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: 10px; font-size: 8pt;">
-                        <div><strong>OBRA:</strong> ${nomeObra}</div>
-                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}${documentoResp ? `<br><strong>ART/TRT:</strong> ${documentoResp}` : ''}${empresaCarimbo ? `<br><strong>EMPRESA:</strong> ${empresaCarimbo}` : ''}</div>
-                        <div><strong>DATA:</strong> ${dataHoje}</div>
-                        <div><strong>FOLHA:</strong> ${folha} / ${String(totalFolhas).padStart(2, '0')}</div>
-                    </div>
-                    ${avisoPrancha}`;
 
-            // Captura imagens dos canvas ativos
-            const cadCanvas = document.getElementById('cadCanvas');
-            const instCanvas = document.getElementById('instalacoesCanvas');
-            const dataUrlCad = cadCanvas ? cadCanvas.toDataURL('image/png') : '';
-            const dataUrlInst = instCanvas ? instCanvas.toDataURL('image/png') : '';
+            const papel = papelDasPranchas();
+            const pavimentos = (state.pavimentos || []).filter(p => (state.comodos || []).some(c => c.pavimentoId === p.id));
+            const nomePav = p => String(p.nome || p.id).toUpperCase();
+            const folhas = [];               // { aba, pavId, cor, titulo, direita, orientacao, corpo }
 
+            // PLANTAS BAIXAS, com o lote na folha do primeiro pavimento (ou em folha própria, se não couber ao lado)
+            const lote = recorteDoLote();
+            pavimentos.forEach((pav, i) => {
+                const recorte = recorteDoPavimento(pav.id), f = enquadrarNoPapel(recorte, papel);
+                const largura = recorte.w * 1000 / f.escala;
+                let implantacao = '', loteAParte = null;
+                if (i === 0 && lote) {
+                    const n = escalaQueCabe(lote.w, lote.h, [f.area[0] - largura - 8, f.area[1]]);
+                    if (n && n <= 500) implantacao = figuraEmEscala('implantacao', pav.id, lote, n, 'IMPLANTAÇÃO');
+                    else loteAParte = enquadrarNoPapel(lote, papel);
+                }
+                folhas.push({ aba: 'planta', pavId: pav.id, cor: '#475569', titulo: `PLANTA BAIXA — ${nomePav(pav)}`, orientacao: f.orientacao,
+                    direita: `ESCALA 1:${f.escala} (${papel}) • MEDIDAS EM METROS`,
+                    corpo: `<div style="display: flex; gap: 8mm; align-items: flex-end; justify-content: center; margin: 4mm 0;">${figuraEmEscala('arquitetura', pav.id, recorte, f.escala, `PLANTA — ${nomePav(pav)}`)}${implantacao}</div>` });
+                if (loteAParte) folhas.push({ aba: 'planta', pavId: pav.id, cor: '#475569', titulo: 'IMPLANTAÇÃO NO LOTE E ENTRADA DE ENERGIA', orientacao: loteAParte.orientacao,
+                    direita: `ESCALA 1:${loteAParte.escala} (${papel})`, corpo: `<div style="display: flex; justify-content: center; margin: 4mm 0;">${figuraEmEscala('implantacao', pav.id, lote, loteAParte.escala, 'IMPLANTAÇÃO')}</div>` });
+            });
+            // PROJETO ELÉTRICO (diagrama unifilar NBR 5444) de cada pavimento
+            pavimentos.forEach(pav => {
+                const recorte = recorteDoPavimento(pav.id), f = enquadrarNoPapel(recorte, papel);
+                folhas.push({ aba: 'instalacoes', pavId: pav.id, cor: '#059669', titulo: `INSTALAÇÕES ELÉTRICAS — ${nomePav(pav)}`, orientacao: f.orientacao,
+                    direita: `ESCALA 1:${f.escala} (${papel}) • SIMBOLOGIA NBR 5444`,
+                    corpo: `<div style="display: flex; justify-content: center; margin: 3mm 0 0;">${figuraEmEscala('eletrica', pav.id, recorte, f.escala, `UNIFILAR — ${nomePav(pav)}`)}</div>${legendaUnifilarParaImpressao()}` });
+            });
+
+            // MAQUETE 3D: a cena só é montada quando a aba 3D é aberta; garante que exista e renderiza um quadro antes da captura
             let dataUrl3d = '';
             if (state.renderer3d && state.renderer3d.domElement) {
                 try {
-                    // A cena só é montada quando a aba 3D é aberta; garante que exista e
-                    // renderiza um quadro antes da captura (senão a prancha sai vazia)
                     if (typeof reconstruirCena3D === 'function') reconstruirCena3D(true);
-                    if (state.scene3d && state.camera3d) state.renderer3d.render(state.scene3d, state.camera3d);
+                    // no papel, fundo branco e sem a malha; a cena da tela volta como estava
+                    const cena = state.scene3d, fundo = cena && cena.background, malha = state.gridHelper3D, malhaVisivel = malha && malha.visible;
+                    if (cena) cena.background = new THREE.Color(0xffffff);
+                    if (malha) malha.visible = false;
+                    if (cena && state.camera3d) state.renderer3d.render(cena, state.camera3d);
                     dataUrl3d = state.renderer3d.domElement.toDataURL('image/png');
+                    if (cena) cena.background = fundo;
+                    if (malha) malha.visible = malhaVisivel;
+                    if (cena && state.camera3d) state.renderer3d.render(cena, state.camera3d);
                 } catch(e) {
                     console.log("3D snapshot catch:", e);
                 }
             }
+            folhas.push({ aba: 'visualizacao3d', cor: '#2563eb', titulo: 'MAQUETE 3D E PRUMADAS', direita: 'PERSPECTIVA — SEM ESCALA',
+                corpo: `<div style="text-align: center; margin: 15px 0;">${dataUrl3d
+                    ? `<img src="${dataUrl3d}" alt="Maquete 3D" style="max-width: 100%; max-height: 130mm; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 4px;">`
+                    : '<p style="padding: 40px; background: #f1f5f9; border-radius: 8px;">Imagem 3D indisponível: abra a aba da maquete 3D antes de imprimir.</p>'}</div>` });
 
-            if (!state.circuitosCalculados || state.circuitosCalculados.length === 0) atualizarTabelas();
             // Carga instalada = soma das potências dos circuitos do QDT (mesmo valor da aba QDT)
             const totalPot = (state.circuitosCalculados || []).reduce((s, c) => s + (Number(c.potVal) || 0), 0);
+            folhas.push({ aba: 'alimentador', cor: '#d97706', titulo: 'QUADRO DE CARGAS E PROTEÇÃO', direita: `CARGA INSTALADA: ${(totalPot / 1000).toFixed(2).replace('.', ',')} kVA`,
+                corpo: `<div style="margin: 10px 0;">${htmlQuadrosParaImpressao()}</div>
+                    ${demandaPrancha && demandaPrancha.fatores ? `<p class="demanda-prancha" style="font-size: 8pt; margin: 4px 0 0;"><strong>DEMANDA PROVÁVEL: ${demandaPrancha.demandaTotalkVA.toFixed(2).replace('.', ',')} kVA</strong> — ${escHtml(demandaPrancha.concessionaria.nome)}, categoria ${escHtml(demandaPrancha.categoriaAtend.id)} (${escHtml(demandaPrancha.categoriaAtend.disj)}). Fatores de demanda: ${escHtml(demandaPrancha.fatores.resumo)}.</p>` : ''}` });
 
-            // GERA AS 6 PRANCHAS ABNT
-            container.innerHTML = `
-                <!-- ==================== FOLHA 01: PLANTA BAIXA ARQUITETÔNICA CAD 2D ==================== -->
-                <div class="folha-prancha-abnt">${marcaPreliminar}
-                    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            ${tituloPrancha}
-                            <p style="font-size: 9pt; margin: 0; color: #475569;">PRANCHA 01/${String(totalFolhas).padStart(2, '0')} — PLANTA BAIXA ARQUITETÔNICA & AMBIENTES</p>
-                        </div>
-                        <div style="text-align: right; font-size: 8pt; font-family: monospace;">
-                            <span>ESCALA: 1:50</span> • <span>SISTEMA: CAD 2D VETORIAL</span>
-                        </div>
-                    </div>
-
-                    <div style="text-align: center; margin: 15px 0;">
-                        ${dataUrlCad ? `<img src="${dataUrlCad}" style="max-width: 100%; max-height: 520px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 4px;" />` : '<p>Planta Baixa CAD</p>'}
-                    </div>
-
-                    ${carimboPrancha('01', 15)}
-                </div>
-
-                <!-- ==================== FOLHA 02: PROJETO ELÉTRICO 2D & ELETRODUTOS ==================== -->
-                <div class="folha-prancha-abnt">${marcaPreliminar}
-                    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            ${tituloPrancha}
-                            <p style="font-size: 9pt; margin: 0; color: #059669;">PRANCHA 02/${String(totalFolhas).padStart(2, '0')} — INSTALAÇÕES ELÉTRICAS: TUG, TUE, ILUMINAÇÃO & ELETRODUTOS</p>
-                        </div>
-                        <div style="text-align: right; font-size: 8pt; font-family: monospace;">
-                            <span>ROTEAMENTO: NBR 5410 / NBR 5444</span>
-                        </div>
-                    </div>
-
-                    <div style="text-align: center; margin: 10px 0;">
-                        ${dataUrlInst ? `<img src="${dataUrlInst}" style="max-width: 100%; max-height: 480px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 4px;" />` : '<p>Planta Elétrica</p>'}
-                    </div>
-
-                    <div style="display: flex; gap: 15px; font-size: 8pt; background: #f1f5f9; padding: 6px; border-radius: 4px; margin-top: 6px;">
-                        <span><strong>LEGENDA:</strong></span>
-                        <span style="color: #059669;">● TUG (#10b981)</span>
-                        <span style="color: #2563eb;">■ TUE (#3b82f6)</span>
-                        <span style="color: #d97706;">💡 Iluminação (#f59e0b)</span>
-                        <span style="color: #7c3aed;">〰 Retorno (#a855f7)</span>
-                        <span style="color: #0284c7;">-- Eletroduto Teto</span>
-                        <span style="color: #ea580c;">-·- Eletroduto Chão / Mesclado</span>
-                    </div>
-
-                    ${carimboPrancha('02', 10)}
-                </div>
-
-                <!-- ==================== FOLHA 03: MAQUETE 3D BIM & PRUMADAS VERTICAIS ==================== -->
-                <div class="folha-prancha-abnt">${marcaPreliminar}
-                    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            ${tituloPrancha}
-                            <p style="font-size: 9pt; margin: 0; color: #2563eb;">PRANCHA 03/${String(totalFolhas).padStart(2, '0')} — MODELO 3D BIM, ISOMÉTRICO & PRUMADAS VERTICAIS</p>
-                        </div>
-                        <div style="text-align: right; font-size: 8pt; font-family: monospace;">
-                            <span>WEBGL RENDERER</span> • <span>COORDINATES Z/Y EXACT</span>
-                        </div>
-                    </div>
-
-                    <div style="text-align: center; margin: 15px 0;">
-                        ${dataUrl3d ? `<img src="${dataUrl3d}" style="max-width: 100%; max-height: 520px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 4px;" />` : '<p style="padding: 40px; background: #f1f5f9; border-radius: 8px;">Visualização Tridimensional BIM Renderizada</p>'}
-                    </div>
-
-                    ${carimboPrancha('03', 15)}
-                </div>
-
-                <!-- ==================== FOLHA 04: QUADRO DE DISTRIBUIÇÃO & DISJUNTORES ==================== -->
-                <div class="folha-prancha-abnt">${marcaPreliminar}
-                    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            ${tituloPrancha}
-                            <p style="font-size: 9pt; margin: 0; color: #d97706;">PRANCHA 04/${String(totalFolhas).padStart(2, '0')} — QUADRO DE CARGAS & DIAGRAMA DE DISJUNTORES (QDT DIN)</p>
-                        </div>
-                        <div style="text-align: right; font-size: 8pt; font-family: monospace;">
-                            <span>CARGA INSTALADA: ${(totalPot/1000).toFixed(2).replace('.', ',')} kVA</span>
-                        </div>
-                    </div>
-
-                    <div style="margin: 15px 0; overflow-x: auto;">
+            const thMat = t => `<th style="padding: 6px; border: 1px solid #334155;">${t}</th>`;
+            folhas.push({ aba: 'materiais', cor: '#7c3aed', titulo: 'LISTA DE MATERIAIS E ORÇAMENTO', direita: 'QUANTIDADES COM A SOBRA DE COMPRA',
+                corpo: `<div style="margin: 10px 0;">
                         <table style="width: 100%; font-size: 8pt; border-collapse: collapse; text-align: left;">
-                            <thead>
-                                <tr style="background: #0f172a; color: #ffffff;">
-                                    <th style="padding: 6px; border: 1px solid #334155;">Circ.</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Descrição</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Tipo</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Potência</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Tensão</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Ib (A)</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Disjuntor</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Bitola</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Proteção DR</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${gerarLinhasTabelaPdfCircuitos()}
-                            </tbody>
-                        </table>
-                    </div>
-                    ${demandaPrancha && demandaPrancha.fatores ? `<p class="demanda-prancha" style="font-size: 8pt; margin: 4px 0 0;"><strong>DEMANDA PROVÁVEL: ${demandaPrancha.demandaTotalkVA.toFixed(2).replace('.', ',')} kVA</strong> — ${escHtml(demandaPrancha.concessionaria.nome)}, categoria ${escHtml(demandaPrancha.categoriaAtend.id)} (${escHtml(demandaPrancha.categoriaAtend.disj)}). Fatores de demanda: ${escHtml(demandaPrancha.fatores.resumo)}.</p>` : ''}
-
-                    ${carimboPrancha('04', 15)}
-                </div>
-
-                <!-- ==================== FOLHA 05: LISTA QUANTITATIVA DE MATERIAIS ==================== -->
-                <div class="folha-prancha-abnt">${marcaPreliminar}
-                    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            ${tituloPrancha}
-                            <p style="font-size: 9pt; margin: 0; color: #7c3aed;">PRANCHA 05/${String(totalFolhas).padStart(2, '0')} — MEMORIAL QUANTITATIVO DE MATERIAIS & COMPONENTES</p>
-                        </div>
-                        <div style="text-align: right; font-size: 8pt; font-family: monospace;">
-                            <span>LISTA DE COMPRAS & ORÇAMENTO</span>
-                        </div>
-                    </div>
-
-                    <div style="margin: 15px 0; overflow-x: auto;">
-                        <table style="width: 100%; font-size: 8pt; border-collapse: collapse; text-align: left;">
-                            <thead>
-                                <tr style="background: #0f172a; color: #ffffff;">
-                                    <th style="padding: 6px; border: 1px solid #334155;">Categoria</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Descrição do Material</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Especificação Técnica</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Quantidade</th>
-                                    <th style="padding: 6px; border: 1px solid #334155;">Unidade</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${gerarLinhasTabelaPdfMateriais()}
-                            </tbody>
+                            <thead><tr style="background: #0f172a; color: #ffffff;">${['Categoria', 'Descrição do material', 'Especificação técnica', 'Quantidade', 'Unidade'].map(thMat).join('')}</tr></thead>
+                            <tbody>${gerarLinhasTabelaPdfMateriais()}</tbody>
                         </table>
                         ${typeof htmlMaoDeObraParaImpressao === 'function' ? htmlMaoDeObraParaImpressao() : ''}
-                    </div>
+                    </div>` });
 
-                    ${carimboPrancha('05', 15)}
-                </div>
-
-                <!-- ==================== FOLHA 06: MEMORIAL DE CÁLCULO & JUSTIFICATIVAS NBR 5410 ==================== -->
-                <div class="folha-prancha-abnt">${marcaPreliminar}
-                    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            ${tituloPrancha}
-                            <p style="font-size: 9pt; margin: 0; color: #be123c;">PRANCHA 06/${String(totalFolhas).padStart(2, '0')} — MEMORIAL DE CÁLCULO & JUSTIFICATIVA TÉCNICA DAS BITOLAS</p>
-                        </div>
-                        <div style="text-align: right; font-size: 8pt; font-family: monospace;">
-                            <span>CONFORMIDADE LEGAL ABNT NBR 5410</span>
-                        </div>
-                    </div>
-
-                    <div style="font-size: 8pt; line-height: 1.5; color: #1e293b; space-y-2;">
-                        <h4 style="font-size: 9pt; font-weight: bold; margin: 8px 0 4px 0; color: #0f172a;">1. JUSTIFICATIVA TÉCNICA DAS BITOLAS ADOTADAS</h4>
+            const h4 = t => `<h4 style="font-size: 9pt; font-weight: bold; margin: 8px 0 4px 0; color: #0f172a;">${t}</h4>`;
+            folhas.push({ aba: 'duvidas', cor: '#be123c', titulo: 'MEMORIAL DE CÁLCULO E JUSTIFICATIVA DAS BITOLAS', direita: 'CRITÉRIOS: ABNT NBR 5410:2004',
+                corpo: `<div style="font-size: 8pt; line-height: 1.5; color: #1e293b;">
+                        ${h4('1. JUSTIFICATIVA TÉCNICA DAS BITOLAS ADOTADAS')}
                         ${htmlJustificativaBitolasImpressao()}
-
-                        <h4 style="font-size: 9pt; font-weight: bold; margin: 8px 0 4px 0; color: #0f172a;">2. PADRÃO OBRIGATÓRIO DE CORES DOS CONDUTORES (ITEM 6.1.5.3)</h4>
+                        ${h4('2. CORES DOS CONDUTORES (ITEM 6.1.5.3)')}
                         <p style="margin: 0 0 6px 0;">
-                            • <strong>Neutro</strong>: Azul-Claro exclusivo.<br>
-                            • <strong>Proteção (Terra)</strong>: Verde ou Verde-Amarelo exclusivo.<br>
-                            • <strong>Fase</strong>: Preto, Vermelho, Marrom, Branco ou Cinza.<br>
-                            • <strong>Retorno de Lâmpada</strong>: Amarelo (distinto de neutro e terra).
+                            • <strong>Neutro</strong>: azul-claro, exclusivo do neutro.<br>
+                            • <strong>Proteção (terra)</strong>: verde ou verde-amarelo, exclusivo da proteção.<br>
+                            • <strong>Fase</strong>: preto, vermelho, branco ou cinza (escolha deste projeto; a norma aceita outras cores).<br>
+                            • <strong>Retorno de lâmpada</strong>: amarelo, com o condutor de proteção em verde. Se a proteção for verde-amarela, use outra cor no retorno para não confundir.
                         </p>
-
-                        <h4 style="font-size: 9pt; font-weight: bold; margin: 8px 0 4px 0; color: #0f172a;">3. OCUPAÇÃO DE ELETRODUTOS & PROTEÇÃO DR</h4>
+                        ${h4('3. OCUPAÇÃO DE ELETRODUTOS E PROTEÇÃO DR')}
                         <p style="margin: 0 0 6px 0;">
-                            • <strong>Taxa de Ocupação (Item 6.2.11.1.6)</strong>: soma das áreas externas dos condutores ≤ 53% (1 condutor), 31% (2) ou 40% (3 ou mais) da área interna do eletroduto; diâmetro calculado por circuito${state.trechoAgrupadoNBR ? ` e no trecho com os circuitos agrupados (${state.trechoAgrupadoNBR.rotulo})` : ''}.<br>
-                            • <strong>Dispositivo DR 30mA (Item 5.1.3.2)</strong>: Obrigatório em todos os circuitos de áreas molhadas e tomadas externas.
+                            • <strong>Taxa de ocupação (item 6.2.11.1.6)</strong>: soma das áreas externas dos condutores ≤ 53% (1 condutor), 31% (2) ou 40% (3 ou mais) da área interna do eletroduto; diâmetro calculado por circuito${state.trechoAgrupadoNBR ? ` e no trecho com os circuitos agrupados (${state.trechoAgrupadoNBR.rotulo})` : ''}.<br>
+                            • <strong>Dispositivo DR 30 mA (item 5.1.3.2)</strong>: obrigatório nos circuitos de áreas molhadas, tomadas internas que alimentem áreas externas e tomadas externas.
                         </p>
-                    </div>
+                    </div>` });
 
-                    ${carimboPrancha('06', 15)}
-                </div>
-            `;
-
-            // PRANCHA 07: AUTOMAÇÃO RESIDENCIAL (só quando incluída no projeto)
+            // AUTOMAÇÃO RESIDENCIAL (só quando incluída no projeto)
             const autom = (typeof obterResultadoAutomacao === 'function') ? obterResultadoAutomacao() : null;
             if (autom && typeof htmlPranchaAutomacao === 'function') {
-                container.innerHTML = container.innerHTML.replace(/(<strong>FOLHA:<\/strong> \d{2}) \/ 06/g, '$1 / 07');
-                container.insertAdjacentHTML('beforeend', `
-                <div class="folha-prancha-abnt">${marcaPreliminar}
-                    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            ${tituloPrancha}
-                            <p style="font-size: 9pt; margin: 0; color: #475569;">PRANCHA 07/07 — AUTOMAÇÃO RESIDENCIAL (${escHtml(autom.tec.nome)})</p>
-                        </div>
-                        <div style="text-align: right; font-size: 8pt; font-family: monospace;"><span>${autom.dispositivos.length} DISPOSITIVOS</span></div>
-                    </div>
-                    ${htmlPranchaAutomacao(autom, '')}
-                    ${carimboPrancha('07', 15)}
-                </div>`);
+                folhas.push({ aba: 'automacao', cor: '#475569', titulo: `AUTOMAÇÃO RESIDENCIAL (${escHtml(autom.tec.nome)})`, direita: `${autom.dispositivos.length} DISPOSITIVOS`, corpo: htmlPranchaAutomacao(autom, '') });
             }
 
+            const total = String(folhas.length).padStart(2, '0');
+            container.dataset.papel = papel;
+            container.innerHTML = folhas.map((f, i) => {
+                const num = String(i + 1).padStart(2, '0');
+                return `<div class="folha-prancha-abnt folha-${papel.toLowerCase()}-${f.orientacao || 'paisagem'}" data-aba="${f.aba}"${f.pavId ? ` data-pavimento="${escHtml(f.pavId)}"` : ''}>${marcaPreliminar}
+                    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                        <div>
+                            ${tituloPrancha}
+                            <p style="font-size: 9pt; margin: 0; color: ${f.cor};">PRANCHA ${num}/${total} — ${f.titulo}</p>
+                        </div>
+                        <div style="text-align: right; font-size: 8pt; font-family: monospace;">${f.direita}</div>
+                    </div>
+                    ${f.corpo}
+                    <div class="carimbo-tecnico" style="margin-top: 10px; padding: 8px; display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: 10px; font-size: 8pt; break-inside: avoid;">
+                        <div><strong>OBRA:</strong> ${nomeObra}</div>
+                        <div><strong>RESP. TÉCNICO:</strong> ${projetista}${documentoResp ? `<br><strong>ART/TRT:</strong> ${documentoResp}` : ''}${empresaCarimbo ? `<br><strong>EMPRESA:</strong> ${empresaCarimbo}` : ''}</div>
+                        <div><strong>DATA:</strong> ${dataHoje}</div>
+                        <div><strong>FOLHA:</strong> ${num} / ${total}</div>
+                    </div>
+                    ${avisoPrancha}
+                </div>`;
+            }).join('');
             return true;
         }
 
-        function gerarLinhasTabelaPdfCircuitos() {
-            if (!state.circuitosCalculados || state.circuitosCalculados.length === 0) atualizarTabelas();
+        function gerarLinhasTabelaPdfCircuitos(circuitos) {
             let html = '';
-            (state.circuitosCalculados || []).forEach(c => {
+            (circuitos || []).forEach(c => {
                 const rotulo = c.tipo === 'Iluminação' ? 'ILUM' : c.tipo;
                 const obrigatorio = c.idrTag && c.idrTag.includes('Obrigatório');
                 const alerta = (c.alertas && c.alertas.length)
@@ -459,9 +460,11 @@
                     <td style="padding: 5px;">${rotulo}</td>
                     <td style="padding: 5px;">${c.pot}</td>
                     <td style="padding: 5px;">${c.polos === '3P' ? '3F ' : ''}${c.tensao} V</td>
-                    <td style="padding: 5px;">${c.ibVal.toFixed(1)} A</td>
-                    <td style="padding: 5px;">DJ ${c.disjuntor}A</td>
-                    <td style="padding: 5px; font-weight: bold;">${c.cabo.replace('.', ',')}</td>
+                    <td style="padding: 5px;">${c.fase || ''}</td>
+                    <td style="padding: 5px;">${c.ibVal.toFixed(1).replace('.', ',')}</td>
+                    <td style="padding: 5px; white-space: nowrap;">${c.polos || ''} ${c.curva || ''} ${c.disjuntor} A</td>
+                    <td style="padding: 5px; font-weight: bold; white-space: nowrap;">${c.cabo.replace('.', ',')}</td>
+                    <td style="padding: 5px;">${c.deltaVPct.toFixed(1).replace('.', ',')}%</td>
                     <td style="padding: 5px; color: ${obrigatorio ? '#dc2626' : '#059669'}; font-weight: bold;">${c.idrTag}</td>
                 </tr>`;
             });
@@ -469,55 +472,17 @@
         }
 
         function gerarLinhasTabelaPdfMateriais() {
-            let html = '';
-            const mats = (state && Array.isArray(state.quantitativoMateriaisDetalhado) && state.quantitativoMateriaisDetalhado.length > 0)
-                ? state.quantitativoMateriaisDetalhado
-                : null;
-
-            if (mats) {
-                mats.forEach(it => {
-                    const unidDesc = it.unidade === 'm' ? 'metros' : (it.unidade === 'un' ? 'unidades' : (it.unidade || 'un'));
-                    html += `<tr style="border-bottom: 1px solid #e2e8f0;">
-                        <td style="padding: 5px; font-weight: bold;">${it.categoria || ''}</td>
-                        <td style="padding: 5px;">${it.item || ''}</td>
-                        <td style="padding: 5px; color: #475569;">${it.especificacao || ''}</td>
+            const mats = state.quantitativoMateriaisDetalhado || [];
+            if (!mats.length) return '<tr><td colspan="5" style="padding: 10px; text-align: center; color: #475569;">Nenhum material: lance os cômodos e os pontos elétricos na planta.</td></tr>';
+            const unidades = { m: 'metros', un: 'unidades' };
+            return mats.map(it => `<tr style="border-bottom: 1px solid #e2e8f0;">
+                        <td style="padding: 5px; font-weight: bold;">${escHtml(it.categoria || '')}</td>
+                        <td style="padding: 5px;">${escHtml(it.item || '')}</td>
+                        <td style="padding: 5px; color: #475569;">${escHtml(it.especificacao || '')}</td>
                         <td style="padding: 5px; font-weight: bold; text-align: right;">${it.qtdTotal || it.qtdCalculada || 0}</td>
-                        <td style="padding: 5px;">${unidDesc}</td>
-                    </tr>`;
-                });
-                return html;
-            }
-
-            const itens = [
-                ['Condutores', 'Cabo Flexível de Cobre 750V 1,5 mm²', 'Isolação PVC 70°C Amarelo/Azul (Iluminação)', '150', 'metros'],
-                ['Condutores', 'Cabo Flexível de Cobre 750V 2,5 mm²', 'Isolação PVC 70°C Vermelho/Azul/Verde (TUG)', '280', 'metros'],
-                ['Condutores', 'Cabo Flexível de Cobre 750V 6,0 mm²', 'Isolação PVC 70°C Vermelho/Azul/Verde (Chuveiro)', '65', 'metros'],
-                ['Condutores', 'Cabo Flexível de Cobre 750V 10,0 mm²', 'Prumada Vertical e Alimentador Secundário', '40', 'metros'],
-                ['Tubulação', 'Eletroduto Flexível Corrugado 3/4" (25mm)', 'Anti-chamas PVC Amarelo/Laranja', '180', 'metros'],
-                ['Tubulação', 'Eletroduto Flexível Reforçado 1" (32mm)', 'Para Prumada Shaft e Alimentador Geral', '45', 'metros'],
-                ['Caixas', 'Caixa de Embutir 4x2" Termoplástica', 'Para tomadas e interruptores de parede', '32', 'unidades'],
-                ['Caixas', 'Caixa Octogonal de Teto 4x4"', 'Para fixação de luminárias e passagem', '14', 'unidades'],
-                ['Aparelhagem', 'Tomada 2P+T 10A / 250V (NBR 14136)', 'Módulos brancos com espelho', '24', 'unidades'],
-                ['Aparelhagem', 'Tomada 2P+T 20A / 250V (NBR 14136)', 'Para cozinha, área de serviço e TUEs', '8', 'unidades'],
-                ['Aparelhagem', 'Interruptores Simples e Three-Way', 'Com placas e parafusos de fixação', '12', 'unidades'],
-                ['Proteção', 'Quadro de Distribuição de Embutir (QDT)', 'Barramento Bifásico/Trifásico DIN', '2', 'unidades'],
-                ['Proteção', 'Disjuntores Termomagnéticos DIN', 'Curva C (10A, 16A, 20A, 32A, 50A)', '18', 'unidades'],
-                ['Proteção', 'Interruptor Diferencial Residual (IDR)', 'Tetrapolar / Bipolar 40A / 30mA Sensibilidade', '2', 'unidades'],
-                ['Proteção', 'Dispositivo de Proteção contra Surtos (DPS)', 'Classe II 20kA/275V com sinalizador', '4', 'unidades']
-            ];
-
-            itens.forEach(it => {
-                html += `<tr style="border-bottom: 1px solid #e2e8f0;">
-                    <td style="padding: 5px; font-weight: bold;">${it[0]}</td>
-                    <td style="padding: 5px;">${it[1]}</td>
-                    <td style="padding: 5px; color: #475569;">${it[2]}</td>
-                    <td style="padding: 5px; font-weight: bold; text-align: right;">${it[3]}</td>
-                    <td style="padding: 5px;">${it[4]}</td>
-                </tr>`;
-            });
-            return html;
+                        <td style="padding: 5px;">${escHtml(unidades[it.unidade] || it.unidade || 'un')}</td>
+                    </tr>`).join('');
         }
-    
 
         function setupFormulario() {
             const form = document.getElementById('formComodo');
@@ -530,19 +495,10 @@
                 const selPav = document.getElementById('selComodoPavimento');
                 const destinoPavId = (selPav && selPav.value) ? selPav.value : state.pavimentoAtivoId;
 
-                let largura = 4, comprimento = 4, area = 16, perimetro = 16;
-
-                if (state.modoCalculo === 'cad') {
-                    largura = parseFloat(document.getElementById('numLargura').value) || 4;
-                    comprimento = parseFloat(document.getElementById('numComprimento').value) || 4;
-                    area = largura * comprimento;
-                    perimetro = 2 * (largura + comprimento);
-                } else {
-                    area = parseFloat(document.getElementById('numAreaManual').value) || 16;
-                    perimetro = parseFloat(document.getElementById('numPerimManual').value) || 16;
-                    largura = Math.sqrt(area);
-                    comprimento = area / largura;
-                }
+                const largura = parseFloat(document.getElementById('numLargura').value) || 4;
+                const comprimento = parseFloat(document.getElementById('numComprimento').value) || 4;
+                const area = largura * comprimento;
+                const perimetro = 2 * (largura + comprimento);
 
                 const cargasSalvar = JSON.parse(JSON.stringify(state.cargasFormulario));
 
@@ -601,8 +557,11 @@
                 reconstruirCena3D();
             });
 
-            const btnEx = document.getElementById('btnExemplo');
-            if (btnEx) btnEx.addEventListener('click', carregarExemploInicial);
+        }
+
+        /** Afastamento dos pontos até a parede (px): 0,25 m, em qualquer zoom; menos em cômodo muito estreito. */
+        function recuoDaParede(c) {
+            return Math.min(0.25, Math.min(c.largura, c.comprimento) * 0.25) * (state.escala || 40);
         }
 
         function gerarPontosEletricosParaComodo(c) {
@@ -613,7 +572,7 @@
             const potsTugs = NBR5410.potenciasTomadas(c.nome, qtdTugs, 0);
             // destinação de cada tomada pelo uso do ambiente (geladeira, cabeceira, TV...)
             const destinosTugs = NBR5410.destinacoesTomadas(c.nome, qtdTugs, 0);
-            const margem = Math.max(4, Math.min(14, Math.min(w, h) * 0.25));
+            const margem = recuoDaParede(c);
 
             // 1. PONTO DE ILUMINAÇÃO CENTRAL NBR 5410 (PERSISTENTE EM state.pontosEletricos)
             const jaTemIlum = state.pontosEletricos.some(p => p.comodoId === c.id && p.tipo === 'ILUM');
@@ -698,8 +657,8 @@
                             tensao: cg.tensao || 220,
                             ...(Number(cg.fases) === 3 ? { fases: 3 } : {}),
                             altura: cg.altura || 'alta',
-                            x: c.x + w - 24,
-                            y: c.y + 24 + idx * 22
+                            x: c.x + w - margem,
+                            y: c.y + Math.min(h - margem, margem + (0.3 + idx * 0.55) * state.escala)
                         });
                     }
                 });
@@ -711,8 +670,6 @@
             document.getElementById('selTipo').value = 'geral';
             document.getElementById('numLargura').value = '4.0';
             document.getElementById('numComprimento').value = '4.0';
-            document.getElementById('numAreaManual').value = '';
-            document.getElementById('numPerimManual').value = '';
             document.getElementById('txtCargaNome').value = '';
             document.getElementById('numCargaPot').value = '';
             document.getElementById('selSugestaoBR').value = '';
@@ -742,8 +699,8 @@
                     comprimento: 4.0,
                     area: 18.0,
                     perimetro: 17.0,
-                    x: 120,
-                    y: 80,
+                    x: 100,
+                    y: 160,
                     cargas: [
                         { id: 'c1', nome: 'Smart TV 55" LED', tipo: 'TUG', potencia: 120, tensao: 127, altura: 'media' },
                         { id: 'c2', nome: 'Ar Condicionado 12.000 BTU', tipo: 'TUE', potencia: 1150, tensao: 220, altura: 'alta' }
@@ -758,8 +715,8 @@
                     comprimento: 4.0,
                     area: 14.0,
                     perimetro: 15.0,
-                    x: 300,
-                    y: 80,
+                    x: 280,
+                    y: 160,
                     cargas: [
                         { id: 'c3', nome: 'Torneira Elétrica Cozinha', tipo: 'TUE', potencia: 5500, tensao: 220, altura: 'media' },
                         { id: 'c4', nome: 'Forno Elétrico de Embutir', tipo: 'TUE', potencia: 2800, tensao: 220, altura: 'media' },
@@ -769,17 +726,32 @@
                 {
                     id: 3,
                     pavimentoId: 'terreo',
-                    nome: 'Banheiro Social Térreo',
+                    nome: 'Banheiro Social',
                     tipo: 'servico',
                     largura: 2.0,
                     comprimento: 3.0,
                     area: 6.0,
                     perimetro: 10.0,
-                    x: 440,
-                    y: 80,
+                    x: 420,
+                    y: 160,
                     cargas: [
                         { id: 'c6', nome: 'Chuveiro Elétrico Térreo', tipo: 'TUE', potencia: 6800, tensao: 220, altura: 'alta' }
                     ]
+                },
+
+                // garagem na frente, sob o Dormitório 2 do andar de cima
+                {
+                    id: 7,
+                    pavimentoId: 'terreo',
+                    nome: 'Garagem',
+                    tipo: 'geral',
+                    largura: 3.5,
+                    comprimento: 5.0,
+                    area: 17.5,
+                    perimetro: 17.0,
+                    x: 100,
+                    y: 320,
+                    cargas: []
                 },
 
                 // 2. 1º PAVIMENTO (SUPERIOR)
@@ -792,8 +764,8 @@
                     comprimento: 4.0,
                     area: 18.0,
                     perimetro: 17.0,
-                    x: 120,
-                    y: 80,
+                    x: 100,
+                    y: 160,
                     cargas: [
                         { id: 'c7', nome: 'Ar Condicionado Inverter 18.000 BTU', tipo: 'TUE', potencia: 1700, tensao: 220, altura: 'alta' },
                         { id: 'c8', nome: 'Smart TV Suíte', tipo: 'TUG', potencia: 100, tensao: 127, altura: 'media' }
@@ -808,8 +780,8 @@
                     comprimento: 4.0,
                     area: 10.0,
                     perimetro: 13.0,
-                    x: 300,
-                    y: 80,
+                    x: 280,
+                    y: 160,
                     cargas: [
                         { id: 'c9', nome: 'Chuveiro Elétrico Turbo Master', tipo: 'TUE', potencia: 7500, tensao: 220, altura: 'alta' },
                         { id: 'c10', nome: 'Hidromassagem', tipo: 'TUE', potencia: 1500, tensao: 220, altura: 'baixa' }
@@ -824,8 +796,8 @@
                     comprimento: 3.5,
                     area: 12.25,
                     perimetro: 14.0,
-                    x: 120,
-                    y: 240,
+                    x: 100,
+                    y: 320,
                     cargas: [
                         { id: 'c11', nome: 'Ar Condicionado Inverter 9.000 BTU', tipo: 'TUE', potencia: 900, tensao: 220, altura: 'alta' }
                     ]
@@ -835,11 +807,12 @@
             // Gerar tomadas automáticas para todos os cômodos de ambos os pavimentos
             state.comodos.forEach(c => gerarPontosEletricosParaComodo(c));
 
-            // Curvas nos eletrodutos
-            state.eletrodutoWaypoints = {
-                1: [{ x: 130, y: 55 }],
-                3: [{ x: 260, y: 65 }]
-            };
+            // lote de 13 × 25 m: a casa fica dentro dos recuos (1,5 m nas laterais, 3 m nos fundos e 4 m na frente)
+            Object.assign(state.terreno, { largura: 13.0, comprimento: 25.0, recuoFrontal: 4.0, recuoLateral: 1.5, recuoFundos: 3.0, x: 40, y: 40 });
+            // quadro na parede da sala ao lado da cozinha, prumada junto dele e entrada de energia na frente do lote
+            state.qdtPos = { x: 233, y: 290, w: 45, h: 26 };
+            state.prumadaPos = { x: 265, y: 270, w: 20, h: 20 };
+            Object.assign(state.alimentacaoExterna, { x: 52, y: 1000, sistema: 'trifasico' });
 
             // Escada Arquitetônica interligando Sala de Estar (Térreo) ao Pavimento Superior
             state.escadas = [
@@ -849,8 +822,8 @@
                     comodoNome: 'Sala de Estar',
                     pavimentoOrigemId: 'terreo',
                     pavimentoDestinoId: 'superior',
-                    x: 130,
-                    y: 110,
+                    x: 110,
+                    y: 190,
                     largura: 0.95,
                     comprimento: 2.60,
                     direcao: 'H_DIR',

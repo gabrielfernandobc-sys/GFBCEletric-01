@@ -577,154 +577,123 @@
         // ==========================================
 
         function alterarRegimeImovel(novoRegime) {
-            state.regimeImovel = novoRegime;
-
-            const btnMesmo = document.getElementById('btnRegimeMesmoImovel');
-            const btnSeparados = document.getElementById('btnRegimeImoveisSeparados');
-            const barraQdt = document.getElementById('barraSeletorUnidadeQDT');
-
-            if (novoRegime === 'mesmo_imovel') {
-                if (btnMesmo) btnMesmo.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow';
-                if (btnSeparados) btnSeparados.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
-                if (barraQdt) barraQdt.classList.add('hidden');
-            } else {
-                if (btnMesmo) btnMesmo.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
-                if (btnSeparados) btnSeparados.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow';
-                if (barraQdt) barraQdt.classList.remove('hidden');
-            }
-
+            state.regimeImovel = novoRegime === 'imoveis_separados' ? 'imoveis_separados' : 'mesmo_imovel';
+            state.unidadeQdtAtivaId = 'todos';
+            if (state.regimeImovel === 'imoveis_separados') ajustarUnidadesAosPavimentos();
             renderizarBotoesUnidadesQDT();
             atualizarTudo();
         }
 
+        /** Cada andar pertence a exatamente uma unidade; andar sem unidade vira uma unidade nova. */
+        function ajustarUnidadesAosPavimentos() {
+            if (!Array.isArray(state.imoveis)) state.imoveis = [];
+            const idsPav = state.pavimentos.map(p => p.id);
+            const usados = new Set();
+            state.imoveis.forEach(im => {
+                im.pavimentos = (im.pavimentos || []).filter(id => idsPav.includes(id) && !usados.has(id));
+                im.pavimentos.forEach(id => usados.add(id));
+            });
+            state.imoveis = state.imoveis.filter(im => im.pavimentos.length > 0);
+            state.pavimentos.forEach(p => {
+                if (usados.has(p.id)) return;
+                state.imoveis.push(novaUnidadeImovel(`Imóvel ${state.imoveis.length + 1} (${p.nome})`, [p.id]));
+            });
+        }
 
-
+        function novaUnidadeImovel(nome, pavimentos) {
+            const sistema = (state.alimentacaoExterna && state.alimentacaoExterna.sistema) || 'bifasico';
+            return { id: `imovel_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, nome, pavimentos, sistema };
+        }
 
         function renderizarListaConfigUnidades() {
             const container = document.getElementById('listaUnidadesImoveis');
-            const contVinculo = document.getElementById('listaVinculoPavimentosImoveis');
             if (!container) return;
+            const separados = state.regimeImovel === 'imoveis_separados';
+            container.classList.toggle('hidden', !separados);
+            if (!separados) { container.innerHTML = ''; return; }
 
-            container.innerHTML = '';
-            state.imoveis.forEach((imovel, index) => {
-                const el = document.createElement('div');
-                el.className = 'bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs';
-                
-                const checkboxesPav = state.pavimentos.map(p => {
-                    const checked = imovel.pavimentos && imovel.pavimentos.includes(p.id);
-                    return `
+            const classeCampo = 'bg-slate-900 border border-slate-700 text-white rounded px-2 py-1 text-xs outline-none focus:border-amber-400';
+            container.innerHTML = state.imoveis.map((imovel, index) => {
+                const id = argJsEmAtributo(imovel.id);
+                const caixas = state.pavimentos.map(p => `
                         <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-slate-300">
-                            <input type="checkbox" onchange="togglePavimentoUnidade('${imovel.id}', '${p.id}', this.checked)" ${checked ? 'checked' : ''} class="rounded text-amber-500 bg-slate-900 border-slate-700">
-                            <span>${p.nome}</span>
+                            <input type="checkbox" onchange="togglePavimentoUnidade(${id}, ${argJsEmAtributo(p.id)}, this.checked)" ${(imovel.pavimentos || []).includes(p.id) ? 'checked' : ''} class="rounded text-amber-500 bg-slate-900 border-slate-700">
+                            <span>${textoSeguro(p.nome)}</span>
+                        </label>`).join('');
+                const opcoes = [['monofasico', 'Monofásico'], ['bifasico', 'Bifásico'], ['trifasico', 'Trifásico']]
+                    .map(([v, t]) => `<option value="${v}" ${imovel.sistema === v ? 'selected' : ''}>${t}</option>`).join('');
+                return `
+                    <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex flex-wrap items-center gap-3 text-xs">
+                        <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-400 font-bold flex items-center justify-center text-xs">${index + 1}</span>
+                        <input type="text" value="${textoSeguro(imovel.nome)}" aria-label="Nome da unidade" onchange="atualizarNomeUnidade(${id}, this.value)" class="${classeCampo} w-48">
+                        <div class="flex flex-wrap items-center gap-3"><span class="text-[10px] text-slate-400">Andares:</span>${caixas}</div>
+                        <label class="flex items-center gap-1.5 text-[10px] text-slate-400">Medição:
+                            <select onchange="atualizarSistemaUnidade(${id}, this.value)" class="${classeCampo}">${opcoes}</select>
                         </label>
-                    `;
-                }).join('');
-
-                el.innerHTML = `
-                    <div class="flex-1 space-y-1.5">
-                        <div class="flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-400 font-bold flex items-center justify-center text-xs">
-                                ${index + 1}
-                            </span>
-                            <input type="text" value="${imovel.nome}" onchange="atualizarNomeUnidade('${imovel.id}', this.value)" class="bg-slate-900 border border-slate-700 text-white font-bold px-2 py-1 rounded text-xs outline-none focus:border-amber-400 w-48">
-                        </div>
-                        <div class="flex flex-wrap items-center gap-3 pt-1">
-                            <span class="text-[10px] text-slate-400">Pavimentos Pertencentes:</span>
-                            ${checkboxesPav}
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <div>
-                            <span class="text-[9px] text-slate-400 block">Medição:</span>
-                            <select onchange="atualizarSistemaUnidade('${imovel.id}', this.value)" class="bg-slate-900 border border-slate-700 text-white text-[11px] rounded px-2 py-1 outline-none">
-                                <option value="monofasico" ${imovel.sistema === 'monofasico' ? 'selected' : ''}>Mono ${redeAtivaProjeto().fn}V</option>
-                                <option value="bifasico" ${imovel.sistema === 'bifasico' ? 'selected' : ''}>Bifásico ${redeAtivaProjeto().rotulo.replace(' ', '')}</option>
-                                <option value="trifasico" ${imovel.sistema === 'trifasico' ? 'selected' : ''}>Trifásico ${redeAtivaProjeto().rotulo.replace(' ', '')}</option>
-                            </select>
-                        </div>
-                        ${state.imoveis.length > 1 ? `
-                            <button onclick="removerUnidadeImovel('${imovel.id}')" class="text-red-400 hover:text-red-300 p-1.5 rounded-lg hover:bg-slate-800 transition" title="Excluir Unidade">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        ` : ''}
-                    </div>
-                `;
-                container.appendChild(el);
-            });
-
-            if (contVinculo) {
-                contVinculo.innerHTML = state.pavimentos.map(p => {
-                    const im = state.imoveis.find(i => i.pavimentos && i.pavimentos.includes(p.id));
-                    return `
-                        <div class="flex justify-between items-center text-slate-300 py-0.5 border-b border-slate-900">
-                            <span><strong>${p.nome}</strong>:</span>
-                            <span class="font-mono text-amber-300">${im ? im.nome : 'Sem unidade vinculada'}</span>
-                        </div>
-                    `;
-                }).join('');
-            }
+                    </div>`;
+            }).join('');
         }
 
         function atualizarNomeUnidade(id, novoNome) {
             const im = state.imoveis.find(i => i.id === id);
-            if (im) im.nome = novoNome;
+            if (!im) return;
+            im.nome = String(novoNome || '').trim() || im.nome;
+            renderizarBotoesUnidadesQDT();
+            atualizarTudo();
         }
 
         function atualizarSistemaUnidade(id, novoSistema) {
             const im = state.imoveis.find(i => i.id === id);
-            if (im) im.sistema = novoSistema;
+            if (!im) return;
+            im.sistema = novoSistema;
+            atualizarTudo();
         }
 
+        /** Marcar um andar tira-o da outra unidade; desmarcar cria uma unidade própria para ele. */
         function togglePavimentoUnidade(imovelId, pavId, checked) {
             const im = state.imoveis.find(i => i.id === imovelId);
             if (!im) return;
-            if (!im.pavimentos) im.pavimentos = [];
-            
-            if (checked) {
-                state.imoveis.forEach(other => {
-                    if (other.id !== imovelId && other.pavimentos) {
-                        other.pavimentos = other.pavimentos.filter(p => p !== pavId);
-                    }
-                });
-                if (!im.pavimentos.includes(pavId)) im.pavimentos.push(pavId);
-            } else {
-                im.pavimentos = im.pavimentos.filter(p => p !== pavId);
-            }
-            renderizarListaConfigUnidades();
+            state.imoveis.forEach(outro => { outro.pavimentos = (outro.pavimentos || []).filter(p => p !== pavId); });
+            if (checked) im.pavimentos.push(pavId);
+            ajustarUnidadesAosPavimentos();
+            if (!state.imoveis.some(i => i.id === state.unidadeQdtAtivaId)) state.unidadeQdtAtivaId = 'todos';
+            renderizarBotoesUnidadesQDT();
+            atualizarTudo();
         }
-
-
-        function removerUnidadeImovel(id) {
-            if (state.imoveis.length <= 1) {
-                alert('É necessário ter ao menos uma unidade consumidora cadastrada!');
-                return;
-            }
-            state.imoveis = state.imoveis.filter(i => i.id !== id);
-            renderizarListaConfigUnidades();
-        }
-
 
         function renderizarBotoesUnidadesQDT() {
             const cont = document.getElementById('containerBotoesUnidadesQDT');
             if (!cont) return;
+            const separados = state.regimeImovel === 'imoveis_separados';
+            if (separados) ajustarUnidadesAosPavimentos();
+            const badge = document.getElementById('badgeRegimeAtivo');
+            const sub = document.getElementById('lblSubtituloUnidadeQDT');
+            if (badge) badge.textContent = separados ? 'IMÓVEIS SEPARADOS' : 'MESMO IMÓVEL';
+            if (sub) sub.textContent = separados
+                ? 'Uma medição e um quadro por unidade. Escolha a unidade para ver o quadro e os circuitos dela.'
+                : 'Um só imóvel: uma medição e um quadro alimentando todos os andares.';
 
+            const classe = (ativo, cor) => `px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${ativo ? cor + ' text-slate-950 shadow' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'}`;
+            const botao = (id, icone, texto, ativo, cor, acao) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                if (id) b.id = id;
+                b.className = classe(ativo, cor);
+                b.innerHTML = `<i class="fa-solid ${icone}"></i> ${textoSeguro(texto)}`;
+                b.onclick = acao;
+                cont.appendChild(b);
+            };
             cont.innerHTML = '';
-
-            const btnTodos = document.createElement('button');
-            const ehTodos = (state.unidadeQdtAtivaId === 'todos');
-            btnTodos.className = `px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${ehTodos ? 'bg-amber-500 text-slate-950 shadow' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'}`;
-            btnTodos.innerHTML = `<i class="fa-solid fa-boxes-stacked"></i> Centro de Medição Coletivo`;
-            btnTodos.onclick = () => selecionarUnidadeQDT('todos');
-            cont.appendChild(btnTodos);
-
-            state.imoveis.forEach(imovel => {
-                const btn = document.createElement('button');
-                const ativo = (state.unidadeQdtAtivaId === imovel.id);
-                btn.className = `px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${ativo ? 'bg-sky-500 text-slate-950 shadow' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'}`;
-                btn.innerHTML = `<i class="fa-solid fa-bolt"></i> ${imovel.nome}`;
-                btn.onclick = () => selecionarUnidadeQDT(imovel.id);
-                cont.appendChild(btn);
-            });
+            botao('btnRegimeMesmoImovel', 'fa-house', 'Um só imóvel', !separados, 'bg-amber-500', () => alterarRegimeImovel('mesmo_imovel'));
+            // com um único andar não há o que separar (as unidades são formadas por andares)
+            if (separados || state.pavimentos.length > 1) {
+                botao('btnRegimeImoveisSeparados', 'fa-building', 'Imóveis separados', separados, 'bg-amber-500', () => alterarRegimeImovel('imoveis_separados'));
+            }
+            if (separados) {
+                botao(null, 'fa-boxes-stacked', 'Todas as unidades', state.unidadeQdtAtivaId === 'todos', 'bg-sky-500', () => selecionarUnidadeQDT('todos'));
+                state.imoveis.forEach(im => botao(null, 'fa-bolt', im.nome, state.unidadeQdtAtivaId === im.id, 'bg-sky-500', () => selecionarUnidadeQDT(im.id)));
+            }
+            renderizarListaConfigUnidades();
         }
 
         function selecionarUnidadeQDT(unidId) {

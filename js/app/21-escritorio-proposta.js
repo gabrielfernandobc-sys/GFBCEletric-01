@@ -217,7 +217,7 @@
                     numero: Proposta.numeroProposta(new Date().getFullYear(), seq),
                     emissao: dataHojeISO(),
                     cliente: { nome: '', documento: '', telefone: '', email: '', endereco: '' },
-                    observacoes: 'Não estão incluídos serviços de alvenaria, rasgos, recomposição de reboco e pintura, salvo indicação nesta proposta.'
+                    observacoes: 'Não estão incluídos o fechamento dos rasgos, a recomposição de reboco, a pintura e outros serviços de alvenaria, salvo indicação nesta proposta.'
                 });
                 perfil.sequenciaProposta = seq + 1;
                 gravarPerfilEscritorio(perfil);
@@ -231,21 +231,25 @@
         /** Resumo do projeto para o escopo e os totais (recalcula se ainda não houver cálculo). */
         function resumoProjetoParaProposta() {
             if (!state.circuitosCalculados || !state.circuitosCalculados.length || !state.orcamentoMaoDeObra) atualizarTabelas();
-            const pts = state.pontosEletricos || [];
-            const conta = tipo => pts.filter(p => p.tipo === tipo).length;
+            // os mesmos cômodos e pontos do orçamento (unidade escolhida ou todas; um ponto de luz e um comando por cômodo)
+            const comodos = (state.comodos || []).length ? (_comodosDaLista || state.comodos) : [];
+            const q = obterQuantidadesMaoDeObra();
+            const aut = (typeof obterResultadoAutomacao === 'function') ? obterResultadoAutomacao() : null;
             const d = (typeof dadosUltimaDemandaCalculada !== 'undefined' && dadosUltimaDemandaCalculada) || {};
             const cat = d.categoriaAtend || null;
             const mat = state.quantitativoMateriaisDetalhado || [];
             const cfgMO = configMaoDeObra();
             return {
-                comodos: (state.comodos || []).length,
-                area: (state.comodos || []).reduce((s, c) => s + (Number(c.area) || 0), 0),
-                pavimentos: new Set((state.comodos || []).map(c => c.pavimentoId)).size,
-                pontosIlum: conta('ILUM'), interruptores: conta('INTERRUPTOR'), tugs: conta('TUG'), tues: conta('TUE'),
+                comodos: comodos.length,
+                area: comodos.reduce((s, c) => s + (Number(c.area) || 0), 0),
+                pavimentos: new Set(comodos.map(c => c.pavimentoId)).size,
+                pontosIlum: q.luzes, interruptores: q.interruptores, tugs: q.tomadas, tues: q.especificos,
+                quadros: q.quadros,
+                automacao: aut ? { tecnologia: aut.tec.nome, dispositivos: aut.dispositivos.length } : null,
                 circuitos: (state.circuitosCalculados || []).length,
                 temIdr: (state.circuitosCalculados || []).some(c => c.requerIdr) || mat.some(m => /IDR|DR /.test(m.item)),
                 temDps: mat.some(m => /DPS/.test(m.item)),
-                aterramento: state.esquemaAterramento || '',
+                aterramento: cfgMO.incluirAterramento !== false ? (state.esquemaAterramento || '') : '',
                 categoria: cat ? cat.id : '', sistema: cat && cat.tipo ? cat.tipo.toLowerCase() : '',
                 incluirPadrao: !!cfgMO.incluirPadrao,
                 totais: (state.orcamentoMaoDeObra && state.orcamentoMaoDeObra.totais) || { material: 0, maoDeObra: 0, bdiPct: 0 }

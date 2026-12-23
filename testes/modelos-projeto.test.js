@@ -42,7 +42,9 @@ test('montagem em pixels: terreno do modelo, pontos dentro dos cômodos e quadro
                 assert.equal(p.pavimentoId, c.pavimentoId);
             });
             const lote = { x: 50, y: 60, w: t.largura * escala, h: t.comprimento * escala };
-            assert.ok(r.qdtPos.x >= lote.x && r.qdtPos.x <= lote.x + lote.w && r.qdtPos.y >= lote.y && r.qdtPos.y <= lote.y + lote.h, `${id}@${escala}: quadro fora do lote`);
+            // o centro do ícone é a posição do quadro (é ele que entra nas metragens)
+            const q = { x: r.qdtPos.x + r.qdtPos.w / 2, y: r.qdtPos.y + r.qdtPos.h / 2 };
+            assert.ok(q.x >= lote.x && q.x <= lote.x + lote.w && q.y >= lote.y && q.y <= lote.y + lote.h, `${id}@${escala}: quadro fora do lote`);
             r.escadas.forEach(e => {
                 const c = r.comodos.find(x => x.id === e.comodoId);
                 const w = (e.orientacao === 'V' ? e.largura : e.comprimento) * escala, h = (e.orientacao === 'V' ? e.comprimento : e.largura) * escala;
@@ -56,6 +58,11 @@ test('a geometria é a mesma em qualquer escala (medidas proporcionais)', () => 
     const a = M.montar('casa_terrea', { escala: 40, origem: { x: 0, y: 0 } });
     const b = M.montar('casa_terrea', { escala: 20, origem: { x: 0, y: 0 } });
     a.comodos.forEach((c, i) => { assert.equal(c.x / 40, b.comodos[i].x / 20); assert.equal(c.y / 40, b.comodos[i].y / 20); });
+    // quadro, prumada e entrada têm ícone de tamanho fixo: o centro é que fica no mesmo lugar em metros
+    ['qdtPos', 'prumadaPos', 'alimentacao'].forEach(k => {
+        const m = (r, e) => [(r[k].x + r[k].w / 2) / e, (r[k].y + r[k].h / 2) / e];
+        m(a, 40).forEach((v, i) => assert.ok(Math.abs(v - m(b, 20)[i]) < 0.01, `${k}: ${v} ≠ ${m(b, 20)[i]}`));
+    });
     // cômodos vizinhos encostam (parede comum), sem vão nem sobreposição
     const sala = a.comodos.find(c => c.nome === 'Sala de Estar'), coz = a.comodos.find(c => c.nome === 'Cozinha');
     assert.equal(sala.x + sala.largura * 40, coz.x);
@@ -94,5 +101,17 @@ test('modelos novos: resumo para os cartões, ordem completa e cargas do catálo
         const tues = [].concat(...M.MODELOS[id].comodos.map(c => (c.pontos || []).filter(p => p.tipo === 'TUE')));
         assert.ok(tues.some(t => /Chuveiro/.test(t.nome)), id);
         tues.forEach(t => assert.ok(t.pot > 0 && [127, 220].includes(t.tensao), `${id}: ${t.nome}`));
+    }
+});
+
+test('modelos: o quadro de distribuição nasce dentro da casa, em cômodo seco e encostado em parede', () => {
+    for (const id of M.ORDEM.filter(m => m !== 'em_branco')) {
+        const m = M.montar(id, { escala: 40 }), q = m.qdtPos;
+        const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
+        const c = m.comodos.find(k => k.pavimentoId === 'terreo' && q.x >= k.x - 1 && q.x + q.w <= k.x + k.largura * 40 + 1 && q.y >= k.y - 1 && q.y + q.h <= k.y + k.comprimento * 40 + 1);
+        assert.ok(c, `${id}: quadro fora dos cômodos do térreo (centro ${cx}, ${cy})`);
+        assert.ok(!/banh|lavabo|closet/i.test(c.nome), `${id}: quadro em ${c.nome}`);
+        const folga = Math.min(q.x - c.x, c.x + c.largura * 40 - q.x - q.w, q.y - c.y, c.y + c.comprimento * 40 - q.y - q.h) / 40;
+        assert.ok(folga < 0.15, `${id}: quadro a ${folga.toFixed(2)} m da parede`);
     }
 });
