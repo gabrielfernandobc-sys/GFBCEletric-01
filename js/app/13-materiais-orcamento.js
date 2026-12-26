@@ -826,10 +826,7 @@
                 somarDN(dn, e.metros, `Circuitos ${[...e.circuitos].sort((a, b) => a - b).map(n => 'C' + n).join(', ')}`);
             });
             alimentadores.forEach(a => {
-                const n = a.sistema === 'trifasico' ? 4 : (a.sistema === 'bifasico' ? 3 : 2);
-                const calculado = NBR5410.dimensionarEletrodutoPorOcupacao(Array(n).fill(a.secao).concat([a.secaoPE])).dn;
-                const exigido = parseInt(String((a.categoria && a.categoria.tubo) || '').replace(/^\D+/, ''), 10) || 0;   // mínimo da distribuidora
-                const dn = (NBR5410.ELETRODUTOS_DN.find(e => e.dn >= Math.max(calculado, exigido)) || { dn: calculado }).dn;
+                const dn = NBR5410.dnEletrodutoAlimentador({ sistema: a.sistema, secao: a.secao, secaoPE: a.secaoPE, tubo: a.categoria && a.categoria.tubo });
                 somarDN(dn, a.distancia, a.nome);
             });
             const precoRef32 = preco('eletrodutos', '32', 4.50);

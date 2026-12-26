@@ -1918,3 +1918,56 @@ teste('prancha de automação: uma planta por pavimento em fundo branco e nomes 
         await novo.navegador.close();
     }
 });
+
+teste('quadro: o desenho mostra o ramal e todos os eletrodutos dos circuitos, em todos os modos', async () => {
+    const novo = await abrirApp();
+    try {
+        const p = novo.pagina;
+        const ler = () => p.evaluate(async () => {
+            await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+            const q = state.quadros[0], nums = new Set(q.circuitos.map(c => c.num));
+            const tubos = [...document.querySelectorAll('#svgConduitesQuadro [data-conduite]')];
+            const desenhados = tubos.map(g => g.dataset.circuitos).filter(Boolean).sort();
+            const calculados = state.metragensProjeto.trechos.filter(t => ['subida', 'dedicado'].includes(t.tipo) && t.circuitos.some(n => nums.has(n))).map(t => t.circuitos.join(' ')).sort();
+            const quadro = document.getElementById('quadroRealInner').getBoundingClientRect();
+            const fora = tubos.filter(g => { const b = g.getBoundingClientRect(); return b.left < quadro.left - 1 || b.right > quadro.right + 1 || b.bottom > quadro.bottom + 1; }).length;
+            return { desenhados, calculados, fora, tubos: tubos.length, ramal: document.querySelectorAll('[data-conduite-ramal]').length,
+                semTubo: [...nums].filter(n => !desenhados.some(d => d.split(' ').includes(String(n)))),
+                neutros: [...document.querySelectorAll('#svgFiacaoQuadro title')].filter(t => /neutro → eletroduto/.test(t.textContent)).length,
+                pes: [...document.querySelectorAll('#svgFiacaoQuadro title')].filter(t => /^Proteção \(PE\)/.test(t.textContent)).length };
+        });
+        const conferir = (r, rotulo) => {
+            assert.ok(r.desenhados.length > 1, rotulo);
+            assert.deepEqual(r.desenhados, r.calculados, rotulo);
+            assert.deepEqual([r.ramal, r.fora, r.semTubo], [1, 0, []], rotulo);
+        };
+        await p.evaluate(() => { selecionarTemplateNovoProjeto('sobrado_3suites'); confirmarIniciarNovoProjeto(); trocarAba('alimentador'); });
+        for (const esquema of ['TN-S', 'TN-C-S', 'TT', 'TN-C']) {
+            for (const idr of ['idr_geral', 'idr_grupos', 'idr_parcial', 'ddr_individual']) {
+                await p.evaluate(([e, i]) => { alterarEsquemaAterramento(e); alterarTipoConfigIdr(i); }, [esquema, idr]);
+                const r = await ler();
+                conferir(r, `${esquema} ${idr}`);
+                assert.ok(r.neutros > 0, `${esquema} ${idr}: neutros`);
+                assert.equal(r.pes, r.desenhados.length, `${esquema} ${idr}: um PE por eletroduto`);
+            }
+        }
+        // com o espelho a fiação some, os eletrodutos continuam
+        await p.evaluate(() => alternarVisualQuadro());
+        conferir(await ler(), 'espelho');
+        await p.evaluate(() => alternarVisualQuadro());
+        // automação cabeada no próprio quadro: mais um eletroduto, o do barramento
+        const integrado = await p.evaluate(() => {
+            alterarAutomacao('incluir', true); alterarAutomacao('tecnologia', 'knx'); alterarAutomacao('painelModo', 'integrado');
+            atualizarTabelas(); trocarAba('alimentador');
+            const a = calcularAutomacao();
+            return a.cabeada && a.localPainel.local === 'integrado';
+        });
+        assert.ok(integrado);
+        const comBus = await ler();
+        conferir(comBus, 'automação');
+        assert.equal(comBus.tubos, comBus.desenhados.length + 1);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+});
