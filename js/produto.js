@@ -31,8 +31,8 @@
      * Sempre aceitos: arquivo local, app instalado, localhost, 127.0.0.1, IPs da rede local e nomes .local.
      */
     const ORIGENS_AUTORIZADAS = Object.freeze([]);
-    const VERSAO_APP = '4.7.0';
-    const DATA_VERSAO = '2026-12-23';
+    const VERSAO_APP = '4.7.1';
+    const DATA_VERSAO = '2026-12-26';
 
     /**
      * Contato de suporte mostrado no app. Preencha antes de distribuir: com e-mail, o "Relatar um
@@ -62,6 +62,9 @@
 
     /** Registro de mudanças (a mais nova primeiro): janela "Novidades" e seção do "Sobre". */
     const NOVIDADES = Object.freeze([
+        Object.freeze({ versao: '4.7.1', data: '2026-12-26', itens: Object.freeze([
+            'Desenho do quadro com a chegada de todos os eletrodutos: o do ramal e os dos circuitos, por andar, com o diâmetro, os circuitos de cada um e as fases, neutros e terra que entram nele.'
+        ]) }),
         Object.freeze({ versao: '4.7.0', data: '2026-12-23', itens: Object.freeze([
             'Lista de materiais refeita: cabos, eletrodutos, tomadas, disjuntores e quadro contados pelo desenho e pelos circuitos do projeto. O total do orçamento pode mudar em relação à versão anterior.',
             'Pranchas de impressão novas: uma planta e um unifilar por andar, em escala verdadeira (A4 ou A3), com cotas, barra de escala e o quadro com alimentador, DR, DPS, fase e queda de tensão.',

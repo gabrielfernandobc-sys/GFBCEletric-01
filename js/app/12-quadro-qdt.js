@@ -80,6 +80,9 @@
                     p.classList.add('cabo-dimmed');
                 }
             });
+            document.querySelectorAll('#svgConduitesQuadro [data-conduite]').forEach(g => {
+                g.style.opacity = g.dataset.circuitos.split(' ').includes(String(cNum)) ? '1' : '0.3';
+            });
         }
 
         function limparDestaqueQuadro() {
@@ -96,6 +99,7 @@
                 p.classList.remove('cabo-dimmed');
                 p.classList.remove('cabo-ativo');
             });
+            document.querySelectorAll('#svgConduitesQuadro [data-conduite]').forEach(g => { g.style.opacity = ''; });
         }
 
         function qdtDestacarCaboHover(circuito, tipo, titulo, ev) {
@@ -370,8 +374,34 @@
                 sistemaEntrada,
                 disjGeralTxt: `${quadro.inGeral} A`,
                 tamanhoSugerido,
-                numTrilhos
+                numTrilhos,
+                conduites: conduitesDoQuadro(quadro),
+                ramalTxt: rotuloEletrodutoRamal(quadro)
             });
+        }
+
+        /** Eletroduto do alimentador (ramal) deste quadro, com o mesmo DN da lista de materiais. */
+        function rotuloEletrodutoRamal(quadro) {
+            const a = quadro.alimentador;
+            if (!a || !a.secao) return 'Ramal';
+            return `Ramal • DN ${NBR5410.dnEletrodutoAlimentador({ sistema: quadro.sistema, secao: a.secao, secaoPE: a.secaoPE, tubo: quadro.categoria && quadro.categoria.tubo })}`;
+        }
+
+        /**
+         * Todos os eletrodutos que chegam à caixa além do ramal: os dos circuitos (js/metragens.js, os mesmos
+         * da lista de materiais), por andar, e o do barramento da automação cabeada com painel integrado.
+         */
+        function conduitesDoQuadro(quadro) {
+            const porNumero = {};
+            quadro.circuitos.forEach(c => { porNumero[c.num] = { secao: c.secaoMm2, secaoPE: c.secaoPE }; });
+            const pavs = state.pavimentos || [];
+            const ordem = c => { const i = pavs.findIndex(p => p.id === c.pavimentoId); return i < 0 ? pavs.length : i; };
+            const lista = Metragens.chegadasNoQuadro((state.metragensProjeto || {}).trechos, porNumero, NBR5410.dimensionarEletrodutoPorOcupacao)
+                .sort((a, b) => ordem(a) - ordem(b) || a.circuitos[0] - b.circuitos[0])
+                .map(c => Object.assign(c, { local: (pavs[ordem(c)] || {}).nome || 'Dedicado' }));
+            const aut = quadro.dispositivos.some(d => d.tipo === 'automacao') && typeof obterResultadoAutomacao === 'function' ? obterResultadoAutomacao() : null;
+            if (aut && aut.cabeada && aut.localPainel.local === 'integrado') lista.push({ circuitos: [], condutores: [], local: 'Automação', barramento: true });
+            return lista;
         }
 
         // MONTAGEM REALISTA DO CHASSI DO QUADRO, TRILHOS DE 12 POLOS & BARRAMENTOS
@@ -379,6 +409,8 @@
         const QDT_MOD_PX = 48;
         const QDT_DEV_H = 150;
         const QDT_ROW_W = QDT_MOD_PX * 12;
+        const QDT_RAMAL_H = 48;  // altura do eletroduto do ramal, acima da caixa
+        const QDT_TUBO_H = 40;   // altura dos eletrodutos dos circuitos, abaixo da caixa
         const QDT_TERM_OFF = 11; // centro do parafuso do borne a partir da borda do dispositivo
 
         // Representação dos condutores (convenção do diagrama de referência)
@@ -462,7 +494,10 @@
             quadro.id = 'quadroRealInner';
             quadro.className = 'relative mx-auto select-none';
             quadro.style.width = (LARG_CANAL_V * 2 + PAD_AREA * 2 + QDT_ROW_W) + 'px';
-            quadro.style.paddingTop = '30px'; // chegada do ramal (eletroduto superior)
+            quadro.style.paddingTop = QDT_RAMAL_H + 'px'; // chegada do ramal (eletroduto superior)
+            // eletrodutos dos circuitos embaixo da caixa: tubo + rótulo (DN e um circuito por linha)
+            const maxCirc = config.conduites.reduce((m, c) => Math.max(m, c.circuitos.length), 1);
+            quadro.style.paddingBottom = (config.conduites.length ? QDT_TUBO_H + 38 + maxCirc * 10 : 0) + 'px';
 
             quadro.appendChild(qdtCanaletaH(clsH, 0, 'Canaleta superior • chegada do ramal', 34));
 
@@ -558,7 +593,8 @@
             miolo.appendChild(cDir);
             quadro.appendChild(miolo);
 
-            quadro.appendChild(qdtCanaletaH(clsH, nRows + 1, 'Saída dos circuitos para as cargas', 34));
+            quadro.appendChild(qdtCanaletaH(clsH, nRows + 1, 'Chegada dos eletrodutos dos circuitos', 34));
+            quadro.lastChild.dataset.fundo = '1';
 
             container.appendChild(quadro);
 
@@ -682,6 +718,63 @@
             return d + ` L ${l[0].toFixed(1)} ${l[1].toFixed(1)}`;
         }
 
+        /**
+         * Desenha os eletrodutos que chegam à caixa: o do ramal em cima e todos os dos circuitos embaixo, com
+         * o DN e os circuitos de cada um. Devolve os dos circuitos com a posição onde entram os condutores.
+         */
+        function qdtDesenharConduites(svg, config, m) {
+            const cria = (nome, atr, pai, texto) => {
+                const e = document.createElementNS('http://www.w3.org/2000/svg', nome);
+                Object.entries(atr).forEach(([k, v]) => e.setAttribute(k, v));
+                if (texto !== undefined) e.textContent = texto;
+                pai.appendChild(e);
+                return e;
+            };
+            const rotulo = (pai, x, y, texto, cor, tam, ancora) => cria('text', { x, y, fill: cor, 'font-size': tam, 'font-weight': 700, 'font-family': 'monospace', 'text-anchor': ancora || 'middle' }, pai, texto);
+            // tubo com a bucha encostada na caixa (yCaixa) e a ponta aberta do outro lado
+            const tubo = (pai, x, w, y, h, yCaixa, cor) => {
+                cria('rect', { x, y, width: w, height: h, fill: cor, 'fill-opacity': 0.16, stroke: cor, 'stroke-width': 1.4 }, pai);
+                for (let yy = y + 5; yy < y + h; yy += 5) cria('line', { x1: x, x2: x + w, y1: yy, y2: yy, stroke: cor, 'stroke-opacity': 0.3, 'stroke-width': 1 }, pai);
+                cria('rect', { x: x - 3, y: yCaixa, width: w + 6, height: 6, rx: 2, fill: '#475569', stroke: '#94a3b8', 'stroke-width': 1 }, pai);
+            };
+
+            const ramal = cria('g', { 'data-conduite-ramal': '1' }, svg);
+            tubo(ramal, m.ramal.x, m.ramal.w, 12, QDT_RAMAL_H - 12, QDT_RAMAL_H - 6, '#f59e0b');
+            rotulo(ramal, m.ramal.x + m.ramal.w + 8, 30, config.ramalTxt, '#fbbf24', 10, 'start');
+
+            const n = config.conduites.length;
+            if (!n) return [];
+            const margem = 8, passo = (m.W - 2 * margem) / n, larg = Math.min(46, passo - 9);
+            let grupo = null;
+            const fecharGrupo = xFim => {
+                if (!grupo) return;
+                const y = m.yBase + QDT_TUBO_H + 28 + config.conduites.reduce((a, c) => Math.max(a, c.circuitos.length), 1) * 10;
+                cria('line', { x1: grupo.x + 3, x2: xFim - 3, y1: y - 9, y2: y - 9, stroke: '#64748b', 'stroke-width': 1 }, svg);
+                // nome do andar cortado para caber na largura do grupo (o completo fica na dica do eletroduto)
+                const cabe = Math.max(3, Math.floor((xFim - grupo.x - 4) / 5.4));
+                rotulo(svg, (grupo.x + xFim) / 2, y + 2, grupo.nome.length > cabe ? grupo.nome.slice(0, cabe - 1) + '…' : grupo.nome, '#cbd5e1', 9);
+            };
+            const lista = config.conduites.map((c, i) => {
+                const x0 = margem + i * passo, x = x0 + (passo - larg) / 2, id = `E${i + 1}`;
+                if (!grupo || grupo.nome !== c.local) { fecharGrupo(x0); grupo = { nome: c.local, x: x0 }; }
+                const g = cria('g', { 'data-conduite': id, 'data-circuitos': c.circuitos.join(' ') }, svg);
+                g.style.pointerEvents = 'auto';
+                const nomes = c.circuitos.map(k => 'C' + k);
+                cria('title', {}, g, c.barramento ? `${id} • Automação: cabo de barramento, em eletroduto próprio`
+                    : `${id} • ${c.local} • DN ${c.dn} mm (${c.polegadas}) • ${nomes.join(', ')} • ${c.condutores.length} condutores • ocupação ${Math.round(c.taxa * 100)}%`);
+                tubo(g, x, larg, m.yBase, QDT_TUBO_H, m.yBase, c.barramento ? '#a78bfa' : '#38bdf8');
+                const xc = x + larg / 2, y = m.yBase + QDT_TUBO_H + 10;
+                rotulo(g, xc, y, passo < 34 ? (c.barramento ? 'BUS' : 'Ø' + c.dn) : (c.barramento ? 'BUS' : 'DN ' + c.dn), '#7dd3fc', 9);
+                nomes.forEach((t, k) => rotulo(g, xc, y + 10 + k * 10, t, '#fbbf24', 9));
+                // condutores lado a lado dentro do tubo
+                let usados = 0;
+                const total = Math.max(1, c.condutores.length), folga = Math.min(4.5, (larg - 6) / total);
+                return Object.assign({}, c, { id, yFim: m.yBase + QDT_TUBO_H - 2, proximoX: () => xc + (usados++ - (total - 1) / 2) * folga });
+            });
+            fecharGrupo(m.W - margem);
+            return lista;
+        }
+
         function qdtDesenharFiacao(quadro, registro, trilhosArray, config) {
             if (!quadro.isConnected) return;
             const baseRect = quadro.getBoundingClientRect();
@@ -689,7 +782,6 @@
             state._qdtFiacaoPendente = false;
 
             quadro.querySelectorAll('svg[data-qdt-svg]').forEach(s => s.remove());
-            if (config.modoVisual === 'espelho') return;
 
             const NS = 'http://www.w3.org/2000/svg';
             const W = quadro.offsetWidth, H = quadro.offsetHeight;
@@ -711,6 +803,17 @@
                 quadro.appendChild(s);
                 return s;
             };
+            // ---------- 0. Eletrodutos que chegam à caixa (visíveis também com o espelho e sem a fiação) ----------
+            const fasesRamal = qdtFasesSistema(config.sistemaEntrada).length;
+            const nEntradas = fasesRamal + (config.esquemaAterramento === 'TN-S' || config.esquemaAterramento === 'TT' ? 2 : 1);
+            const devGeral = registro.find(r => r.item.tipo === 'geral');
+            const x0Entr = devGeral ? Math.max(sideX.L + 30, rel(devGeral.el).x - 4) : sideX.L + 30;
+            const rFundo = rel(quadro.querySelector('[data-fundo]'));
+            const conduites = qdtDesenharConduites(novoSvg('svgConduitesQuadro', 15), config, {
+                W, yBase: rFundo.y + rFundo.h, ramal: { x: x0Entr - 12, w: (nEntradas - 1) * 16 + 24 }
+            });
+            if (config.modoVisual === 'espelho') return;
+
             const svgPente = novoSvg('svgPenteQuadro', 20);
             const svg = novoSvg('svgFiacaoQuadro', 25);
             if (!config.modoFiacao) svg.style.display = 'none';
@@ -816,12 +919,10 @@
 
             // ---------- 1. Chegada do ramal (eletroduto superior) ----------
             const entradas = [];
-            if (esq === 'TN-S' || esq === 'TT') entradas.push({ id: 'T', tipo: 'PE', rot: esq === 'TT' ? 'T (haste)' : 'T' });
+            if (esq === 'TN-S' || esq === 'TT') entradas.push({ id: 'PE', tipo: 'PE', rot: 'T' });
             fasesSist.forEach((f, i) => entradas.push({ id: f, tipo: f, rot: 'F' + (i + 1) }));
             entradas.push(esq === 'TN-C' || esq === 'TN-C-S' ? { id: 'N', tipo: 'PEN', rot: 'PEN' } : { id: 'N', tipo: 'N', rot: 'N' });
 
-            const xGeral = rel(geral.el).x;
-            const x0Entr = Math.max(sideX.L + 30, xGeral - 4);
             const ent = {};
             entradas.forEach((e, i) => {
                 const x = x0Entr + i * 16;
@@ -846,7 +947,7 @@
 
             // ---------- 2. Barras PE / PEN ----------
             const idBarraTerra = esq === 'TN-C' ? 'pen' : 'pe';
-            if (ent.T) { const b = borneBarra('pe'); if (b) fio(svg, rota(ent.T, b, 'L'), 'PE', 'geral', 3.2, 'Condutor de proteção do ramal → Barra PE'); }
+            if (ent.PE) { const b = borneBarra('pe'); if (b) fio(svg, rota(ent.PE, b, 'L'), 'PE', 'geral', 3.2, 'Condutor de proteção do ramal → Barra PE'); }
             if (esq === 'TN-C-S' || esq === 'TN-C') {
                 const b = borneBarra(idBarraTerra);
                 if (b) fio(svg, rota(ent.N, b, 'L'), 'PEN', 'geral', 3.2, 'PEN do ramal → ' + (esq === 'TN-C' ? 'Barra PEN' : 'Barra PE / BEP'));
@@ -975,24 +1076,42 @@
                 });
             }
 
-            // ---------- 6. Saídas dos circuitos para as cargas ----------
-            const contSaida = { L: 0, R: 0 };
+            // ---------- 6. Circuitos até os seus eletrodutos: fases dos disjuntores, neutro e PE das barras ----------
             const yFundo = chanY[String(nRows + 1)];
             circs.forEach(c => {
                 const dc = c.item.dados;
                 const fs = qdtFasesDoCircuito(dc);
                 const lw = (dc.secaoMm2 >= 6) ? 2.6 : (dc.secaoMm2 >= 4 ? 2.2 : 1.7);
-                fs.forEach((f, k) => {
+                // circuito que atende mais de um andar: uma derivação para o eletroduto de cada um
+                conduites.filter(t => t.circuitos.includes(dc.num)).forEach(t => fs.forEach((f, k) => {
                     const a = borne(c, k, 'bottom');
                     const lado = a.x < W / 2 ? 'L' : 'R';
                     const ya = chanY[a.ch] + pista('c' + a.ch, 20, 2.6);
                     const sx = sideX[lado] + pista('s' + lado, 32, 2.3);
-                    const i = contSaida[lado]++;
-                    const xs = lado === 'L' ? sideX.L + 26 + i * 4.5 : sideX.R - 26 - i * 4.5;
+                    const xs = t.proximoX();
                     const yf = yFundo + pista('c' + (nRows + 1), 22, 2.4);
-                    const pts = [[a.x, a.y], [a.x, ya], [sx, ya], [sx, yf], [xs, yf], [xs, H + 6]];
-                    fio(svg, pts, f, `C${dc.num}`, lw, `C${dc.num} • ${dc.nome} • ${f}`);
+                    const pts = [[a.x, a.y], [a.x, ya], [sx, ya], [sx, yf], [xs, yf], [xs, t.yFim]];
+                    fio(svg, pts, f, `C${dc.num}`, lw, `C${dc.num} • ${dc.nome} • ${f} → eletroduto ${t.id}`);
+                }));
+            });
+            // Neutro e proteção descem do lado de baixo das barras
+            const contBaixo = {};
+            const daBarra = (id, t, tipo, circuito, titulo) => {
+                const el = quadro.querySelector(`[data-barra="${id}"]`);
+                if (!el) return;
+                const b = rel(el), k = contBaixo[id] = (contBaixo[id] || 0) + 1;
+                const x = b.x + b.w - 8 - ((k - 1) % 14) * Math.max(6, (b.w - 16) / 13);
+                const yf = yFundo + pista('c' + (nRows + 1), 22, 2.4), xs = t.proximoX();
+                fio(svg, [[x, b.y + b.h - 3], [x, yf], [xs, yf], [xs, t.yFim]], tipo, circuito, 1.7, titulo);
+            };
+            conduites.filter(t => !t.barramento).forEach(t => {
+                t.condutores.filter(k => k.tipo === 'N').forEach(k => {
+                    const reg = circs.find(c => c.item.dados.num === k.circ);
+                    if (!reg) return;
+                    const fonte = qdtFonteCircuito(reg.item, idrIds, esq);
+                    daBarra(esq === 'TN-C' ? 'pen' : (fonte === 'geral' ? 'n_direto' : 'n_' + fonte), t, 'N', `C${k.circ}`, `C${k.circ} • neutro → eletroduto ${t.id}`);
                 });
+                if (t.condutores.some(k => k.tipo === 'T')) daBarra(idBarraTerra, t, 'PE', 'geral', `Proteção (PE) ${NBR5410.formatarSecao(t.secaoPE)} → eletroduto ${t.id}`);
             });
         }
 

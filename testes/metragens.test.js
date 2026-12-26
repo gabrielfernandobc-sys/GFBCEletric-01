@@ -82,3 +82,17 @@ test('consolidar: eletroduto por diâmetro e um PE por eletroduto, na maior seç
     const dobro = M.consolidar(m.trechos, { 1: { secao: 1.5, fator: 1 }, 2: { secao: 2.5, fator: 2 } }, N.dimensionarEletrodutoPorOcupacao);
     perto(dobro.metrosEletroduto, 2 * (1.2 + 5 + 4.5 + 3) + 2.7);
 });
+
+test('chegadasNoQuadro: um eletroduto por grupo de circuitos e por andar, mais os dedicados; só os circuitos do quadro', () => {
+    const c = id => comodo(10, { id, pavimentoId: id, trechos: [{ tipo: 'principal', de: { x: 0, y: 0 }, para: { x: 50, y: 0 }, condutores: [1, 2, 3, 4].flatMap(i => [f(i), n(i)]).concat([t]) }] });
+    const { trechos } = M.medir({ escala: 10, circuitosPorEletroduto: 3, circuitosExclusivos: new Set([2]), comodos: [c('p0'), c('p1')] });
+    trechos.push({ tipo: 'dedicado', pavimentoId: null, metros: 3, condutores: [f(9), n(9), t], circuitos: [9] });
+    const circ = nums => Object.fromEntries(nums.map(i => [i, { secao: 2.5, secaoPE: 2.5 }]));
+    const chegadas = nums => M.chegadasNoQuadro(trechos, circ(nums), N.dimensionarEletrodutoPorOcupacao);
+    assert.deepEqual(chegadas([1, 2, 3, 4, 9]).map(x => [x.pavimentoId, x.circuitos]),
+        [['p0', [2]], ['p0', [1, 3, 4]], ['p1', [2]], ['p1', [1, 3, 4]], [null, [9]]]);
+    const outro = chegadas([3]);
+    assert.deepEqual(outro.map(x => x.circuitos), [[3], [3]]);
+    assert.equal(outro[0].condutores.length, 3);                 // F, N e PE: sem os fios dos outros quadros
+    assert.equal(outro[0].dn, N.dimensionarEletrodutoPorOcupacao([2.5, 2.5, 2.5]).dn);
+});

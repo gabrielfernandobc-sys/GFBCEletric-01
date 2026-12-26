@@ -555,6 +555,17 @@
     }
 
     /**
+     * DN do eletroduto do alimentador: o maior entre a taxa de ocupação e o mínimo da distribuidora.
+     * @param {{sistema, secao, secaoPE, tubo}} a  tubo = eletroduto da categoria, ex.: '32 mm (1")'
+     */
+    function dnEletrodutoAlimentador(a) {
+        const n = a.sistema === 'trifasico' ? 4 : (a.sistema === 'bifasico' ? 3 : 2);
+        const calculado = dimensionarEletrodutoPorOcupacao(Array(n).fill(a.secao).concat([a.secaoPE])).dn;
+        const exigido = parseInt(String(a.tubo || '').replace(/^\D+/, ''), 10) || 0;
+        return (ELETRODUTOS_DN.find(e => e.dn >= Math.max(calculado, exigido)) || { dn: calculado }).dn;
+    }
+
+    /**
      * Eletroduto do trecho compartilhado (ex.: saída do quadro) com os `n`
      * circuitos de maior área de condutores — coerente com a premissa de FCA.
      */
@@ -2021,6 +2032,7 @@
         ehCircuitoAreaMolhada,
         planejarIdrs,
         usaEletrodutoProprio,
+        dnEletrodutoAlimentador,
         dpsDoQuadro,
         montarQuadro,
         repartirEmCircuitos,

@@ -15,6 +15,7 @@
      2. distanciaEquivalente()  comprimento usado na queda de tensão
      3. consolidar()            depois do dimensionamento: eletroduto por diâmetro,
                                 proteção (PE) por seção e fios por circuito
+     4. chegadasNoQuadro()      eletrodutos dos circuitos que entram na caixa do quadro
 
    Uso no navegador: window.Metragens    Uso no Node: require('./js/metragens.js')
    ============================================================================= */
@@ -176,6 +177,32 @@
         return ib > 0 ? (naPonta * maior + (ib - naPonta) * media) / ib : maior;
     }
 
+    /** Eletroduto de um trecho e a seção da sua proteção (a maior entre os circuitos que leva). */
+    function dimensionarTrecho(t, circuitos, dimensionarEletroduto) {
+        const circs = t.circuitos.map(n => circuitos[n]).filter(Boolean);
+        const secaoPE = circs.length ? Math.max(...circs.map(c => c.secaoPE || c.secao)) : 1.5;
+        const secoes = t.condutores.map(k => k.tipo === 'T' ? secaoPE : ((circuitos[k.circ] || {}).secao || 1.5));
+        return { secaoPE, eletroduto: dimensionarEletroduto(secoes) };
+    }
+
+    /**
+     * Eletrodutos dos circuitos que chegam à caixa do quadro: as subidas (um por grupo de circuitos e por
+     * andar) e os dedicados. São os mesmos trechos da lista de materiais.
+     * @param {Array} trechos      de medir()
+     * @param {Object} circuitos   por número, só os do quadro: { secao, secaoPE }
+     * @param {Function} dimensionarEletroduto  NBR5410.dimensionarEletrodutoPorOcupacao
+     * @returns {Array<{pavimentoId, circuitos: number[], condutores: Array, secaoPE, dn, polegadas, taxa}>}
+     */
+    function chegadasNoQuadro(trechos, circuitos, dimensionarEletroduto) {
+        return (trechos || []).filter(t => t.tipo === 'subida' || t.tipo === 'dedicado').map(t => {
+            const nums = t.circuitos.filter(n => circuitos[n]);
+            if (!nums.length) return null;
+            const doQuadro = { circuitos: nums, condutores: t.condutores.filter(k => k.circ == null || circuitos[k.circ]) };
+            const { secaoPE, eletroduto } = dimensionarTrecho(doQuadro, circuitos, dimensionarEletroduto);
+            return Object.assign(doQuadro, { pavimentoId: t.pavimentoId, secaoPE, dn: eletroduto.dn, polegadas: eletroduto.polegadas, taxa: eletroduto.taxa });
+        }).filter(Boolean);
+    }
+
     /**
      * Quantidades depois do dimensionamento.
      * @param {Array} trechos      de medir()
@@ -190,15 +217,13 @@
             const circs = t.circuitos.map(n => circuitos[n]).filter(Boolean);
             const fator = circs.length ? Math.max(...circs.map(c => c.fator || 1)) : 1;
             maxCircuitos = Math.max(maxCircuitos, t.circuitos.length);
-            const secaoPE = circs.length ? Math.max(...circs.map(c => c.secaoPE || c.secao)) : 1.5;
+            const { secaoPE, eletroduto: e } = dimensionarTrecho(t, circuitos, dimensionarEletroduto);
             t.condutores.filter(k => k.tipo === 'T').forEach(k => {
                 const r = pe[secaoPE] = pe[secaoPE] || { metros: 0, circuitos: new Set() };
                 r.metros += k.m * fator;
                 t.circuitos.forEach(n => r.circuitos.add(n));
             });
             if (!(t.metros > 0)) return;
-            const secoes = t.condutores.map(k => k.tipo === 'T' ? secaoPE : ((circuitos[k.circ] || {}).secao || 1.5));
-            const e = dimensionarEletroduto(secoes);
             const r = eletrodutos[e.dn] = eletrodutos[e.dn] || { metros: 0, trechos: 0, circuitos: new Set() };
             r.metros += t.metros * fator;
             r.trechos++;
@@ -208,5 +233,5 @@
         return { eletrodutos, metrosEletroduto, pe, maxCircuitos };
     }
 
-    return Object.freeze({ medir, distanciaEquivalente, consolidar, FATOR_CURVA, CIRCUITOS_POR_ELETRODUTO, TOMADA_CARREGADA_A });
+    return Object.freeze({ medir, distanciaEquivalente, consolidar, chegadasNoQuadro, FATOR_CURVA, CIRCUITOS_POR_ELETRODUTO, TOMADA_CARREGADA_A });
 });
