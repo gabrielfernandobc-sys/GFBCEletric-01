@@ -1971,3 +1971,57 @@ teste('quadro: o desenho mostra o ramal e todos os eletrodutos dos circuitos, em
         await novo.navegador.close();
     }
 });
+
+teste('configurações: as unidades mudam telas, quadro, planta, Excel e Word, sem mexer no projeto, e voltam ao padrão', async () => {
+    const novo = await abrirApp();
+    try {
+        const p = novo.pagina;
+        await p.evaluate(() => { selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto(); trocarAba('alimentador'); });
+        const ler = () => p.evaluate(async () => {
+            await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+            const texto = id => document.getElementById(id).textContent;
+            return {
+                circuitos: texto('tbCircuitos'), cabo: texto('lblCaboGeral'), entrada: texto('lblEletrodutoEntradaConc'), lote: texto('lblTerrenoDimensoes'),
+                tubos: [...document.querySelectorAll('#svgConduitesQuadro [data-conduite]')].map(g => [...g.querySelectorAll('text')].map(t => t.textContent).join(' ')),
+                ramal: document.querySelector('[data-conduite-ramal]').textContent,
+                word: JSON.stringify(documentoMemorial()), lista: textoListaDeCompras(),
+                dados: JSON.stringify([state.circuitosCalculados.map(c => [c.cabo, c.eletroduto, c.pot]), state.quantitativoMateriaisDetalhado.map(m => [m.item, m.precoUnit])])
+            };
+        });
+        const antes = await ler();
+        assert.match(antes.circuitos, /DN \d+ mm \([\d./]+"\)/);
+        assert.match(antes.tubos.join(), /DN 20 1\/2"/, 'o quadro mostra milímetros e polegadas');
+
+        await p.evaluate(() => abrirConfiguracoes());
+        assert.equal(await p.locator('#modalConfiguracoes fieldset').count(), 5);
+        for (const [g, v] of [['eletrodutos', 'pol'], ['cabos', 'awg'], ['planta', 'cm'], ['alturas', 'cm'], ['potencia', 'kw']]) {
+            await p.locator(`#modalConfiguracoes input[name="unidade_${g}"][value="${v}"]`).check();
+        }
+        const depois = await ler();
+        assert.doesNotMatch(depois.circuitos, /DN \d/);
+        assert.match(depois.circuitos, /\d+\/\d+"/);
+        assert.match(depois.circuitos, /mm² \(≈ \d+ AWG\)/);
+        assert.match(depois.circuitos, /\d kV?[AW]|\dk[VW]/);
+        assert.match(depois.cabo, /AWG/);
+        assert.doesNotMatch(depois.entrada, /DN \d|\d mm/);
+        assert.match(depois.lote, /^\d+cm × \d+cm$/);
+        assert.doesNotMatch(depois.tubos.join() + depois.ramal, /DN|Ø/);
+        assert.match(depois.word, /AWG/);
+        assert.doesNotMatch(depois.word + depois.lista, /DN \d+ mm/);
+        assert.equal(depois.dados, antes.dados, 'os dados do projeto não mudam');
+        // recalcular e reabrir mantém a escolha
+        await p.evaluate(() => atualizarTudo());
+        assert.equal((await ler()).circuitos, depois.circuitos);
+        assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('proeletrica_unidades')).eletrodutos), 'pol');
+        await p.reload();
+        await p.waitForFunction(() => typeof Unidades === 'object' && document.readyState === 'complete');
+        assert.equal(await p.evaluate(() => Unidades.atuais().eletrodutos), 'pol');
+
+        await p.evaluate(() => { selecionarTemplateNovoProjeto('casa_popular_2q'); confirmarIniciarNovoProjeto(); trocarAba('alimentador'); restaurarUnidades(); });
+        const fim = await ler();
+        for (const k of ['circuitos', 'cabo', 'entrada', 'lote', 'tubos', 'ramal', 'lista']) assert.deepEqual(fim[k], antes[k], `${k} volta ao original`);
+        assert.deepEqual(novo.erros, []);
+    } finally {
+        await novo.navegador.close();
+    }
+});

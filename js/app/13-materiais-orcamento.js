@@ -1575,7 +1575,7 @@
                 l.push(`TOTAL GERAL: ${reais(tot.total)}`);
             }
             l.push(linha);
-            return l.join('\n');
+            return Unidades.texto(l.join('\n'));
         }
 
         function copiarListaComprasTexto() {
@@ -1632,7 +1632,7 @@
                     ['Total de Cabos de Entrada:', document.getElementById('lblMetragemTotalCaboAlim') ? document.getElementById('lblMetragemTotalCaboAlim').innerText : '-']
                 ];
                 if (typeof linhasExcelTotaisOrcamento === 'function') dadosResumo.push(...linhasExcelTotaisOrcamento());
-                const wsResumo = XLSX.utils.aoa_to_sheet(dadosResumo);
+                const wsResumo = XLSX.utils.aoa_to_sheet(Unidades.profundo(dadosResumo));
                 XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo Geral');
 
                 // 2. ABA 2: QUADRO DE CIRCUITOS TERMINAIS
@@ -1663,7 +1663,7 @@
                         c.conforme ? 'Conforme' : `Conferir: ${(c.alertas || []).join(' ') || 'fora dos limites'}`
                     ]);
                 });
-                const wsCircuitos = XLSX.utils.aoa_to_sheet(linhasCircuitos);
+                const wsCircuitos = XLSX.utils.aoa_to_sheet(Unidades.profundo(linhasCircuitos));
                 XLSX.utils.book_append_sheet(wb, wsCircuitos, 'Quadro de Circuitos');
 
                 // 3. ABA 3: QUANTITATIVO DE MATERIAIS PARA COMPRA (BOM DETALHADO)
@@ -1691,12 +1691,12 @@
                     linhasMateriais.push(['', '', '', '', '', '', 'TOTAL GERAL ESTIMADO:', '', Number(totalGeralReais.toFixed(2)), 'Tabela de referência — conferir com fornecedores']);
                 }
 
-                const wsMateriais = XLSX.utils.aoa_to_sheet(linhasMateriais);
+                const wsMateriais = XLSX.utils.aoa_to_sheet(Unidades.profundo(linhasMateriais));
                 XLSX.utils.book_append_sheet(wb, wsMateriais, 'Quantitativo de Materiais');
 
                 // 3b. ABA: MÃO DE OBRA (js/app/16-mao-de-obra.js)
                 const linhasMO = (typeof linhasExcelMaoDeObra === 'function') ? linhasExcelMaoDeObra() : null;
-                if (linhasMO) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(linhasMO), 'Mão de Obra');
+                if (linhasMO) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(Unidades.profundo(linhasMO)), 'Mão de Obra');
 
                 // 4. ABA 4: PONTOS DE CONSUMO POR CÔMODO E PAVIMENTO
                 const cabecalhoPontos = ['Pavimento', 'Cômodo', 'Identificação', 'Tipo', 'Potência (W)', 'Tensão (V)', 'Altura'];
@@ -1715,7 +1715,7 @@
                         pt.altura || 'media'
                     ]);
                 });
-                const wsPontos = XLSX.utils.aoa_to_sheet(linhasPontos);
+                const wsPontos = XLSX.utils.aoa_to_sheet(Unidades.profundo(linhasPontos));
                 XLSX.utils.book_append_sheet(wb, wsPontos, 'Pontos Elétricos TUG-TUE');
 
                 
@@ -1759,7 +1759,7 @@
                         linhasCabos.push(['', '', '', '', '', '', '', '', '', '', '']); // Linha de respiro
                     });
                 }
-                const wsCabosCores = XLSX.utils.aoa_to_sheet(linhasCabos);
+                const wsCabosCores = XLSX.utils.aoa_to_sheet(Unidades.profundo(linhasCabos));
                 XLSX.utils.book_append_sheet(wb, wsCabosCores, 'Cabos por Seção e Cor');
 
                 // 6. ABA 6: DISJUNTORES INDIVIDUAIS DIN (NBR IEC 60898)
@@ -1780,7 +1780,7 @@
                         dj.circuitosStr
                     ]);
                 });
-                const wsDisj = XLSX.utils.aoa_to_sheet(linhasDisj);
+                const wsDisj = XLSX.utils.aoa_to_sheet(Unidades.profundo(linhasDisj));
                 XLSX.utils.book_append_sheet(wb, wsDisj, 'Disjuntores Individuais DIN');
 
                 // 7. ABA 7: SUGESTÃO DE BARRAMENTO PENTE DIN & ACESSÓRIOS
@@ -1800,7 +1800,7 @@
                         ]);
                     });
                 }
-                const wsBar = XLSX.utils.aoa_to_sheet(linhasBar);
+                const wsBar = XLSX.utils.aoa_to_sheet(Unidades.profundo(linhasBar));
                 XLSX.utils.book_append_sheet(wb, wsBar, 'Sugestão Barramento Pente');
 
                 XLSX.writeFile(wb, nomeArquivoObra('Projeto_Eletrico', 'xlsx'));

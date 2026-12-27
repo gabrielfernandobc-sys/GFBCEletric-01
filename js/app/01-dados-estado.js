@@ -2,6 +2,10 @@
    Biblioteca de cargas/aparelhos, sugestões de TUE por cômodo e o objeto global `state`.
    Script clássico (escopo global compartilhado): os módulos de js/app/ são
    carregados em ordem numérica pelo index.html e dependem dessa ordem. */
+        // Unidades de medida da exibição (js/unidades.js, janela Configurações): do navegador, não do projeto
+        const CHAVE_UNIDADES = 'proeletrica_unidades';
+        try { Unidades.definir(JSON.parse(localStorage.getItem(CHAVE_UNIDADES) || 'null')); } catch (e) { /* unidades de fábrica */ }
+
         /** Tensão para exibição: "3F 220V" na carga trifásica, "220V"/"127V" nas demais. */
         function rotuloTensao(obj) {
             if (!obj) return '';

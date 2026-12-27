@@ -1152,4 +1152,5 @@
                 <h3 style="font-size:9pt">Cenas sugeridas</h3><ul style="font-size:7.5pt">${r.cenas.map(c => `<li><strong>${escHtml(c.nome)}</strong>: ${escHtml(c.acoes.join('; '))}</li>`).join('')}</ul>
                 <script>window.onload = () => window.print();<\/script></body></html>`);
             w.document.close();
+            traduzirUnidadesNaTela(w.document.body);
         }

@@ -280,7 +280,7 @@
             const marcaRodape = licencaMemorial.marcaDagua ? ` — ${licencaMemorial.marcaDagua}` : '';
             const rodapeLicenca = licencaMemorial.rodape ? ` — ${licencaMemorial.rodape}` : '';
             return { titulo: `Memorial descritivo — ${obra}`, autor: assinado ? resp.nome : (perfil.nomeEmpresa || 'PRO-ELÉTRICA CAD'),
-                rodape: `Memorial descritivo — ${obra}${marcaRodape}${rodapeLicenca}`, descricao: licencaMemorial.rodape || (licencaMemorial.marcaDagua ? `PRO-ELÉTRICA CAD — ${licencaMemorial.marcaDagua}` : ''), blocos };
+                rodape: `Memorial descritivo — ${obra}${marcaRodape}${rodapeLicenca}`, descricao: licencaMemorial.rodape || (licencaMemorial.marcaDagua ? `PRO-ELÉTRICA CAD — ${licencaMemorial.marcaDagua}` : ''), blocos: Unidades.profundo(blocos) };
         }
 
         function exportarMemorialDocx() {

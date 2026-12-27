@@ -29,6 +29,7 @@
     <script src="js/pesquisa-precos.js"></script>
     <!-- Diagrama unifilar NBR 5444 na aba Instalações (circuito de cada ponto, condutores por eletroduto) -->
     <script src="js/unifilar.js"></script>
+    <script src="js/unidades.js"></script>
     <script src="js/metragens.js"></script>
     <script src="js/quantitativos.js"></script>
     <!-- Mão de obra do orçamento (modos por ponto, %, m² e horas) -->
@@ -200,6 +201,9 @@
                             <button onclick="exportarMemorialDocx(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
                                 <i class="fa-solid fa-file-word text-blue-400"></i> Memorial Descritivo (Word)
                             </button>
+                            <button onclick="abrirConfiguracoes(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
+                                <i class="fa-solid fa-gear text-sky-400"></i> Configurações (Unidades)
+                            </button>
                             <button onclick="abrirDadosEscritorio(); fecharDrawerMobile();" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold p-2 rounded-xl transition flex items-center justify-center gap-2 border border-slate-700">
                                 <i class="fa-solid fa-building text-amber-400"></i> Dados do Escritório e Logotipo
                             </button>
@@ -299,6 +303,9 @@
                         <div class="my-1 border-t border-slate-800" role="separator"></div>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirProposta()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
                             <i class="fa-solid fa-file-signature text-emerald-400 w-4 text-center"></i><span class="flex-1">Proposta comercial (PDF)</span>
+                        </button>
+                        <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirConfiguracoes()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
+                            <i class="fa-solid fa-gear text-sky-400 w-4 text-center"></i><span class="flex-1">Configurações (unidades de medida)</span>
                         </button>
                         <button type="button" role="menuitem" onclick="fecharMenuArquivo(); abrirDadosEscritorio()" class="w-full px-3 py-2 rounded-lg text-left text-xs text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2.5 transition">
                             <i class="fa-solid fa-building text-amber-400 w-4 text-center"></i><span class="flex-1">Dados do escritório e logotipo</span>
@@ -4462,6 +4469,7 @@
     <script src="js/app/23-primeiros-passos.js"></script>
     <script src="js/app/24-precos-atualizacao.js"></script>
     <script src="js/app/25-licenca.js"></script>
+    <script src="js/app/26-configuracoes.js"></script>
 
     <!-- ========================================== -->
     <!-- MODAL 1: NOVO PROJETO (EM BRANCO OU MODELOS) -->
@@ -4654,6 +4662,25 @@
                 <button type="button" onclick="fecharSobre()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div id="corpoSobre" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
+        </div>
+    </div>
+
+    <!-- CONFIGURAÇÕES: UNIDADES DE MEDIDA (js/app/26-configuracoes.js) -->
+    <div id="modalConfiguracoes" data-sem-unidades class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4" onclick="if (event.target === this) fecharConfiguracoes()">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden flex flex-col max-h-[92vh]" role="dialog" aria-modal="true" aria-labelledby="tituloConfiguracoes">
+            <div class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0"><i class="fa-solid fa-gear"></i></span>
+                    <h3 id="tituloConfiguracoes" class="text-sm font-black text-white">Configurações</h3>
+                </div>
+                <button type="button" onclick="fecharConfiguracoes()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition" aria-label="Fechar"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="corpoConfiguracoes" class="p-4 space-y-4 overflow-y-auto text-xs"></div>
+            <div class="p-3 border-t border-slate-800 bg-slate-950 flex justify-between items-center gap-2">
+                <button type="button" onclick="restaurarUnidades()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">Voltar ao padrão</button>
+                <span class="text-[10px] text-slate-500">Salvas neste navegador, para todos os projetos.</span>
+                <button type="button" onclick="fecharConfiguracoes()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Concluir</button>
+            </div>
         </div>
     </div>
 
