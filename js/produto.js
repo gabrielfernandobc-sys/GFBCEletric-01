@@ -31,8 +31,8 @@
      * Sempre aceitos: arquivo local, app instalado, localhost, 127.0.0.1, IPs da rede local e nomes .local.
      */
     const ORIGENS_AUTORIZADAS = Object.freeze([]);
-    const VERSAO_APP = '4.7.1';
-    const DATA_VERSAO = '2026-12-26';
+    const VERSAO_APP = '4.8.0';
+    const DATA_VERSAO = '2026-12-27';
 
     /**
      * Contato de suporte mostrado no app. Preencha antes de distribuir: com e-mail, o "Relatar um
@@ -62,6 +62,11 @@
 
     /** Registro de mudanças (a mais nova primeiro): janela "Novidades" e seção do "Sobre". */
     const NOVIDADES = Object.freeze([
+        Object.freeze({ versao: '4.8.0', data: '2026-12-27', itens: Object.freeze([
+            'Configurações (menu Arquivo): unidades de medida para eletrodutos, cabos, cotas da planta, alturas e potência.',
+            'Eletrodutos em milímetros, em polegadas ou nos dois, como se usa no Brasil; o desenho do quadro mostra os dois.',
+            'Cabos em mm², com o AWG aproximado se você quiser. As unidades valem para telas, pranchas, Excel e Word.'
+        ]) }),
         Object.freeze({ versao: '4.7.1', data: '2026-12-26', itens: Object.freeze([
             'Desenho do quadro com a chegada de todos os eletrodutos: o do ramal e os dos circuitos, por andar, com o diâmetro, os circuitos de cada um e as fases, neutros e terra que entram nele.'
         ]) }),

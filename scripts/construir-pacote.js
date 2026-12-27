@@ -6,7 +6,7 @@
    Python nem node_modules:
      - js/nucleo.min.js: os módulos do <head> (cálculo NBR 5410, armazenamento,
        termos, produto...) juntos e minificados, na mesma ordem do index.html;
-     - js/app.min.js:    js/app/01..25 juntos e minificados, na mesma ordem;
+     - js/app.min.js:    js/app/01..26 juntos e minificados, na mesma ordem;
      - app e núcleo ofuscados (javascript-obfuscator, padrão; --sem-ofuscar desliga),
        com a linha de copyright no topo de cada pacote e LICENCA.txt no pacote;
      - js/pwa.min.js, css/app.css minificado, index.html sem indentação e sem

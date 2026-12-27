@@ -217,7 +217,7 @@
             if (ehTue || mostrarRotulo) {
                 ctx.font = `${Math.round(7.5 * escalaV)}px monospace`;
                 ctx.fillStyle = pal.suave;
-                ctx.fillText(ehTue ? `${pt.pot}W` : `${pt.pot}VA`, tx, ty + 10 * escalaV);
+                ctx.fillText(Unidades.texto(ehTue ? `${pt.pot}W` : `${pt.pot}VA`), tx, ty + 10 * escalaV);
             }
             ctx.restore();
         }

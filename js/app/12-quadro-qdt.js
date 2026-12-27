@@ -384,7 +384,7 @@
         function rotuloEletrodutoRamal(quadro) {
             const a = quadro.alimentador;
             if (!a || !a.secao) return 'Ramal';
-            return `Ramal • DN ${NBR5410.dnEletrodutoAlimentador({ sistema: quadro.sistema, secao: a.secao, secaoPE: a.secaoPE, tubo: quadro.categoria && quadro.categoria.tubo })}`;
+            return `Ramal • ${Unidades.eletroduto(NBR5410.dnEletrodutoAlimentador({ sistema: quadro.sistema, secao: a.secao, secaoPE: a.secaoPE, tubo: quadro.categoria && quadro.categoria.tubo }))}`;
         }
 
         /**
@@ -497,7 +497,7 @@
             quadro.style.paddingTop = QDT_RAMAL_H + 'px'; // chegada do ramal (eletroduto superior)
             // eletrodutos dos circuitos embaixo da caixa: tubo + rótulo (DN e um circuito por linha)
             const maxCirc = config.conduites.reduce((m, c) => Math.max(m, c.circuitos.length), 1);
-            quadro.style.paddingBottom = (config.conduites.length ? QDT_TUBO_H + 38 + maxCirc * 10 : 0) + 'px';
+            quadro.style.paddingBottom = (config.conduites.length ? QDT_TUBO_H + 28 + (maxCirc + qdtLinhasDN(config.conduites)) * 10 : 0) + 'px';
 
             quadro.appendChild(qdtCanaletaH(clsH, 0, 'Canaleta superior • chegada do ramal', 34));
 
@@ -718,6 +718,11 @@
             return d + ` L ${l[0].toFixed(1)} ${l[1].toFixed(1)}`;
         }
 
+        /** Linhas do rótulo de diâmetro embaixo dos tubos: duas quando mostra milímetros e polegadas. */
+        function qdtLinhasDN(conduites) {
+            return Math.max(1, ...conduites.map(c => (c.barramento ? 1 : Unidades.eletrodutoLinhas(c.dn).length)));
+        }
+
         /**
          * Desenha os eletrodutos que chegam à caixa: o do ramal em cima e todos os dos circuitos embaixo, com
          * o DN e os circuitos de cada um. Devolve os dos circuitos com a posição onde entram os condutores.
@@ -744,11 +749,11 @@
 
             const n = config.conduites.length;
             if (!n) return [];
-            const margem = 8, passo = (m.W - 2 * margem) / n, larg = Math.min(46, passo - 9);
+            const margem = 8, passo = (m.W - 2 * margem) / n, larg = Math.min(46, passo - 9), linhasDN = qdtLinhasDN(config.conduites);
             let grupo = null;
             const fecharGrupo = xFim => {
                 if (!grupo) return;
-                const y = m.yBase + QDT_TUBO_H + 28 + config.conduites.reduce((a, c) => Math.max(a, c.circuitos.length), 1) * 10;
+                const y = m.yBase + QDT_TUBO_H + 18 + (linhasDN + config.conduites.reduce((a, c) => Math.max(a, c.circuitos.length), 1)) * 10;
                 cria('line', { x1: grupo.x + 3, x2: xFim - 3, y1: y - 9, y2: y - 9, stroke: '#64748b', 'stroke-width': 1 }, svg);
                 // nome do andar cortado para caber na largura do grupo (o completo fica na dica do eletroduto)
                 const cabe = Math.max(3, Math.floor((xFim - grupo.x - 4) / 5.4));
@@ -764,8 +769,10 @@
                     : `${id} • ${c.local} • DN ${c.dn} mm (${c.polegadas}) • ${nomes.join(', ')} • ${c.condutores.length} condutores • ocupação ${Math.round(c.taxa * 100)}%`);
                 tubo(g, x, larg, m.yBase, QDT_TUBO_H, m.yBase, c.barramento ? '#a78bfa' : '#38bdf8');
                 const xc = x + larg / 2, y = m.yBase + QDT_TUBO_H + 10;
-                rotulo(g, xc, y, passo < 34 ? (c.barramento ? 'BUS' : 'Ø' + c.dn) : (c.barramento ? 'BUS' : 'DN ' + c.dn), '#7dd3fc', 9);
-                nomes.forEach((t, k) => rotulo(g, xc, y + 10 + k * 10, t, '#fbbf24', 9));
+                // tubos estreitos: "Ø20" no lugar de "DN 20"; as polegadas longas (1.1/4") em letra menor
+                (c.barramento ? ['BUS'] : Unidades.eletrodutoLinhas(c.dn)).forEach((t, k) =>
+                    rotulo(g, xc, y + k * 10, passo < 34 ? t.replace('DN ', 'Ø') : t, '#7dd3fc', passo < 34 && t.length > 4 ? 7 : 9));
+                nomes.forEach((t, k) => rotulo(g, xc, y + (linhasDN + k) * 10, t, '#fbbf24', 9));
                 // condutores lado a lado dentro do tubo
                 let usados = 0;
                 const total = Math.max(1, c.condutores.length), folga = Math.min(4.5, (larg - 6) / total);

@@ -56,15 +56,17 @@
             }
 
             // 5. TEXTO TÉCNICO DE IDENTIFICAÇÃO DO TERRENO
+            const medida = (v, casas = 1) => Unidades.cota(v, casas, { junto: true, ponto: true });   // na unidade das configurações
+            const recuo = (v, padrao) => (Unidades.atuais().planta === 'm' ? `${v !== undefined ? v : padrao}m` : medida(v !== undefined ? v : padrao));
             ctx.fillStyle = '#10b981';
             ctx.font = 'bold 11px monospace';
-            const tituloTerreno = tw < 220 ? `LOTE: ${t.largura.toFixed(1)}m×${t.comprimento.toFixed(1)}m` : `TERRENO TOTAL: ${t.largura.toFixed(1)}m × ${t.comprimento.toFixed(1)}m (${(t.largura * t.comprimento).toFixed(1)} m²)`;
+            const tituloTerreno = tw < 220 ? `LOTE: ${medida(t.largura)}×${medida(t.comprimento)}` : `TERRENO TOTAL: ${medida(t.largura)} × ${medida(t.comprimento)} (${(t.largura * t.comprimento).toFixed(1)} m²)`;
             ctx.fillText(tituloTerreno, t.x + 8, t.y + 16);
 
             if (rf > 0 || rl > 0 || rfun > 0) {
                 ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
                 ctx.font = '9px sans-serif';
-                ctx.fillText(`Recuos: F:${t.recuoFrontal !== undefined ? t.recuoFrontal : 4}m • L:${t.recuoLateral !== undefined ? t.recuoLateral : 1.5}m • Fundos:${t.recuoFundos !== undefined ? t.recuoFundos : 3}m`, t.x + 8, t.y + 28);
+                ctx.fillText(`Recuos: F:${recuo(t.recuoFrontal, 4)} • L:${recuo(t.recuoLateral, 1.5)} • Fundos:${recuo(t.recuoFundos, 3)}`, t.x + 8, t.y + 28);
             }
 
             // 6. COTAS DE MEDIDA NOS EIXOS DO LOTE (CENTRALIZADAS)
@@ -72,12 +74,12 @@
             ctx.font = 'bold 9px monospace';
             ctx.textAlign = 'center';
             // Cota da Frente / Testada
-            ctx.fillText(`◄ ${t.largura.toFixed(1)}m (Frente) ►`, t.x + tw / 2, t.y + th + calcadaH + 14);
+            ctx.fillText(`◄ ${medida(t.largura)} (Frente) ►`, t.x + tw / 2, t.y + th + calcadaH + 14);
             // Cota da Lateral / Profundidade
             ctx.save();
             ctx.translate(t.x - 8, t.y + th / 2);
             ctx.rotate(-Math.PI / 2);
-            ctx.fillText(`◄ ${t.comprimento.toFixed(1)}m (Profundidade) ►`, 0, 0);
+            ctx.fillText(`◄ ${medida(t.comprimento)} (Profundidade) ►`, 0, 0);
             ctx.restore();
             ctx.textAlign = 'start';
 
@@ -423,9 +425,9 @@
                 if (h >= 32) {
                     ctx.fillStyle = claro ? '#475569' : '#94a3b8';
                     ctx.font = isCompacto ? '8px sans-serif' : '10px sans-serif';
-                    ctx.fillText(captura ? `${c.area.toFixed(2).replace('.', ',')} m²` : (isCompacto ? `${c.area.toFixed(1)}m²` : `${c.area.toFixed(1)}m² (${c.perimetro.toFixed(1)}m)`), labelX, labelY + (isCompacto ? 11 : 14));
+                    ctx.fillText(captura ? `${c.area.toFixed(2).replace('.', ',')} m²` : (isCompacto ? `${c.area.toFixed(1)}m²` : `${c.area.toFixed(1)}m² (${Unidades.cota(c.perimetro, 1, { junto: true, ponto: true })})`), labelX, labelY + (isCompacto ? 11 : 14));
                     // na folha impressa, as medidas do cômodo no lugar do ponto de luz
-                    if (captura && h >= 44) ctx.fillText(`${c.largura.toFixed(2)} × ${c.comprimento.toFixed(2)} m`.replace(/\./g, ','), labelX, labelY + (isCompacto ? 21 : 27));
+                    if (captura && h >= 44) ctx.fillText(`${Unidades.cota(c.largura, 2).replace(/ \w+$/, '')} × ${Unidades.cota(c.comprimento, 2)}`, labelX, labelY + (isCompacto ? 21 : 27));
                 }
                 if (captura) return;
 
@@ -443,7 +445,7 @@
                 const ilumVa = 100 + (c.area >= 6 ? Math.floor((c.area - 6) / 4) * 60 : 0);
                 ctx.fillStyle = '#000000';
                 ctx.font = isCompacto ? 'bold 7px sans-serif' : 'bold 9px sans-serif';
-                ctx.fillText(`${ilumVa}VA`, luzX - (isCompacto ? 11 : 14), luzY + 3);
+                ctx.fillText(Unidades.texto(`${ilumVa}VA`), luzX - (isCompacto ? 11 : 14), luzY + 3);
 
                 // Alça de Redimensionamento Interativo (Canto Inferior Direito SE) - Oculta se o cômodo estiver fixado
                 if (!estaFixado) {
@@ -556,7 +558,7 @@
             return state.prumadaAtiva !== false && (state.pavimentos || []).length > 1;
         }
 
-        /** Linha de cota com a medida em metros (horizontal ou vertical), em pixels lógicos. */
+        /** Linha de cota com a medida na unidade das configurações (horizontal ou vertical), em pixels lógicos. */
         function desenharCota(ctx, x1, y1, x2, y2) {
             const m = Math.hypot(x2 - x1, y2 - y1) / state.escala;
             ctx.save();
@@ -572,7 +574,7 @@
             ctx.font = 'bold 10px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
-            ctx.fillText(`${m.toFixed(2).replace('.', ',')} m`, 0, -2);
+            ctx.fillText(Unidades.cota(m, 2), 0, -2);
             ctx.restore();
         }
 
@@ -1397,7 +1399,7 @@
                         ctx.fillStyle = '#fef08a';
                         ctx.font = `bold ${Math.round(8 * scaleVisual)}px monospace`;
                         ctx.textAlign = 'center';
-                        ctx.fillText(`${pt.pot}W`, 0, 13 * scaleVisual);
+                        ctx.fillText(Unidades.texto(`${pt.pot}W`), 0, 13 * scaleVisual);
                     }
                 } else if (pt.tipo === 'INTERRUPTOR') {
                     // SÍMBOLO NBR 5410: INTERRUPTOR SIMPLES DE PAREDE COM COMANDO
@@ -1454,7 +1456,7 @@
                         ctx.fillStyle = '#93c5fd';
                         ctx.font = `bold ${Math.round(8 * scaleVisual)}px monospace`;
                         ctx.textAlign = 'center';
-                        ctx.fillText(`${pt.pot}W`, 0, 12 * scaleVisual);
+                        ctx.fillText(Unidades.texto(`${pt.pot}W`), 0, 12 * scaleVisual);
                     }
                 } else {
                     // TOMADA TUG (USO GERAL) - ESCALA COMPACTA E NÍTIDA
@@ -1481,7 +1483,7 @@
                         ctx.fillStyle = '#6ee7b7';
                         ctx.font = `bold ${Math.round(8 * scaleVisual)}px monospace`;
                         ctx.textAlign = 'center';
-                        ctx.fillText(`${pt.pot}W`, 0, 11 * scaleVisual);
+                        ctx.fillText(Unidades.texto(`${pt.pot}W`), 0, 11 * scaleVisual);
                     }
                 }
 
@@ -1497,7 +1499,7 @@
 
                     ctx.fillStyle = '#94a3b8';
                     ctx.font = `${Math.round(7.5 * scaleVisual)}px monospace`;
-                    ctx.fillText(`${pt.pot}W (${rotuloTensao(pt)})`, pt.x + offsetLabelX, pt.y + 7 * scaleVisual);
+                    ctx.fillText(Unidades.texto(`${pt.pot}W (${rotuloTensao(pt)})`), pt.x + offsetLabelX, pt.y + 7 * scaleVisual);
                 }
             });
 
